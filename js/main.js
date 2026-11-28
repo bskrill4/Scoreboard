@@ -482,9 +482,13 @@
   const group = (g) => (g.state === 'live' ? 0 : g.state === 'final' ? 2 : 1);
 
   // Halftime and the breaks after Q1/Q3 (feed text or the scoreboard's own wording).
-  // Hockey: the two intermissions (END 1ST, END 2ND) count too.
+  // Hockey: the two intermissions (END 1ST, END 2ND) count too. Soccer: half time
+  // (the feed says "HT" or "Halftime").
   const onBreak = (g) =>
-    g.state === 'live' && (/^(HALFTIME|END (Q[13]|OF (1ST|3RD)))\b/.test(g.statusText || '') || (g.league === 'nhl' && /^END (1ST|2ND)$/.test(g.statusText || '')));
+    g.state === 'live' &&
+    (/^(HALFTIME|END (Q[13]|OF (1ST|3RD)))\b/.test(g.statusText || '') ||
+      (g.league === 'nhl' && /^END (1ST|2ND)$/.test(g.statusText || '')) ||
+      (g.soccer && /^HT$|half ?time/i.test(g.statusText || '')));
 
   // ---------- when the top game may change ----------
   // 'best'    : whenever a better game is available (the original behaviour).
