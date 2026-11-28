@@ -34,6 +34,7 @@ No Ruby (e.g. on Windows)? `python server.py` does the same thing. Then visit ht
 - **Play by play:** the latest plays, scoring plays bright with the score, big win-probability swings tagged.
 - **Defense:** the top five by BONES on defense with their steals and blocks, and each team's total.
 - **Rotation:** two players a team who've been on the floor longest without a rest, and two resting (with how long), each with minutes played; after the final, most minutes.
+- **What stands out** (since Nov 28, every focus sport, `js/standouts.js`): only what's too lopsided to be ordinary game-to-game variation, up to four lines, each with how rare it is ("about 1 in 90 games"); otherwise it says nothing stands out. Each check compares what happened with what the same situations usually give, as a z-score, and shows at z ≥ 2 (one-sided, about 1 game in 40). Basketball: shot-making against the shots' expected points (`js/xpts.js`; all shots, threes or twos, whichever is sharpest; each shot a made-or-missed draw at its expected rate), one player's shooting night (6+ shots, z ≥ 2.3), and free throws, turnovers a possession and offensive rebounds a miss against league norms. Hockey: goals against the 9.5% a shot on goal usually goes in, each way (a cold team's line names the goalie stopping it), and the share of shots on goal. Football: third downs against the league norm, and the gap in yards a play. With ten-odd checks a game something passes by chance now and then. A shot-quality check (expected points a shot, team against team) was tried and dropped: teams' shot profiles differ by style, so its rarity was overstated. `SB.standouts.all({ g, plays })` lists every check with its z-score (the game in focus: `SB.focus.game()`).
 
 **Banners.** Alerts appear in a strip between the menu and the top game, up to three side by side (newest first; one at a time on phones and on the iPhone Duo, where it sits above the menu), each with a sound. A banner says what's happening in a sentence ("Canadiens up 1 on Devils with 9:44 left", "Giannis Antetokounmpo is 1 assist from a triple-double"), then a line of detail (who's carrying each side, a run, the down and distance, the player's line and the score), the live score and clock, and a **Go to game** button that moves that game to the top spot. It goes away once it has been on screen for 15 seconds in total, counted only while the page is in front, the Scores view is open and the banner is scrolled into view (a bar along its bottom drains as it counts), or when closed with ×, used, or its game takes the top spot. Once gone it never returns, even after a reload; banners still waiting come back after a reload with their time so far (localStorage `sb.banners`, today only; replays keep them in memory). Two kinds, each with its own switch in Settings › Sound:
 - **Clutch time** (`js/clutch.js`, two soft taps): a game that isn't in the top spot reaches the last 5 minutes within one score (NHL: last 10 within a goal), then again at overtime or a shootout.
@@ -58,7 +59,10 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/engine-nhl.js` | NHL: same contract. ESPN has no hockey win probability, so it models one (goal rates from team records and home ice, power plays, the extra attacker late, 3-on-3 overtime then a shootout, or playoff sudden death). Also team shots, power plays, hits, faceoffs and the goalie in net. |
 | `js/prospects.js` | NCAAM: the 2027 NBA draft big board (hand-kept top 60). Board players count as stars, weighted by rank, and get a "#N prospect" tag; in an NCAAM game the prospect chip takes the place of the ★ chip. Refresh it every few weeks. |
 | `js/banners.js` | The banner strip between the menu and the top game: layout, the 15-seconds-on-screen clock, Go to game, and the day's shown and gone banners (localStorage `sb.banners`). |
-| `js/focus.js` | Focus mode: the enter and exit animation, the pin while focused, and the six panels around the top game (NBA). |
+| `js/focus.js` | Focus mode: the enter and exit animation, the pin while focused, and the panels around the top game. |
+| `js/standouts.js` | Focus mode's What stands out panel: the statistically unusual only (see Focus mode). |
+| `js/projections.js` | Shared pieces for the Standings projections: a seeded random generator, Poisson draws, goal ratings (attack and defense, shrunk toward average). |
+| `js/standings-nhl.js` / `js/standings-cfb.js` / `js/standings-epl.js` | Standings for the NHL, college football's playoff picture and the Premier League's projection columns (see Standings). |
 | `js/clutch.js` | Clutch time and overtime banners for games that aren't in the top spot, written out as a sentence (Settings › Sound › Clutch time alerts). |
 | `js/bignight.js` | Big-night banners: a player reaching a rare line in a game that isn't in the top spot (thresholds per sport at the top of the file; Settings › Sound › Big-night alerts). |
 | `js/recap.js` | The morning recap card on Scores (see Last night above): last night's best and worst BONES picks, top five players and best game, closed until the next morning by its ×. |
@@ -283,7 +287,7 @@ and the metric, show the shirt number under a headshot (ESPN has one for about a
 drawer (it has no soccer). While Rankings is open, every live or finished match's summary loads (once a minute while
 live, hourly once final), not just the top game's.
 
-**Standings** (`#standings`, `js/standings.js`, since Nov 22; NBA for now): ESPN's standings by **division,
+**Standings** (`#standings`, `js/standings.js`, since Nov 22; more sports below): ESPN's standings by **division,
 conference or league** (records, seeds with tiebreakers, last ten, streak; a line under the 6 seed and a dashed one under
 the 10th) and its injury report, refetched every 10 minutes (since Nov 28 every 2 in the last half hour before
 tip-off and every minute in the last 10, so a late change reaches the locked picks; each pick stores when its report
@@ -309,6 +313,38 @@ before today; today's slate is simulated), with random draws seeded by the date,
 random). It runs in memory once per page load and day; nothing is saved. The bracket switches between **Current
 records** (ESPN's seeds) and **Projected records** (seeded by projected wins in each conference, projected records
 shown); the switch isn't remembered across reloads.
+
+**More sports on Standings** (since Nov 28; memory only, nothing saved). The sport switch is **NBA | NHL | College
+football | Premier League**.
+- **NHL** (`js/standings-nhl.js`): ESPN's standings by **Division**, **Wild card** (each division's top 3, then the
+  conference's wild-card race with the line after 2) or **League**: GP, W, L, OTL, PTS, P%, RW, GF, GA, Diff, L10,
+  streak; every column sorts. **Proj** (projected points, hover for the 10th-90th percentile), **Playoffs** and **Div**
+  (chances of making the playoffs and of winning the division): the rest of the season (ESPN's monthly scoreboards
+  through April) played out 1,000 times with independent Poisson goals, each team's attack and defense its goals for
+  and against a game pulled toward the league average by 40 games (hockey scoring is mostly luck over a few weeks: a
+  team's goal differential a game spreads about 0.35 between teams against 2.3 of game-to-game noise, which weigh the
+  same at about 40 games; at 10, a hot start projected Carolina to 128 points), home ice 1.04 as in the live model,
+  3-on-3 overtime then a shootout coin flip, the loser keeping a point. A game being played keeps its score and plays
+  out the time left. Ties go to games played, then regulation wins, then a coin flip.
+- **College football** (`js/standings-cfb.js`): the playoff picture. **The playoff field**: 12 teams, the five
+  best-ranked conference champions plus the best-ranked teams left, seeded straight by the committee's ranking (top 4
+  get byes; 5-12 play on the higher seed's campus): the format from 2025 on, assumed unchanged for 2026. The champions
+  are each conference's **Current leader** (ESPN's conference order) or its **Projected champion** (most likely in the
+  simulation); each game's chance is from the ratings and the favorite moves on, with the first four teams out listed.
+  **The Top 25** (the committee's, the AP poll before its first): record, conference record, rating, title-game and
+  champion chances and this week's game (result, live score, or the chance to win it). **Conference races**: every
+  conference's contenders. Ratings: points better than an average FBS team on a neutral field, least squares on every
+  FBS game's margin (capped at 28, a 2-game pull toward average, home edge fit alongside, FCS opponents as one team).
+  The win chance is logistic in the rating gap, its spread fit out of sample (from week 5 on, each week's games
+  predicted from the weeks before: 65% of winners on Nov 28). The conference games left and the title games are
+  played out 1,000 times; title-game slots ESPN has filled are kept, an open one goes to the best conference record
+  in that run (divisions: each division's best), a two-way tie to head-to-head, anything else to a coin flip.
+- **Premier League** (`js/standings-epl.js`, columns added to soccer's table): **Proj** (projected points), **Title**,
+  **Top 4** (as many Champions League places as the table's zones mark) and **Down** (the bottom 3): the fixtures
+  left played out 1,000 times with independent Poisson goals, each club's attack and defense pulled toward the league
+  average by 8 matches (goals a match spread about 0.4 between clubs against 1.2 of noise), 1.1x goals at home and
+  1/1.1 away; a match being played keeps its score and plays out the minutes left; ties on points to goal difference,
+  then goals scored.
 
 **MOUSSA** (since Nov 21; until then "BONES v2"): **M**argin-**O**nly **U**ncertainty **S**wings, **S**plit by **A**ction,
 named for our second patron saint, Moussa Diabaté. It's no longer framed as a version of BONES but as its own metric beside

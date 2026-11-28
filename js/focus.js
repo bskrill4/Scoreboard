@@ -15,7 +15,8 @@
 //          expected points), Game flow (the margin over time, largest leads,
 //          lead changes, ties, biggest runs), By quarter (line score and team
 //          stats).
-//   right: Play by play (the latest plays), Defense (BONES on defense, with
+//   right: What stands out (only what's statistically unusual: js/standouts.js;
+//          since Nov 28), Play by play (the latest plays), Defense (BONES on defense, with
 //          steals and blocks), Rotation (who's been on longest, who's resting,
 //          minutes).
 // Hockey and football get their own sets (SETS below), built the same way
@@ -102,6 +103,7 @@
         ['quarters', 'By quarter', ''],
       ],
       right: [
+        ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
         ['pbp', 'Play by play', 'latest first'],
         ['defense', 'Defense', () => `${SB.impact.name()} on defense`],
         ['rotation', 'Rotation', 'minutes · current stretch'],
@@ -114,6 +116,7 @@
         ['scoring', 'Scoring summary', ''],
       ],
       right: [
+        ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
         ['pbp', 'Play by play', 'latest first'],
         ['skaters', 'Skaters', 'points · shots · hits'],
         ['penalties', 'Penalties', 'latest first'],
@@ -126,6 +129,7 @@
         ['scoring', 'Scoring summary', ''],
       ],
       right: [
+        ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
         ['pbp', 'Play by play', 'latest first'],
         ['turnovers', 'Turnovers & misses', 'drives that ended empty'],
         ['explosive', 'Explosive plays', '20+ yards'],
@@ -652,7 +656,9 @@
       .join('')}</ol>${vs(g, '20+ yard plays', count.away, count.home)}`;
   }
 
-  const PANELS = { shots, flow, quarters, pbp, defense, rotation, scoring, periods, skaters, penalties, fbquarters, turnovers, explosive };
+  // What stands out: only the statistically unusual (js/standouts.js).
+  const notable = (ctx) => (SB.standouts ? SB.standouts.html(ctx) : empty('Not available for this game'));
+  const PANELS = { notable, shots, flow, quarters, pbp, defense, rotation, scoring, periods, skaters, penalties, fbquarters, turnovers, explosive };
 
   SB.focus = {
     id: () => (phase === 'off' ? null : focusId),
@@ -663,6 +669,7 @@
     },
     exit,
     render,
+    game: () => lastGame, // the game in focus (for testing the panels in the console)
     onChange(fn) {
       onChange = fn;
     },

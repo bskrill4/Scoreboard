@@ -2323,6 +2323,33 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 @container page (max-width: 420px) {
   .br-grid { grid-template-columns: 1fr; }
 }
+/* Projection odds (js/standings-nhl.js, -cfb.js, -epl.js): the cell tinted by the chance */
+.st-odds { background: rgba(255, 214, 10, calc(var(--p, 0) * .22)); }
+.st-odds.st-down { background: rgba(255, 77, 94, calc(var(--p, 0) * .3)); }
+.st-odds.pos { color: var(--yellow); font-weight: 800; }
+.st-odds.neg { color: var(--text); font-weight: 800; }
+.ms-standings .st-odds, .ms-standings .st-proj { text-align: right; }
+.ms-standings td.st-proj { font-weight: 800; cursor: help; }
+.st-nhl th:last-child { text-align: right; }
+.st-conf { font-size: 15px; margin-top: 28px; }
+/* college football */
+.cfb-bracket .br-grid { grid-template-columns: repeat(4, minmax(150px, 1fr)); }
+.cfb-table td.cfb-next { white-space: nowrap; }
+.cfb-next small { color: var(--dim); }
+.cfb-next em { font-style: normal; font-weight: 800; margin-left: 4px; }
+.cfb-next b.pos { color: var(--yellow); }
+.cfb-races { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 18px; }
+.cfb-race h4 { margin: 0 0 4px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.cfb-race h4 small { color: var(--dim); font-weight: 600; letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.cfb-race .st-table th, .cfb-race .st-table td { padding: 5px 7px; }
+.cfb-race .st-table th:last-child { text-align: right; }
+.cfb-race small.rk, .cfb-table small.rk { color: var(--dim); font-weight: 800; }
+.cfb-race .st-team img { width: 18px; height: 18px; }
+/* Focus: What stands out (js/standouts.js) */
+.so-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.so-list li { border-left: 3px solid var(--tc, var(--line)); padding: 2px 0 2px 9px; font-size: 12.5px; line-height: 1.4; }
+.so-list li b { color: var(--text); }
+.so-list small { display: block; margin-top: 2px; color: var(--yellow); font-size: 10.5px; font-weight: 800; letter-spacing: .02em; cursor: help; }
 /* Bone Zone: best bets (BONES and MOUSSA) */
 .bz-bets { margin: 4px 0 18px; display: grid; gap: 8px; }
 .bz-bets h3 small { color: var(--dim); font-weight: 600; margin-left: 6px; }

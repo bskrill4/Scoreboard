@@ -43,12 +43,17 @@
   let root = null;
   let started = false;
   let view = 'conference';
-  // Which table: the NBA, or a soccer league (js/soccer.js; since Nov 23 its tables
-  // live here, not on a Soccer tab). More sports to come.
+  // Which table: the NBA, the NHL (js/standings-nhl.js), college football's
+  // playoff picture (js/standings-cfb.js; both since Nov 28), or a soccer league
+  // (js/soccer.js; since Nov 23 its tables live here, not on a Soccer tab), with
+  // its projection (js/standings-epl.js).
   const SPORTS = [
     { id: 'nba', name: 'NBA' },
+    { id: 'nhl', name: 'NHL' },
+    { id: 'ncaaf', name: 'College football' },
     { id: 'eng.1', name: 'Premier League' },
   ];
+  const OTHER = { nhl: () => SB.nhlStandings, ncaaf: () => SB.cfbStandings };
   let sport = 'nba';
   try {
     const s = localStorage.getItem('sb.standingsSport');
@@ -619,6 +624,14 @@
     const sportSeg = `<div class="seg st-sports" role="group" aria-label="Sport">${SPORTS.map(
       (x) => `<button type="button" data-stsport="${x.id}" class="${x.id === sport ? 'on' : ''}" aria-pressed="${x.id === sport}">${esc(x.name)}</button>`
     ).join('')}</div>`;
+    if (OTHER[sport]) {
+      const html = OTHER[sport]()?.html(sportSeg) || '';
+      if (html !== root._html) {
+        root._html = html;
+        root.innerHTML = html;
+      }
+      return;
+    }
     if (sport !== 'nba') {
       // A soccer league table: soccer's own (rank, played, W-D-L, goals, points, zones).
       const name = SPORTS.find((x) => x.id === sport)?.name || '';
@@ -627,8 +640,8 @@
           <div><h2>Standings</h2><p>${esc(name)}</p></div>
           ${sportSeg}
         </div>
-        <div class="st-soccer">${SB.soccer ? SB.soccer.tableHTML(sport) : ''}</div>
-        <p class="players-note st-note">From ESPN's standings feed. Click a column to sort; the colored edge marks each team's zone (Champions League places, relegation and the rest).</p>`;
+        <div class="st-soccer">${SB.soccer ? SB.soccer.tableHTML(sport, sport === SB.eplProj?.LEAGUE ? SB.eplProj.extra() : null) : ''}</div>
+        <p class="players-note st-note">From ESPN's standings feed. Click a column to sort; the colored edge marks each team's zone (Champions League places, relegation and the rest).${sport === SB.eplProj?.LEAGUE ? ` ${SB.eplProj.note()}` : ''}</p>`;
       if (html !== root._html) {
         root._html = html;
         root.innerHTML = html;
@@ -663,6 +676,7 @@
           } catch (err) {}
           return draw();
         }
+        if (OTHER[sport]?.()?.click(e)) return draw();
         const ts = e.target.closest('[data-mtsort]');
         if (ts && SB.soccer) {
           SB.soccer.sortTable(ts.dataset.mtsort);
@@ -714,5 +728,5 @@
     return { t, teams, all, stats: state.stats?.[t.id] || null, injuries: state.injuries.get(t.id) || [], model: state.models?.[SB.impact.version()] || null, games: state.games || [] };
   }
 
-  SB.standings = { render, ensure, team: teamData, error: () => state.error };
+  SB.standings = { render, ensure, team: teamData, error: () => state.error, redraw: () => draw() };
 })();
