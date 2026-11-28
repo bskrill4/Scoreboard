@@ -170,7 +170,13 @@
     const w = p.side === 'home' ? g.wp : 1 - g.wp;
     return w >= 0.6 ? { team, text: 'on track', cls: 'ok' } : w <= 0.4 ? { team, text: 'in trouble', cls: 'bad' } : { team, text: 'neck and neck', cls: 'even' };
   }
-  const pickTitle = (g) => `${N()} picked ${g.bonesPick[g.bonesPick.side]} at ${Math.round(g.bonesPick.conf * 100)}%${g.bonesPick.late ? ' (made after tip-off)' : ' before tip-off'}`;
+  // Since Nov 28 a pick carries when its injury report was read (injAt).
+  const reportAge = (p) => {
+    if (!p.injAt || !p.t) return '';
+    const m = Math.round((p.t - p.injAt) / 60e3);
+    return m <= 0 ? ', on the report read at tip-off' : `, on the injury report read ${m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`} before tip-off`;
+  };
+  const pickTitle = (g) => `${N()} picked ${g.bonesPick[g.bonesPick.side]} at ${Math.round(g.bonesPick.conf * 100)}%${g.bonesPick.late ? ' (made after tip-off)' : ' before tip-off'}${reportAge(g.bonesPick)}`;
 
   // ---------- tile (the rows of four) ----------
   function teamRow(g, side) {

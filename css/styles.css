@@ -2606,3 +2606,5 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 .md-btn { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--yellow); background: color-mix(in srgb, var(--yellow) 12%, transparent); color: var(--text); font-weight: 800; cursor: pointer; }
 .md-btn:hover, .md-btn:focus-visible { background: color-mix(in srgb, var(--yellow) 24%, transparent); }
 .md-past { grid-column: span 12; }
+/* Player drawer: four ranks once the per-minute rank is in (since Nov 28). */
+.pl-rank .pr-ranks:has(> :nth-child(4)) { grid-template-columns: repeat(4, 1fr); }

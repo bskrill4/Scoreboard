@@ -886,6 +886,13 @@
   // built once from the season (cached per game in localStorage).
   const PREGAME_LEAGUES = new Set(['nba', 'ncaam']);
   const PREGAME_EVERY = 10 * 60e3;
+  // Since Nov 28 the report is re-read more often as tip-off nears, so a late
+  // change (a player listed Out who plays, or the reverse) reaches the locked
+  // picks: every 2 minutes in the last half hour, every minute in the last 10.
+  const pregameEvery = (start) => {
+    const left = start - Date.now();
+    return left <= 10 * 60e3 ? 60e3 : left <= 30 * 60e3 ? 2 * 60e3 : PREGAME_EVERY;
+  };
   const PREGAME_POOL = 2;
   const pregame = new Map(); // event id -> { at, inj }
   // Who's favored in each NBA game: 'home' | 'away'. Used only to tell a BONES
@@ -932,7 +939,10 @@
         .catch(() => (bonesFailed = Date.now()));
     }
     if (replay) return;
-    const todo = pre.filter((ev) => Date.now() - (pregame.get(ev.id)?.at || 0) >= PREGAME_EVERY);
+    // The night's best bets keep up with the lines until its first tip (js/bonezone.js).
+    const nextTip = Math.min(...pre.filter((ev) => ev._league === 'nba').map((ev) => Date.parse(ev.date)));
+    if (Number.isFinite(nextTip)) SB.boneZone?.bets?.refresh?.(nextTip);
+    const todo = pre.filter((ev) => Date.now() - (pregame.get(ev.id)?.at || 0) >= pregameEvery(Date.parse(ev.date)));
     for (const ev of todo) pregame.set(ev.id, { ...pregame.get(ev.id), at: Date.now() });
     let changed = false;
     const queue = todo.slice();
@@ -943,6 +953,7 @@
           const sum = await SB.api.summary(ev.id, ev._league);
           if (ev._league === 'nba') noteFavorite(ev.id, sum);
           const inj = SB.bones.injuries(sum);
+          inj.at = Date.now(); // when this report was read: stamped on the picks it locks
           pregame.get(ev.id).inj = inj;
           changed = true;
         } catch (e) {
@@ -981,6 +992,7 @@
                 home: g.home.abbr,
                 away: g.away.abbr,
                 fav: favoriteOf(ev) || undefined,
+                injAt: inj?.at, // when the injury report it used was read (since Nov 28)
               });
           }
         // The report the picks locked with, for grading the day-to-day guess (T30).

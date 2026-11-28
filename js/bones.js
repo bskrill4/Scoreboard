@@ -113,16 +113,35 @@
   function model(onProgress) {
     return models(onProgress).then((ms) => ms[SB.impact.version()]);
   }
+  let modelsNow = null; // the last models built, for synchronous readers (the player drawer)
   function models(onProgress) {
     const p = seasonGames(onProgress);
     if (p !== modelFrom) {
       modelFrom = p;
       modelP = p.then((games) => {
         const done = games.filter((g) => g.rows);
-        return Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, SB.impact.withVersion(v, () => buildOne(done))]));
+        const ms = Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, SB.impact.withVersion(v, () => buildOne(done))]));
+        modelsNow = ms;
+        return ms;
       });
     }
     return modelP;
+  }
+  // Per-minute ranks (since Nov 28): each model's rating a minute, the number its
+  // picks use, ranked among players with PER_MIN_POOL+ real minutes. The same ranks
+  // for the Models page's widget and the player drawer. Memoized per models object.
+  const PER_MIN_POOL = 250;
+  const perMinMemo = new WeakMap();
+  function perMinuteRanks(ms = modelsNow) {
+    if (!ms) return null;
+    if (perMinMemo.has(ms)) return perMinMemo.get(ms);
+    const pool = [...ms[2].players.entries()].filter(([, p]) => p.min >= PER_MIN_POOL).map(([id]) => id);
+    const r = Object.fromEntries(
+      SB.impact.VERSIONS.map((v) => [v, new Map(pool.filter((id) => ms[v].players.has(id)).sort((a, b) => ms[v].players.get(b).rate - ms[v].players.get(a).rate).map((id, i) => [id, i + 1]))])
+    );
+    r.n = pool.length;
+    perMinMemo.set(ms, r);
+    return r;
   }
   function buildOne(done) {
     const m = buildModel(done);
@@ -795,7 +814,14 @@
       // (the board opened mid-game), from the model as of before the game.
       lock(id, p) {
         const cur = picks[id];
-        if (cur && cur.side === p.side && Math.abs(cur.conf - p.conf) < 0.005 && (cur.fav === p.fav || !p.fav)) return;
+        if (cur && cur.side === p.side && Math.abs(cur.conf - p.conf) < 0.005 && (cur.fav === p.fav || !p.fav)) {
+          // Same pick on a newer report: keep the pick, note how fresh its report is.
+          if (p.injAt && p.injAt > (cur.injAt || 0)) {
+            cur.injAt = p.injAt;
+            savePicks();
+          }
+          return;
+        }
         picks[id] = { ...p, conf: +p.conf.toFixed(3) };
         savePicks();
       },
@@ -943,5 +969,5 @@
     return p;
   }
 
-  SB.bones = { reset, HOME_LOGIT, homeEdge, projectMinutes, seasonGames, pastSeason, model, models, picksOf, buildModel, backtest, stints, teamShots, teamStrength, predict, topPer36, injuries, injuryLog, lineupEdge, picks: pickStore, RECENT };
+  SB.bones = { reset, HOME_LOGIT, homeEdge, projectMinutes, seasonGames, pastSeason, model, models, modelsNow: () => modelsNow, perMinuteRanks, PER_MIN_POOL, picksOf, buildModel, backtest, stints, teamShots, teamStrength, predict, topPer36, injuries, injuryLog, lineupEdge, picks: pickStore, RECENT };
 })();

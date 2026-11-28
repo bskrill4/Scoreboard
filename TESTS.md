@@ -750,7 +750,7 @@ players' BONES or xBONES predict its next results beyond the odds?) needs more m
 | I04 | A few soccer weekends | Live soccer readings run well above the other sports' live readings at equal stakes |
 | T33 | Mid-December (both seasons) | This season's half agrees with last season's on MOUSSA V2 against MOUSSA |
 | T30 | Early December (two weeks of injury logs) | Day-to-day players lose a share of their minutes far from 30%: set `OUT_SHARE` from the log. Mid-December: played-only minutes still ahead of counting zeros |
-| T28 | 15 more nights (from Nov 26) | The 50% cap keeps beating the uncapped best bet on new nights only |
+| T28 | 15 more nights (from Nov 26) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too |
 | T26 | Mid-December, with T24 | The measured recovery rate (uniform or by cell) beats the flat 27% on log-loss beyond noise |
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |

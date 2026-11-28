@@ -181,9 +181,13 @@
     const boards = await Promise.all(days.map((d) => SB.api.scoreboard(d, 'nba').catch(() => null)));
     const seen = new Set();
     const events = [];
+    // Each night's first tip, games already started included: the best bets lock then.
+    const firstTip = {};
     for (const b of boards)
       for (const e of b?.events || []) {
         const t = Date.parse(e.date);
+        const night = SB.days.dayOf(t);
+        if (Number.isFinite(t) && !(firstTip[night] <= t)) firstTip[night] = t;
         if (seen.has(e.id) || e.status?.type?.state !== 'pre' || t < now - 36e5 || t > now + WINDOW_H * 36e5) continue;
         seen.add(e.id);
         events.push(e);
@@ -223,7 +227,9 @@
         };
       }
     );
-    return games.filter(Boolean).sort((x, y) => x.t - y.t);
+    const list = games.filter(Boolean).sort((x, y) => x.t - y.t);
+    list.firstTip = firstTip;
+    return list;
   }
 
   // ---------- what the skull says ----------
@@ -312,7 +318,7 @@
       : ` My picks locked at tip-off went ${wl(night)} ${when}, and ${wl(done)} since you started tracking.`;
   }
 
-  const asOf = (games, v) => games.filter((g) => g.calls[v]).map((g) => ({ ...g, ...g.calls[v] }));
+  const asOf = (games, v) => Object.assign(games.filter((g) => g.calls[v]).map((g) => ({ ...g, ...g.calls[v] })), { firstTip: games.firstTip }); // keeps each night's first tip (the bets' lock)
   // A split: MOUSSA and MOUSSA V2 pick different winners.
   const isSplit = (g) => new Set(ZONE.map((v) => g.calls[v]?.pick).filter(Boolean)).size > 1;
 
@@ -352,9 +358,14 @@
 
   // ---------- best-bet tracker (since Nov 25) ----------
   // Each night's best bet per metric, capped and uncapped, kept in this browser
-  // ('sb.bestBets'): updated each time the forecast is read until its game tips,
-  // then frozen and settled at the final. Key: night|metric|c (capped) or u.
-  // { id, side, ml, p, ev, t, abbr, won? }
+  // ('sb.bestBets'), settled at the final. Key: night|metric|c (capped) or u.
+  // { id, side, ml, p, ev, t, abbr, lock, at, close?, won? }
+  // Since Nov 28 a night's bets lock together at its FIRST tip (lock), not each at
+  // its own game's: until then each forecast read (and the board's own refresh,
+  // refreshBets) may replace them as lines move; after it, nothing changes, and a
+  // night first read after its first tip isn't recorded. at: when the bet was last
+  // read; close: the game's closing moneyline for the side, saved at settling, for
+  // closing line value (our price against the last one before tip).
   const BETS_KEY = 'sb.bestBets';
   let tracked = {};
   try {
@@ -371,13 +382,35 @@
       for (const [tag, cap] of [['c', EDGE_CAP], ['u', Infinity]]) {
         const b = bestBet(games, v, cap);
         if (!b || !(b.ev > 0)) continue;
+        const lock = games.firstTip?.[b.night] ?? b.g.t;
+        if (now >= lock) continue; // the night's first game has tipped: its bets are locked
         const key = `${b.night}|${v}|${tag}`;
         const cur = tracked[key];
-        if (cur && cur.t <= now) continue; // its game has tipped: frozen
-        if (b.g.t <= now) continue;
-        tracked[key] = { id: b.g.id, side: b.side, ml: b.ml, p: +b.p.toFixed(3), ev: Math.round(b.ev), t: b.g.t, abbr: b.g[b.side].abbr };
+        if (cur && (cur.lock ?? cur.t) <= now) continue;
+        tracked[key] = { id: b.g.id, side: b.side, ml: b.ml, p: +b.p.toFixed(3), ev: Math.round(b.ev), t: b.g.t, abbr: b.g[b.side].abbr, lock, at: now };
       }
     saveTracked();
+  }
+  // The board calls this on its pregame refresh, so the bets keep up with the lines
+  // until the first tip even when the Bone Zone isn't open: in the 6 hours before a
+  // night's first tip, every 30 minutes, then every 10 in the last hour (each read
+  // fetches the night's game summaries, so not more often than that).
+  let betsAt = 0;
+  let betsBusy = false;
+  async function refreshBets(nextTip) {
+    const now = Date.now();
+    const every = nextTip - now <= 36e5 ? 10 * 60e3 : 30 * 60e3;
+    if (betsBusy || now - betsAt < every || !(nextTip > now) || nextTip - now > 6 * 36e5) return;
+    betsBusy = true;
+    betsAt = now;
+    try {
+      const models = await SB.bones.models();
+      trackBets(await predict(models));
+      await settleBets();
+    } catch (e) {
+    } finally {
+      betsBusy = false;
+    }
   }
   async function settleBets() {
     const open = Object.values(tracked).filter((b) => b.won == null && b.t < Date.now() - 4 * 36e5);
@@ -392,6 +425,17 @@
         if (w) winners.set(String(e.id), w.homeAway);
       }
     for (const b of open) if (winners.has(String(b.id))) b.won = winners.get(String(b.id)) === b.side;
+    // The closing price for each settled bet's side (the game summary's pick center
+    // after the final), for closing line value.
+    const noClose = Object.values(tracked).filter((b) => b.won != null && b.close == null && !b.noClose);
+    for (const b of noClose.slice(0, 12)) {
+      try {
+        const pc = ((await SB.api.summary(b.id, 'nba'))?.pickcenter || [])[0];
+        const ml = Number(b.side === 'home' ? pc?.homeTeamOdds?.moneyLine : pc?.awayTeamOdds?.moneyLine);
+        if (Number.isFinite(ml)) b.close = ml;
+        else b.noClose = true;
+      } catch (e) {}
+    }
     saveTracked();
   }
   // "3–2, +1.4 units" for one metric's capped or uncapped bets.
@@ -425,7 +469,11 @@
         </div>`;
     };
     const book = games.find((g) => g.book)?.book;
-    return `<div class="bz-bets"><h3>Best bets <small>tonight's highest expected return for each, up to a $${EDGE_CAP} edge, on the moneyline${book ? ` (${esc(book)})` : ''}</small></h3>${card(2, KM)}${card(3, KV)}</div>`;
+    // When tonight's bets lock: the night's first tip (since Nov 28).
+    const night = games.filter((g) => g.ml).map((g) => SB.days.dayOf(g.t)).sort()[0];
+    const lock = night && games.firstTip?.[night];
+    const lockNote = lock ? ` · they lock at the first tip, ${new Date(lock).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
+    return `<div class="bz-bets"><h3>Best bets <small>tonight's highest expected return for each, up to a $${EDGE_CAP} edge, on the moneyline${book ? ` (${esc(book)})` : ''}${lockNote}</small></h3>${card(2, KM)}${card(3, KV)}</div>`;
   }
 
   function predictScript(model, games) {
@@ -864,6 +912,6 @@
 
   // The best-bet tracker, read by the Models page (js/models.js): every tracked
   // bet by its key (night|metric|c or u), and settling the ones whose games are over.
-  const bets = { all: () => ({ ...tracked }), settle: settleBets, profit, EDGE_CAP };
+  const bets = { all: () => ({ ...tracked }), settle: settleBets, refresh: refreshBets, profit, implied, EDGE_CAP };
   SB.boneZone = { render, refresh, favoredHome, UPSET_MIN, bets };
 })();

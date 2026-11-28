@@ -285,7 +285,9 @@ live, hourly once final), not just the top game's.
 
 **Standings** (`#standings`, `js/standings.js`, since Nov 22; NBA for now): ESPN's standings by **division,
 conference or league** (records, seeds with tiebreakers, last ten, streak; a line under the 6 seed and a dashed one under
-the 10th) and its injury report, refetched every 10 minutes, plus the team numbers behind the picks: **Diff** (point
+the 10th) and its injury report, refetched every 10 minutes (since Nov 28 every 2 in the last half hour before
+tip-off and every minute in the last 10, so a late change reaches the locked picks; each pick stores when its report
+was read, `injAt`, shown in its tooltip), plus the team numbers behind the picks: **Diff** (point
 differential a game), **MOUSSA/g** or **BONES/g** (since Nov 26, the toggle's metric: the team's metric a game minus
 its opponents', the metric's own differential; TESTS.md T31; every column sorts: click a header, again to flip, # for
 the table's own order), **xW MOUSSA / xW BONES** (each game's metric gap between the teams, through one logistic fit of
@@ -333,8 +335,12 @@ Since Nov 25 the best bet skips edges over $50 per $100 (`EDGE_CAP`, TESTS.md T2
 price, the biggest edges lost money for both metrics, and the cap did better on nights predicted only from earlier
 ones (within noise). The card names the bigger edge it left out, and (until BONES left the zone on Nov 26) BONES's card noted it hadn't beaten the
 closing line this season. Each night's capped and uncapped bets per metric are tracked in this browser
-(`sb.bestBets`): saved each time the skull's forecast is read, frozen when the game tips, settled at the final, with
-the record under each card. A night counts only if the forecast was opened before its tip-off.
+(`sb.bestBets`): saved each time the skull's forecast is read, and since Nov 28 also by the board while it's open
+(`SB.boneZone.bets.refresh`, every 30 minutes in the 6 hours before the night's first tip, every 10 in the last
+hour), so they follow the lines. A night's bets all **lock together at its first tip-off** (the card says when);
+a night first read after that isn't recorded. Settled at the final, with the record under each card; settling also
+saves the side's **closing moneyline** (`close`), and the Models page's ledger shows **closing line value** (the
+closing price's implied chance minus ours, in points: positive means we beat the close).
 This is the one place the app shows odds. Max expected return leans toward long shots wherever a metric is
 under-confident in favorites (BONES's first one was Utah at +554), so it doubles as a calibration check. Below, "v1"
 is BONES and "v2" is MOUSSA.
@@ -599,8 +605,12 @@ locked picks' record and log-loss; the record when a locked pick went against th
 (games above .500 through the season, from the backtest or the locked picks); **Calibration** (backtest picks grouped
 by confidence, said against won, and whether each model's 65%+ picks run timid or overconfident); **Tonight they
 disagree** (tonight's locked picks, splits first, or the latest night with picks when there are no NBA games; and each
-pair's record on the season's split games); **Players they disagree on** (the widest gaps between the models' ranks of
-the same 250+-minute players, all three or MOUSSA vs V2; a row opens the drawer); the **Best-bet ledger** (the Bone
+pair's record on the season's split games); **Players they disagree on** (the widest gaps between the models' ranks,
+all three or MOUSSA vs V2, for players with 250+ minutes; since Nov 28 a **Per minute | Season total** switch,
+remembered in `sb.modelsRank`: per minute (the default) ranks each model's rating a minute, as its picks use it,
+among the 250+-minute players (`SB.bones.perMinuteRanks`); season total ranks every NBA player who has played, where
+each metric's average level makes big-minute players swing furthest. The player drawer shows both, its NBA rank and
+a **Per minute** rank, so a row's #rank matches the drawer it opens in either view); the **Best-bet ledger** (the Bone
 Zone's tracked bets, capped and uncapped, with units and the latest bets; tonight's bet stays in the zone); and the
 **Test schedule** (TESTS.md's re-run queue, fetched live, dated re-runs counting down and the rest waiting on data).
 All of it reads what the app already keeps (`SB.bones.models()`, the three pick stores, `SB.boneZone.bets`, TESTS.md);

@@ -628,9 +628,16 @@
     const [pr, pn] = grp ? at(grp) : [null, null];
     const tot = me.imp * 100;
     const cell = (rk, n, label) => `<span class="pr-cell"><b>${rk ? `#${rk}` : '–'}</b><small>${esc(label)}</small><em>${rk ? `of ${n}` : 'no position'}</em></span>`;
+    // Since Nov 28: the per-minute rank too (the rating a minute the picks use, among
+    // players with 250+ minutes), the same as the Models page's Per minute view.
+    const pm = SB.bones.perMinuteRanks?.();
+    const pmRank = pm?.[SB.impact.version()]?.get(String(st.id));
+    const pmCell = pm
+      ? `<span class="pr-cell" title="${esc(`${name}'s rating a minute, as its picks use it, ranked among the ${pm.n} players with ${SB.bones.PER_MIN_POOL}+ minutes`)}"><b>${pmRank ? `#${pmRank}` : '–'}</b><small>Per minute</small><em>${pmRank ? `of ${pm.n}` : `under ${SB.bones.PER_MIN_POOL} min`}</em></span>`
+      : '';
     return `<div class="pl-rank">
       <div class="pr-total"><small>${name} this season</small><b class="${tot >= 0 ? 'pos' : 'neg'}">${fmt(tot)}</b><em>${me.gp} game${me.gp === 1 ? '' : 's'} · ${fmt(tot / Math.max(1, me.gp))} a game</em></div>
-      <div class="pr-ranks">${cell(nr, nn, 'NBA')}${cell(tr, tn, teams.get(me.teamId)?.abbr || 'Team')}${cell(pr, pn, g ? POS_NAME[g] : 'Position')}</div>
+      <div class="pr-ranks">${cell(nr, nn, 'NBA')}${pmCell}${cell(tr, tn, teams.get(me.teamId)?.abbr || 'Team')}${cell(pr, pn, g ? POS_NAME[g] : 'Position')}</div>
     </div>`;
   }
 

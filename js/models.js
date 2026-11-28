@@ -35,7 +35,10 @@
 
   let root = null;
   let started = false;
-  const state = { models: null, progress: null, error: null, loading: false, tests: null, race: 'backtest', pair: 'all', teams: new Map(), past: null };
+  const state = { models: null, progress: null, error: null, loading: false, tests: null, race: 'backtest', pair: 'all', teams: new Map(), past: null, plRank: 'min' };
+  try {
+    if (localStorage.getItem('sb.modelsRank') === 'total') state.plRank = 'total';
+  } catch (e) {}
 
   // ---------- last season, on request (since Nov 27) ----------
   // About 1,200 games: read once into memory when asked (nothing is saved, a reload
@@ -142,6 +145,26 @@
       for (const t of await SB.api.teams('nba')) state.teams.set(t.id, t);
       draw();
     } catch (e) {}
+  }
+
+  // Each metric's season-total rank, as the player drawer computes it (js/player.js
+  // rankHTML: SB.season.totals, all players). Memoized per game count and floor setting.
+  let ranksMemo = { key: '', r: null };
+  function seasonRanks() {
+    if (!SB.season?.teams || !SB.season.teams().size) {
+      if (!state.seasonAsked) {
+        state.seasonAsked = true;
+        SB.season?.standings?.().then(draw).catch(() => {});
+      }
+      return null;
+    }
+    const key = `${SB.impact.floorOn()}|${SB.season.teams().size}|${state.models?.[2]?.backtest?.n}`;
+    if (ranksMemo.key !== key) {
+      const r = {};
+      for (const v of V) r[v] = new Map(SB.season.totals(v).map((p, i) => [p.id, i + 1]));
+      ranksMemo = { key, r };
+    }
+    return ranksMemo.r;
   }
 
   // ---------- the backtest, per model ----------
@@ -399,11 +422,30 @@
     if (!ms) return card('md-pl', 'Players they disagree on', '', '<p class="md-empty">Reading the season…</p>');
     // One pool for all three (minutes played, from MOUSSA's model; V2's own
     // minutes are weighted possessions), each model ranking it by its rating.
-    const MIN = 250;
-    const ids = [...ms[2].players.entries()].filter(([id, p]) => p.min >= MIN && ms[1].players.has(id) && ms[3].players.has(id)).map(([id]) => id);
-    const n = ids.length;
-    const rank = {};
-    for (const v of V) rank[v] = new Map(ids.slice().sort((a, b) => ms[v].players.get(b).rate - ms[v].players.get(a).rate).map((id, i) => [id, i + 1]));
+    // Since Nov 28 the ranks are the player drawer's: each metric's season total,
+    // among every NBA player who has played (SB.season.totals), so a name here shows
+    // the same #rank as his drawer. Only players with MIN+ minutes are listed, so a
+    // handful of games doesn't fill the table. (Before, this ranked each model's
+    // rating a minute among the MIN+ group only, and the numbers never matched.)
+    // Two views (since Nov 28, the user's pick): Per minute (default), each model's
+    // rating a minute as its picks use it, among players with MIN+ real minutes; or
+    // Season total, the drawer's own ranking. Totals carry each metric's average level
+    // (MOUSSA's is higher), so below-average players in big minutes swing far apart
+    // there; per minute compares what the models actually think of a player. The
+    // player drawer shows both ranks, so either view matches it.
+    const MIN = SB.bones.PER_MIN_POOL || 250;
+    const perMin = state.plRank !== 'total';
+    const ranks = perMin ? SB.bones.perMinuteRanks(ms) : seasonRanks();
+    const sw = `<div class="seg md-sw" role="group" aria-label="Rank by">${[
+      ['min', 'Per minute'],
+      ['total', 'Season total'],
+    ]
+      .map(([k, l]) => `<button type="button" data-mdrank="${k}" class="${state.plRank === k ? 'on' : ''}" aria-pressed="${state.plRank === k}">${l}</button>`)
+      .join('')}</div>`;
+    if (!ranks) return card('md-pl', 'Players they disagree on', '', `${sw}<p class="md-empty">Ranking the season…</p>`);
+    const ids = [...ms[2].players.entries()].filter(([id, p]) => p.min >= MIN && V.every((v) => ranks[v].has(id))).map(([id]) => id);
+    const n = perMin ? ranks.n : ranks[2].size;
+    const rank = Object.fromEntries(V.map((v) => [v, ranks[v]]));
     const rows = ids
       .map((id) => {
         const r = V.map((v) => rank[v].get(id));
@@ -430,15 +472,15 @@
     return card(
       'md-pl',
       'Players they disagree on',
-      `rank among ${n} players with ${MIN}+ minutes`,
-      `<div class="seg md-sw" role="group" aria-label="Compare">${[
+      perMin ? `rank per minute among the ${n} players with ${MIN}+ minutes` : `season-total rank among all ${n} players · ${MIN}+ minutes listed`,
+      `${sw}<div class="seg md-sw" role="group" aria-label="Compare">${[
         ['all', 'All three'],
         ['m', 'MOUSSA vs V2'],
       ]
         .map(([k, l]) => `<button type="button" data-mdpair="${k}" class="${state.pair === k ? 'on' : ''}" aria-pressed="${state.pair === k}">${l}</button>`)
         .join('')}</div>
       <table class="md-t md-plt"><thead><tr><th>Player</th>${(state.pair === 'all' ? V : [2, 3]).map((v) => `<th style="--c:${COLOR[v]}">${NAME[v]}</th>`).join('')}<th>Gap</th></tr></thead><tbody>${body}</tbody></table>
-      <p class="md-fine">Each model’s rating a minute (MOUSSA V2: a weighted possession, in minutes), as its picks use it. Yellow: the model that likes him most; red: least.</p>`
+      <p class="md-fine">${perMin ? `Each model’s rating a minute (as its picks use it), ranked among the ${n} players with ${MIN}+ minutes: the “per minute” rank in each player’s drawer.` : 'Each model’s season total, ranked against every NBA player who has played: the NBA rank in each player’s drawer. Totals carry each metric’s average level, so big-minute players swing furthest.'} Yellow: the model that likes him most; red: least.</p>`
     );
   }
 
@@ -451,13 +493,21 @@
     });
     const ml = (x) => (x > 0 ? `+${x}` : `${x}`);
     const units = (xs) => xs.reduce((s, b) => s + (b.won ? Z.profit(b.ml) : -1), 0);
+    // Closing line value (since Nov 28): the closing price's implied chance minus ours,
+    // in points; positive means we got a better price than the market's last one.
+    const clv = (b) => (b.close != null && Z.implied ? (Z.implied(b.close) - Z.implied(b.ml)) * 100 : null);
+    const clvAvg = (xs) => {
+      const c = xs.map(clv).filter((x) => x != null);
+      return c.length ? c.reduce((s, x) => s + x, 0) / c.length : null;
+    };
+    const clvText = (x) => (x == null ? '' : ` <small class="${x >= 0 ? 'pos' : 'neg'}" title="Closing line value, average">CLV ${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}</small>`);
     const sum = [2, 3]
       .map((v) => {
         const cells = ['c', 'u'].map((tag) => {
           const xs = all.filter((b) => b.v === v && b.tag === tag && b.won != null);
           if (!xs.length) return `<td>–</td>`;
           const u = units(xs);
-          return `<td>${wl(xs)} <b class="${u >= 0 ? 'pos' : 'neg'}">${u >= 0 ? '+' : ''}${u.toFixed(1)}u</b></td>`;
+          return `<td>${wl(xs)} <b class="${u >= 0 ? 'pos' : 'neg'}">${u >= 0 ? '+' : ''}${u.toFixed(1)}u</b>${clvText(clvAvg(xs))}</td>`;
         });
         return `<tr><th style="--c:${COLOR[v]}">${NAME[v]}</th>${cells.join('')}</tr>`;
       })
@@ -472,7 +522,7 @@
       .slice(0, 12)
       .map((b) => {
         const kind = b.tag === 'u' ? 'uncapped' : !twin(b, 'u') || sameBet(b, twin(b, 'u')) ? 'both' : 'capped';
-        return `<tr><td>${dayLabel(b.t)}</td><th style="--c:${COLOR[b.v]}">${NAME[b.v]}</th><td>${kind}</td><td>${esc(b.abbr)} ${ml(b.ml)}</td><td>${Math.round(b.p * 100)}%</td><td>+$${b.ev}</td><td class="${b.won == null ? '' : b.won ? 'pos' : 'neg'}">${b.won == null ? 'open' : b.won ? `+${Z.profit(b.ml).toFixed(2)}u` : '−1u'}</td></tr>`;
+        return `<tr><td>${dayLabel(b.t)}</td><th style="--c:${COLOR[b.v]}">${NAME[b.v]}</th><td>${kind}</td><td>${esc(b.abbr)} ${ml(b.ml)}</td><td>${b.close != null ? `${ml(b.close)}${clvText(clv(b))}` : '–'}</td><td>${Math.round(b.p * 100)}%</td><td>+$${b.ev}</td><td class="${b.won == null ? '' : b.won ? 'pos' : 'neg'}">${b.won == null ? 'open' : b.won ? `+${Z.profit(b.ml).toFixed(2)}u` : '−1u'}</td></tr>`;
       })
       .join('');
     return card(
@@ -481,8 +531,8 @@
       `tracked since Nov 25 · 1 unit a bet`,
       all.length
         ? `<table class="md-t"><thead><tr><th></th><th>Capped at $${Z.EDGE_CAP}</th><th>Uncapped</th></tr></thead><tbody>${sum}</tbody></table>
-          ${recent ? `<h4 class="md-h4">Latest bets</h4><table class="md-t md-ledger"><thead><tr><th>Night</th><th>Model</th><th title="Capped: the night's best bet at or under the edge cap. Uncapped: the biggest edge, when it's over the cap. Both: the same bet">Ledger</th><th>Bet</th><th>Chance</th><th>Edge</th><th>Result</th></tr></thead><tbody>${recent}</tbody></table>` : ''}
-          <p class="md-fine">Each night’s highest expected return on the moneyline per model, frozen at tip-off. Tonight’s bets are in the <a href="#bonezone">Bone Zone</a>.</p>`
+          ${recent ? `<h4 class="md-h4">Latest bets</h4><table class="md-t md-ledger"><thead><tr><th>Night</th><th>Model</th><th title="Capped: the night's best bet at or under the edge cap. Uncapped: the biggest edge, when it's over the cap. Both: the same bet">Ledger</th><th>Bet</th><th title="The closing moneyline for the same side, and closing line value: its implied chance minus ours, in points">Close</th><th>Chance</th><th>Edge</th><th>Result</th></tr></thead><tbody>${recent}</tbody></table>` : ''}
+          <p class="md-fine">Each night’s highest expected return on the moneyline per model, locked at the night’s first tip-off; CLV compares that price with the closing one (positive: we beat the close). Tonight’s bets are in the <a href="#bonezone">Bone Zone</a>.</p>`
         : `<p class="md-empty">No best bets tracked in this browser yet: they’re recorded when the <a href="#bonezone">Bone Zone</a> reads a night’s lines.</p>`
     );
   }
@@ -573,6 +623,14 @@
           return draw();
         }
         if (e.target.closest('[data-mdpast]')) return loadPast();
+        const rk = e.target.closest('[data-mdrank]');
+        if (rk) {
+          state.plRank = rk.dataset.mdrank;
+          try {
+            localStorage.setItem('sb.modelsRank', state.plRank);
+          } catch (err) {}
+          return draw();
+        }
         const pr = e.target.closest('[data-mdpair]');
         if (pr) {
           state.pair = pr.dataset.mdpair;
