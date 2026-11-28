@@ -384,8 +384,10 @@ from an outside review of the metrics. MOUSSA's score-only swing and leverage we
 (`SB.impact.V3`, each switchable for tests): the passer's share of a make grows with how easy the shot was
 (5%–50%); a miss 21s+ into a possession is split with the other four; a turnover the defense forced without a
 steal (since Nov 27, T34: offensive fouls and charges, split 50/50 with the five defenders; shot-clock and 8/5-second
-violations, filed with no player, credit the five defenders their half) counts for the defense; shot defense at full value plus a quarter of rim results; zero-sum
-rebounding. Ratings are per weighted possession on the floor (row [10]), not per minute (only the rating's
+violations, filed with no player, credit the five defenders their half) counts for the defense; shot defense at full value plus a quarter of rim results. Zero-sum
+rebounding (the five on the other side charged what a rebound gains) was part of it until Nov 28, when T35 found V2
+better without it on both seasons; it stays a switch (`V3.on.reb`, split by position: `V3.rebBlame`,
+`V3.rebTable`, how often each position gets each kind of miss) for later tests. Ratings are per weighted possession on the floor (row [10]), not per minute (only the rating's
 denominator: since Nov 27 every grouping, such as 250+ minutes or the top-injury cutoff, uses real minutes), and the backtest fits a
 back-to-back term (`predict(..., ctx)`; it fits to about zero). Rows carry [8] [9] [10] since cache version 33.
 It has its own picks store (`sb.moussa2Picks`), Bone Zone check and best bet, a column in the drawers, and the

@@ -238,7 +238,9 @@
   const rowDefense = (row) => (bonesV === 3 && row[9] != null ? row[9] : scoreOnly() && row[7] != null ? row[7] : row[5] || 0);
   // MOUSSA V2's credit rules (see viewAt). on: each part, for ablations in the backtest.
   const V3 = {
-    on: { assist: true, late: true, to: true, shotD: true, rim: true, reb: true },
+    // reb (zero-sum rebounding) off since Nov 28 (T35): V2 predicted better without it
+    // on both seasons. Kept switchable, with its split (rebBlame), for later tests.
+    on: { assist: true, late: true, to: true, shotD: true, rim: true, reb: false },
     assistBase: 0.2,
     assistSlope: 0.6,
     assistMin: 0.05,
@@ -252,6 +254,22 @@
     toRe: /offensive foul|offensive charge|charge/i,
     toNotRe: /3 second|three second|double dribble|backcourt|travel|kicked|lane|discontinue|palming|carry|goaltending/i,
     toTeamRe: /shot clock|8 second|eight second|5 second|five second/i,
+    // Zero-sum rebounding's split, when on.reb is switched on (T35): 'equal' |
+    // 'shooter' | 'position'. 'position' was the best split last season.
+    rebBlame: 'position',
+    // How often a player on the floor gets a miss, in %, by side, shot and position
+    // (G/F/C), and the shooter on his own miss (J: a jump shot, O: anything else).
+    // Measured on 26,951 misses of 2026–27 through Nov 27 (lineups replayed).
+    rebTable: {
+      'off|rim|G': 2.5, 'off|rim|F': 5.1, 'off|rim|C': 12.3, 'off|rim|shooterJ': 15.3, 'off|rim|shooterO': 11.4,
+      'off|paint|G': 1.9, 'off|paint|F': 5, 'off|paint|C': 11.4, 'off|paint|shooterJ': 6.3, 'off|paint|shooterO': 9,
+      'off|mid|G': 2.6, 'off|mid|F': 4.6, 'off|mid|C': 10.6, 'off|mid|shooterJ': 1.9, 'off|mid|shooterO': 7.7,
+      'off|three|G': 3.7, 'off|three|F': 5.9, 'off|three|C': 8.8, 'off|three|shooterJ': 1.3, 'off|three|shooterO': 1.3,
+      'def|rim|G': 8.4, 'def|rim|F': 12.3, 'def|rim|C': 18.2,
+      'def|paint|G': 8.5, 'def|paint|F': 14.2, 'def|paint|C': 20.8,
+      'def|mid|G': 10, 'def|mid|F': 15, 'def|mid|C': 21.7,
+      'def|three|G': 10.1, 'def|three|F': 13.6, 'def|three|C': 17.6,
+    },
     shotD: 1,
     rimMake: 0.25,
     perPossession: true, // T37: ratings per weighted possession (bones.js)
@@ -1029,6 +1047,29 @@
           const oppOf = (tid) => (tid === homeId ? awayId : homeId);
           const five = (tid) => [...(lineup[tid] || [])];
           const pvAt = (m) => (modelWP(m + 1, p.elapsed) - modelWP(m - 1, p.elapsed)) / 2;
+          // The weights for charging a rebound's loss among the five who lost it.
+          const rebBlame = (ids, side, at) => {
+            if (C.rebBlame === 'equal') return ids.map(() => 1);
+            let miss = null;
+            for (let k = at - 1; k >= Math.max(0, at - 5); k--) {
+              const q = tape.plays[k];
+              if (q.fga && !q.scoring) {
+                miss = q;
+                break;
+              }
+            }
+            const sh = miss?.shot;
+            if (!sh) return ids.map(() => 1);
+            const jump = /jumper|offdribble/.test(sh.fam);
+            const zone = sh.pts === 3 ? 'three' : sh.zone === 'rim' ? 'rim' : sh.zone === 'paint' ? 'paint' : 'mid';
+            return ids.map((id) => {
+              const shooter = side === 'off' && id === miss.p0;
+              if (C.rebBlame === 'shooter') return shooter && jump ? 0 : 1;
+              const pos = players.get(id)?.pos || 'F';
+              const v = shooter ? C.rebTable[`off|${zone}|shooter${jump ? 'J' : 'O'}`] : C.rebTable[`${side}|${zone}|${pos}`];
+              return v ?? C.rebTable[`${side}|${zone}|F`] ?? 1;
+            });
+          };
           if (p.possChange || i === 0) {
             const w = Math.abs(pvAt(p.home - p.away)) * wN;
             for (const tid of [homeId, awayId]) for (const id of five(tid)) players.get(id).wPoss3 += w;
@@ -1077,10 +1118,17 @@
             } else {
               for (const c of p.credits) add(c.id, sideOf(c.id) * D * c.share * wN, defensiveCredit(p, c.id), creditKind(p, c.id));
             }
-            // Zero-sum rebounding: the other side's five pay what the rebound gained.
+            // Zero-sum rebounding: the other side's five pay what the rebound gained,
+            // split by C.rebBlame (since Nov 28, TESTS.md T35): 'equal' (a fifth
+            // each), 'shooter' (equal, but a jump shooter isn't charged when the defense
+            // gets his miss), or 'position' (each by how often a player of his position
+            // gets that kind of miss: C.rebTable, measured on this season's misses;
+            // the shooter by his own rate, near zero on jumpers).
             if (on.reb && (offReb || defReb) && teamOf(p.credits[0].id)) {
               const opp = five(oppOf(teamOf(p.credits[0].id)));
-              for (const id of opp) add(id, (sideOf(id) * D * wN) / opp.length, offReb, 'rebOpp', false);
+              const w = rebBlame(opp, offReb ? 'def' : 'off', i);
+              const tot = w.reduce((a, b) => a + b, 0);
+              opp.forEach((id, k) => add(id, sideOf(id) * D * wN * (tot ? w[k] / tot : 1 / opp.length), offReb, 'rebOpp', false));
             }
           }
           // On-court shot defense, MOUSSA V2's way (shotD, rim).

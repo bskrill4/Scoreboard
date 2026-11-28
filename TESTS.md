@@ -57,6 +57,7 @@ range for the change; when it includes 0, the change is within noise.
 | T32 | Nov 26 | Team defense: players share their opponents' MOUSSA kept below average | Neutral at 10%, worse beyond; second half worse at every share | Rejected; **Re-run** with T17/T18 |
 | T33 | Nov 26 | MOUSSA V2: an outside review's ledger fixes, as a third metric | Last season +0.014 a game beyond noise; this season −0.023 within noise | **Built** beside MOUSSA; **Re-run** |
 | T34 | Nov 27 | Which turnovers V2 credits to the defense | Charges/offensive fouls + shot-clock calls beat the old list on both seasons; charges split the seasons | **Adopted** (V2); **Re-run** with T33 |
+| T35 | Nov 28 | Who pays for a lost rebound in V2's zero-sum rebounding | By position: +0.0028 last season, −0.0016 this one; dropping zero-sum entirely is better on both | **Zero-sum dropped from V2** (kept as an option); **Re-run** |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -613,6 +614,43 @@ turnovers are neutral to slightly better on both.
 seconds); MOUSSA unchanged. MOUSSA V2 on last season: +0.0148 a game against MOUSSA (Models page, read on
 request: +0.0150 [+0.0057, +0.0248]). **Re-run** with T33 in mid-December: if this season keeps disagreeing on
 charges, drop them and keep the team turnovers.
+
+### T35: Who should pay for a lost rebound? (Nov 28)
+**Basis.** T33/T31 follow-up: MOUSSA V2's zero-sum rebounding charges all five on the floor equally for every
+rebound the other team gets, so wings and jump shooters who aren't expected to crash pay for their bigs (DeRozan,
+Josh Green, Jaquez −1.3 to −2.2 per 36 against the average). The user's two ideas: (1) split the charge by how
+likely each player was to get that kind of miss (shot type, distance, position); (2) don't charge a jump shooter
+for the defense getting his miss.
+**Procedure.** Every miss this season (26,951) with its rebound, lineups replayed from the substitutions; for
+each side (the shooting team, the defense), shot zone (rim, paint, mid-range, three) and position (G, F, C; the
+shooter on his own miss), how often a player on the floor got it. Then `V3.rebBlame`: **equal** (now), **shooter**
+(equal, but a jump shooter pays nothing when the defense rebounds), **position** (each by his expected rate from
+the table, `V3.rebTable`). Plus **no zero-sum** (V2 without it). Both seasons; last season is out of sample for the
+table.
+**Result.** Per player on the floor:
+
+| Miss | Guard | Forward | Center | Shooter |
+|---|---|---|---|---|
+| Defense, mid-range | 10.0% | 15.0% | 21.7% | |
+| Defense, three | 10.1% | 13.6% | 17.6% | |
+| Offense, rim | 2.5% | 5.1% | 12.3% | 11.4% (non-jumper) |
+| Offense, three | 3.7% | 5.9% | 8.8% | 1.3% (jumper) |
+
+A jump shooter gets his own miss back 1.8% of the time, anything else 10.2%; 13.8% of misses go to a team
+rebound. Log-loss per game against equal:
+
+| Split | Last season (1,130) | This season (203) |
+|---|---|---|
+| Shooter exempt | +0.0013 [+0.0008, +0.0018] | −0.0003 [−0.0012, +0.0006] |
+| By position | +0.0028 [−0.0005, +0.0062] | −0.0016 [−0.0079, +0.0047] |
+| No zero-sum at all | +0.0022 [−0.0019, +0.0063] | **+0.0150 [+0.0012, +0.0280]** |
+
+Against MOUSSA, last season: equal +0.0148, shooter +0.0161, position +0.0177, no zero-sum +0.0170.
+**Status.** **Zero-sum rebounding dropped from MOUSSA V2** by the user's call (Nov 28): V2 is better without it on
+both seasons. It stays a switch (`V3.on.reb`), with the position split as its default (`rebBlame: 'position'`, the
+best split last season), so a fully zero-sum MOUSSA can be tested again. CACHE_VERSION 35 re-reads this season.
+**Re-run** with T33 in mid-December: what would bring it back is zero-sum (by position) beating V2 without it on
+both seasons.
 
 ## Watch index
 
