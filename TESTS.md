@@ -58,6 +58,8 @@ range for the change; when it includes 0, the change is within noise.
 | T33 | Nov 26 | MOUSSA V2: an outside review's ledger fixes, as a third metric | Last season +0.014 a game beyond noise; this season −0.023 within noise | **Built** beside MOUSSA; **Re-run** |
 | T34 | Nov 27 | Which turnovers V2 credits to the defense | Charges/offensive fouls + shot-clock calls beat the old list on both seasons; charges split the seasons | **Adopted** (V2); **Re-run** with T33 |
 | T35 | Nov 28 | Who pays for a lost rebound in V2's zero-sum rebounding | By position: +0.0028 last season, −0.0016 this one; dropping zero-sum entirely is better on both | **Zero-sum dropped from V2** (kept as an option); **Re-run** |
+| T36 | Nov 29 | Back-to-backs by travel (home/away yesterday and today), 3 games in 4 nights, days of rest | No split helps out of sample on either season or either MOUSSA; second-night teams win about what the model expects | Rejected; **Re-run** |
+| T37 | Nov 29 | Do teams fall apart without their lead guard by more than the model predicts? | No: teams without a lead guard land within 1 point of the model's win chance (±2.9); creators of any position −3 ± 2.6, within noise | Rejected (informational); **Re-run** |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -652,6 +654,72 @@ best split last season), so a fully zero-sum MOUSSA can be tested again. CACHE_V
 **Re-run** with T33 in mid-December: what would bring it back is zero-sum (by position) beating V2 without it on
 both seasons.
 
+### T36: Back-to-backs, split by travel (Nov 29)
+**Basis.** The user, after Philadelphia lost by 38 at Houston on the second night of an away-to-away back-to-back
+(MOUSSA's uncapped best bet at +411): do back-to-backs cost a team, and do the cases differ: home both nights,
+away then home, home then away, away both nights? Today only MOUSSA V2 carries a back-to-back term (one flag, T41 in
+T33's numbering), fit to about zero (−0.08 last season, +0.04 this one); MOUSSA has none.
+**Procedure.** Each graded game of the backtest (last season 1,130, this season 208; each team's strength from who
+actually played, as the backtest always does) with, for both teams: second night or not, yesterday's and today's
+venue, third game in four nights, and days of rest (0, 1, 2, 3+). Each feature is a logit on top of the model's own
+(home minus away), fit by penalized logistic regression on one season and scored on the other, for MOUSSA and
+MOUSSA V2. Log-loss per game against no rest term, bootstrap 90% ranges.
+**Result.** How second-night teams did against the model (MOUSSA V2; win %, actual minus expected, ±1 SE):
+
+| Case | Last season | This season |
+|---|---|---|
+| Any second night | n405, −1.0 ± 2.4 | n67, +0.7 ± 6.0 |
+| Home both nights | n120, −5.2 ± 4.5 | n21, −3.3 ± 10.7 |
+| Away, then home | n76, +1.1 ± 5.6 | n14, +13.5 ± 13.1 |
+| Home, then away | n75, −1.4 ± 5.7 | n9, +13.7 ± 16.3 |
+| Away both nights | n134, +1.8 ± 4.2 | n23, −8.6 ± 10.2 |
+| Third game in four nights | n598, −1.2 ± 2.0 | n103, +1.7 ± 4.8 |
+
+Out of sample (log-loss per game against no rest term):
+
+| Split | MOUSSA: last season's fit on this | this season's fit on last | V2: last on this | this on last |
+|---|---|---|---|---|
+| One flag | −0.0003 | −0.0004 | −0.0003 | −0.0002 |
+| Four travel cases | −0.0004 | −0.0024 | −0.0003 | −0.0024 |
+| Four cases + 3 in 4 | −0.0011 | −0.0034 | −0.0012 | −0.0035 |
+| Days of rest | −0.0014 | −0.0012 | −0.0017 | −0.0007 |
+| Flag + 3 in 4 | −0.0007 | −0.0011 | −0.0009 | −0.0011 |
+| Home both nights only | −0.0002 | +0.0007 | +0.0002 | +0.0006 |
+
+The only case with the same sign in both seasons is home both nights (−0.25 to −0.30 last season, −0.13 to −0.15
+this one); alone it is worth under a thousandth of a game, within noise. Every richer split loses out of sample:
+the cases flip between seasons.
+**Why so little.** The backtest knows who played, so a star resting on the second night is already priced in.
+What's left (tired legs) is small at this sample. The live picks only know the injury report, so a rest day
+announced late is the part a back-to-back could still cost us. T30's injury log will show how often that happens.
+**Status.** Rejected: no rest split for either MOUSSA. V2's one flag stays as it is (it fits near zero and
+changes nothing). **Re-run** in mid-December with T33, on both seasons: what would change our mind is a split
+that helps out of sample on both. Not tested: travel distance and time zones (needs arena locations).
+
+### T37: Lead guards' absences (Nov 29)
+**Basis.** The user's theory (Nov 28): MOUSSA under-credits lead guards like Cade Cunningham, because a first
+option's misses cost him while his team collapses without him, value no play is credited with. If so, teams
+without their lead guard should do worse than the model expects (it removes him and fills his minutes with
+the players who played).
+**Procedure.** Lead guard: each team's assist leader among guards (26+ minutes, under 6.5 rebounds and 4.5+
+assists a game; last season 30+ games, this season 8+), 24 teams last season, 27 this one. For every graded
+game in his time with the team: did he play, and how did the team do against the model's win chance? Controls:
+each team's assist leader of any position, its leading rebounder, and its top scorer other than the playmaker.
+**Result.** Win %, actual minus expected when the player sat (±1 SE):
+
+| Player sitting | MOUSSA last season | V2 last season | This season (both) |
+|---|---|---|---|
+| Lead guard | n272, +0.1 ± 2.9 | n272, +1.1 ± 2.9 | n20, +4 to +5 ± 10.7 |
+| Assist leader, any position | n329, −3.6 ± 2.6 | n329, −2.8 ± 2.6 | n23, +7.6 ± 10.0 |
+| Top scorer (not the playmaker) | n426, −2.2 ± 2.3 | n426, −2.4 ± 2.3 | n41, −5 ± 7.5 |
+| Leading rebounder | n296, −0.6 ± 2.8 | n296, 0.0 ± 2.8 | n31, +1 to +3 ± 8.6 |
+
+Detroit without Cade Cunningham last season: 17 games, 1.2 wins better than the model expected.
+**Status.** Rejected (informational). Teams without their lead guard do what the model says. If anything, missing
+creators and scorers of any position cost a little more than predicted (about −3), and bigs don't. That's within
+noise, and it points at the replacement minutes, not at guards. **Re-run** at season's end with T33: what would
+change our mind is lead guards' absences costing 3+ points of win chance beyond the model on both seasons.
+
 ## Watch index
 
 ### I01: The NFL against the NBA and NHL at equal game states (Nov 23)
@@ -793,3 +861,5 @@ players' BONES or xBONES predict its next results beyond the odds?) needs more m
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |
 | T24 | Mid-December | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
+| T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
+| T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
