@@ -15,6 +15,8 @@
 //          expected points), Game flow (the margin over time, largest leads,
 //          lead changes, ties, biggest runs), By quarter (line score and team
 //          stats).
+//          What's riding on it (since Nov 29: the game's WPA, pWPA and cWPA,
+//          what it's worth toward the playoffs and the title; js/stakes.js).
 //   right: What stands out (only what's statistically unusual: js/standouts.js;
 //          since Nov 28), Play by play (the latest plays), Defense (BONES on defense, with
 //          steals and blocks), Rotation (who's been on longest, who's resting,
@@ -101,6 +103,7 @@
         ['shots', 'Shot chart', 'every attempt · filled = made'],
         ['flow', 'Game flow', 'margin over time'],
         ['quarters', 'By quarter', ''],
+        ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
       ],
       right: [
         ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
@@ -114,6 +117,7 @@
         ['flow', 'Game flow', 'margin over time'],
         ['periods', 'By period', 'goals and shots on goal'],
         ['scoring', 'Scoring summary', ''],
+        ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
       ],
       right: [
         ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
@@ -127,6 +131,7 @@
         ['flow', 'Game flow', 'margin over time'],
         ['fbquarters', 'By quarter', 'line score and team totals'],
         ['scoring', 'Scoring summary', ''],
+        ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
       ],
       right: [
         ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
@@ -658,7 +663,9 @@
 
   // What stands out: only the statistically unusual (js/standouts.js).
   const notable = (ctx) => (SB.standouts ? SB.standouts.html(ctx) : empty('Not available for this game'));
-  const PANELS = { notable, shots, flow, quarters, pbp, defense, rotation, scoring, periods, skaters, penalties, fbquarters, turnovers, explosive };
+  // What's riding on it: the game's stakes for the season (js/stakes.js; since Nov 29).
+  const stakes = (ctx) => (SB.stakes ? SB.stakes.panel(ctx) : empty('Not available for this game'));
+  const PANELS = { notable, stakes, shots, flow, quarters, pbp, defense, rotation, scoring, periods, skaters, penalties, fbquarters, turnovers, explosive };
 
   SB.focus = {
     id: () => (phase === 'off' ? null : focusId),

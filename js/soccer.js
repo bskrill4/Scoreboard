@@ -303,6 +303,9 @@
       if (margin >= 3 && g.state === 'live') reasons.push({ text: 'Blowout', tone: 'cold' });
       if (quality >= 0.7) reasons.push({ text: 'Big match', tone: 'info' });
     }
+    // What a result is worth to the season (js/stakes.js; since Nov 29).
+    const stake = !g.postponed && SB.stakes?.chip(g);
+    if (stake) reasons.push(stake);
     g.index = Math.max(0, Math.min(99, Math.round(index)));
     g.reasons = reasons;
     winChances(g);
@@ -492,7 +495,7 @@
   };
 
   function chipsHTML(g) {
-    return g.reasons.map((r) => `<span class="chip ${r.tone}">${esc(r.text)}</span>`).join('');
+    return g.reasons.map((r) => `<span class="chip ${r.tone}"${r.title ? ` title="${esc(r.title)}"` : ''}>${esc(r.text)}</span>`).join('');
   }
   function teamHTML(g, side) {
     const t = g[side];
@@ -995,6 +998,7 @@
       <div class="ms-teams${hero ? ' ms-hero' : ''}">${teamHTML(g, 'home')}${teamHTML(g, 'away')}</div>
       ${!hero && g.wp3 && g.state === 'live' ? tileBarHTML(g) : ''}
       ${hero ? pitchHTML(g) : ''}
+      ${hero && SB.stakes ? SB.stakes.soccerLine(g) : ''}
       ${goalsHTML(g)}
       ${hero ? `<div class="ms-foot">${[lg?.name, g.note, g.tv, g.venue].filter(Boolean).map(esc).join(' · ')}${g.link ? ` <a href="${esc(g.link)}" target="_blank" rel="noopener">Match page<span class="sr-only"> (opens ESPN in a new tab)</span></a>` : ''}</div>` : ''}`;
   }

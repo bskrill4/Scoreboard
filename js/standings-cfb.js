@@ -11,7 +11,13 @@
 //  - Conference races: the rest of the conference season (this week's games
 //    and the title games) played out 1,000 times, for each team's chance of
 //    reaching its title game and of winning the conference.
-//  - The Top 25: record, rating, its game this week and the chance to win it.
+//  - The Top 25: record, rating, its game this week and the chance to win it,
+//    and (since Nov 29) its chances of the playoff and the national title: in
+//    each run the field is rebuilt from that run's champions (today's rankings)
+//    and the bracket's chances computed exactly.
+//  - Title games (since Nov 29): pick a winner and everything re-runs with it
+//    (picks kept in memory; the projection without them stays apart for the
+//    stakes, js/stakes.js).
 //
 // Ratings: points better than an average FBS team on a neutral field, from
 // every FBS game's margin this season (capped at 28, so a 60-point rout counts
@@ -201,7 +207,7 @@
   const winP = (M, home, away, neutral) => 1 / (1 + Math.exp(-((M.r.get(M.key(home)) ?? 0) - (M.r.get(M.key(away)) ?? 0) + (neutral ? 0 : M.hfa)) / M.scale));
 
   // ---------- the conference races ----------
-  function simulate() {
+  function simulate(picks = new Map()) {
     const P = SB.proj;
     const all = [...games.weeks.values()].flat();
     const M = rate(all);
@@ -210,13 +216,20 @@
     const gauss = (rand) => Math.sqrt(-2 * Math.log(rand() || 1e-12)) * Math.cos(2 * Math.PI * rand());
     // Conference games still to play (title games apart).
     const left = all.filter((g) => g.state !== 'post' && !g.title && T.has(g.home) && T.has(g.away) && T.get(g.home).conf === T.get(g.away).conf);
-    const titles = new Map(); // conference -> { fixed: [ids], neutral, home }
+    const titles = new Map(); // conference -> { fixed: [ids], neutral, done, picked, game }
     for (const g of all.filter((x) => x.title)) {
       const conf = T.get(g.home)?.conf || T.get(g.away)?.conf || state.confs.find((c) => g.title.toLowerCase().includes(c.short.toLowerCase().replace(/ conference$/, '')) || (c.short === 'Mid-American' && /\bMAC\b/.test(g.title)))?.short;
       if (!conf) continue;
-      titles.set(conf, { fixed: [g.home, g.away].filter((id) => T.has(id)), neutral: g.neutral, done: g.state === 'post' ? (g.hs > g.as ? g.home : g.away) : null });
+      const fixed = [g.home, g.away].filter((id) => T.has(id));
+      const real = g.state === 'post' ? (g.hs > g.as ? g.home : g.away) : null;
+      // A pick (since Nov 29) settles a title game that hasn't been played.
+      const picked = !real && fixed.length === 2 && fixed.includes(picks.get(conf)) ? picks.get(conf) : null;
+      titles.set(conf, { fixed, neutral: g.neutral, done: real || picked, picked, game: g });
     }
     const rand = P.rng(P.hash(`${SB.days.today()}|ncaaf`));
+    const ids = [...T.keys()];
+    const n = ids.length;
+    const ix = new Map(ids.map((id, i) => [id, i]));
     const cw = new Map();
     const cl = new Map();
     const reach = new Map();
@@ -231,11 +244,43 @@
     }
     const runH2h = new Map();
     const confs = state.confs.filter((c) => !c.indep);
-    const marginOf = (g) => {
+    const marginOf = (g, r = rand) => {
       const f = g.state === 'in' ? g.left : 1;
       const mean = (M.r.get(g.home) - M.r.get(g.away) + (g.neutral ? 0 : M.hfa)) * f;
-      return (g.state === 'in' ? g.hs - g.as : 0) + mean + gauss(rand) * sigma * Math.sqrt(f);
+      return (g.state === 'in' ? g.hs - g.as : 0) + mean + gauss(r) * sigma * Math.sqrt(f);
     };
+    // The playoff (since Nov 29), once each run: the field from that run's
+    // champions (the five best-ranked in, then the best-ranked teams left; the
+    // rankings themselves stay as they are today), then the bracket, each game
+    // from the ratings (first round on the higher seed's campus).
+    const ranked = ids.filter((id) => rankOf(id) != null);
+    const byRankId = (a, b) => (rankOf(a) ?? 100) - (rankOf(b) ?? 100) || (M.r.get(b) ?? 0) - (M.r.get(a) ?? 0);
+    const res = { po: new Float64Array(n), ti: new Float64Array(n) };
+    const cfpIn = new Float64Array(n);
+    const natl = new Float64Array(n);
+    // The bracket's chances, exactly (P.knockout): first round on the higher
+    // seed's campus, the rest neutral.
+    const ix2 = (id) => ix.get(id);
+    const neutral = (a, b) => winP(M, ids[a], ids[b], true);
+    const atHome = (a, b) => winP(M, ids[a], ids[b], false);
+    function finish(champs) {
+      res.po.fill(0);
+      res.ti.fill(0);
+      const auto = champs.slice().sort(byRankId).slice(0, AUTO);
+      const inn = new Set(auto);
+      for (const id of ranked.slice().sort(byRankId)) if (inn.size < FIELD) inn.add(id);
+      if (inn.size < FIELD) return res;
+      const s = [...inn].sort(byRankId).map(ix2);
+      for (const i of s) res.po[i] = 1;
+      const fr = (hi, lo) => [s[hi], s[lo], atHome];
+      const tree = [[[s[3], fr(4, 11)], [s[0], fr(7, 8)]], [[s[2], fr(5, 10)], [s[1], fr(6, 9)]]];
+      for (const [i, p] of P.knockout(tree, neutral)) res.ti[i] = p;
+      return res;
+    }
+    // Stakes: title games set and not settled, each played both ways in every run.
+    const slate = [];
+    for (const [conf, tg] of titles) if (!tg.done && tg.fixed.length === 2) slate.push({ id: tg.game.id, conf, h: ix.get(tg.game.home), a: ix.get(tg.game.away), home: tg.game.home, away: tg.game.away });
+    const st = P.stakes(slate, ['h', 'a'], ['po', 'ti']);
     for (let run = 0; run < P.RUNS; run++) {
       for (const t of T.values()) cw.set(t.id, t.cw), cl.set(t.id, t.cl);
       runH2h.clear();
@@ -247,6 +292,7 @@
         runH2h.set(`${w}|${l}`, w).set(`${l}|${w}`, w);
       }
       for (const t of T.values()) tb.set(t.id, rand());
+      const runChamp = new Map(); // conference -> this run's champion
       for (const c of confs) {
         // Best conference record; a two-way tie goes to head-to-head (this
         // season's game, or this run's), anything else to a coin flip.
@@ -266,6 +312,7 @@
         if (tg.done) {
           for (const id of tg.fixed) inc(reach, id);
           inc(champ, tg.done);
+          runChamp.set(c.short, tg.done);
           continue;
         }
         const pair = tg.fixed.slice();
@@ -280,17 +327,45 @@
         for (const id of pair) inc(reach, id);
         const m = marginOf({ home: a.id, away: b.id, neutral: tg.neutral, state: 'pre' });
         inc(champ, m > 0 ? a.id : b.id);
+        runChamp.set(c.short, m > 0 ? a.id : b.id);
       }
+      const champs = [...runChamp.values()];
+      const base = finish(champs);
+      for (let i = 0; i < n; i++) (cfpIn[i] += base.po[i]), (natl[i] += base.ti[i]);
+      slate.forEach((g, j) => {
+        const won = runChamp.get(g.conf);
+        st.add(j, won === g.home ? 'h' : 'a', base, true);
+      });
+      slate.forEach((g, j) => {
+        const won = runChamp.get(g.conf);
+        const other = won === g.home ? g.away : g.home;
+        st.add(j, won === g.home ? 'a' : 'h', finish(champs.map((id) => (id === won ? other : id))));
+      });
     }
-    const out = { M, titles, teams: {}, left: left.length };
-    for (const t of T.values()) out.teams[t.id] = { reach: (reach.get(t.id) || 0) / P.RUNS, champ: (champ.get(t.id) || 0) / P.RUNS };
+    const out = { M, titles, teams: {}, left: left.length, stakes: st.result() };
+    for (const t of T.values()) {
+      const i = ix.get(t.id);
+      out.teams[t.id] = { reach: (reach.get(t.id) || 0) / P.RUNS, champ: (champ.get(t.id) || 0) / P.RUNS, cfp: cfpIn[i] / P.RUNS, title: natl[i] / P.RUNS };
+    }
     return out;
   }
+  // Picks for the title games (since Nov 29): conference -> the winner picked.
+  // In memory only; the projection without picks is kept apart for the stakes.
+  const picks = new Map();
+  let pickMemo = { key: null, out: null };
   function projected() {
     if (!state.confs || !games.weeks.size) return null;
     const key = `${state.at}|${games.at}`;
     if (memo.key !== key) memo = { key, out: simulate() };
     return memo.out;
+  }
+  // The projection with the picks in (the page shows this one).
+  function shown() {
+    const X = projected();
+    if (!X || !picks.size) return X;
+    const key = `${state.at}|${games.at}|${[...picks].sort().join(',')}`;
+    if (pickMemo.key !== key) pickMemo = { key, out: simulate(picks) };
+    return pickMemo.out;
   }
 
   // ---------- the field ----------
@@ -340,7 +415,7 @@
       .join('')}</div>`;
     const out = [...state.teams.values()].filter((t) => rankOf(t.id) != null && !seedOf.has(t.id)).sort(byRank(X)).slice(0, 4);
     const src = state.ranks?.source === 'CFP' ? 'the committee’s rankings' : 'the AP poll (the committee hasn’t ranked yet)';
-    return `<div class="st-brhead"><h3 class="ptable-sub st-sub">The playoff field <small>${mode === 'projected' ? 'with each conference’s most likely champion' : 'if the season ended today'}</small></h3>${seg}</div>
+    return `<div class="st-brhead"><h3 class="ptable-sub st-sub">The playoff field <small>${mode === 'projected' ? 'with each conference’s most likely champion' : 'if the season ended today'}${picks.size ? ` · with your ${picks.size === 1 ? 'pick' : `${picks.size} picks`}` : ''}</small></h3>${seg}</div>
       <div class="bracket cfb-bracket"><section class="br-conf"><div class="br-grid">
         ${col('First round', fr)}${col('Quarterfinals', qf)}${col('Semifinals', sf)}${col('Final', [fin])}
       </div></section></div>
@@ -389,6 +464,8 @@
           <td class="num">${sign1(X.M.r.get(t.id))}</td>
           <td class="num st-odds" style="--p:${x.reach.toFixed(3)}">${x.reach || X.titles.has(t.conf) ? P.pct(x.reach) : '–'}</td>
           <td class="num st-odds${x.champ >= 0.5 ? ' pos' : ''}" style="--p:${x.champ.toFixed(3)}">${X.titles.has(t.conf) ? P.pct(x.champ) : '–'}</td>
+          <td class="num st-odds${x.cfp >= 0.5 ? ' pos' : ''}" style="--p:${x.cfp.toFixed(3)}">${P.pct(x.cfp)}</td>
+          <td class="num st-odds" style="--p:${Math.min(1, x.title * 3).toFixed(3)}">${P.pct(x.title)}</td>
           ${gameCell(X, t)}</tr>`;
       })
       .join('');
@@ -399,8 +476,39 @@
         <th class="num" title="Points better than an average FBS team on a neutral field">Rating</th>
         <th class="num" title="Chance of playing in the conference title game">Title game</th>
         <th class="num" title="Chance of winning the conference">Champion</th>
+        <th class="num" title="Chance of making the playoff: the field rebuilt from each run's conference champions, with today's rankings">Playoff</th>
+        <th class="num" title="Chance of winning the national title: the playoff played out in each run">Title</th>
         <th title="This week's game, and the chance to win it before kickoff">This week</th>
       </tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+  // The title games, to pick (since Nov 29). Each side: its chance to win, and
+  // its chance of the playoff if it wins and if it loses (the stakes).
+  function picksHTML(X) {
+    const P = SB.proj;
+    const base = projected();
+    const list = [...X.titles.entries()].filter(([, tg]) => tg.fixed.length === 2).sort((a, b) => a[1].game.start - b[1].game.start);
+    if (!list.length) return '';
+    const card = ([conf, tg]) => {
+      const g = tg.game;
+      const real = g.state === 'post';
+      const S = X.stakes[g.id] || base?.stakes[g.id];
+      const side = (id, k) => {
+        const t = state.teams.get(id);
+        const pw = winP(X.M, g.home, g.away, g.neutral);
+        const p = k === 0 ? pw : 1 - pw;
+        const won = real ? (g.hs > g.as ? g.home : g.away) === id : tg.picked === id;
+        const [win, lose] = S ? [S.cond[k === 0 ? 'h' : 'a'].po[k], S.cond[k === 0 ? 'a' : 'h'].po[k]] : [NaN, NaN];
+        const stake = S ? `<small title="Chance of making the playoff if ${esc(t.short)} wins this game, and if it loses">Playoff ${P.pct(win)} · ${P.pct(lose)}</small>` : '';
+        const score = real ? `<em>${k === 0 ? g.hs : g.as}</em>` : `<em>${Math.round(p * 100)}%</em>`;
+        return `<button type="button" class="cfb-side${won ? ' on' : ''}${real && !won ? ' out' : ''}" data-cfbpick="${esc(conf)}|${esc(id)}"${real ? ' disabled' : ''} aria-pressed="${won}">
+          ${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<b>${rankOf(id) ? `<small>${rankOf(id)}</small> ` : ''}${esc(t.short)}</b>${score}${stake}</button>`;
+      };
+      const day = new Date(g.start).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      return `<section class="cfb-pick"><h4>${esc(conf)} <small>${real ? 'final' : tg.picked ? 'picked' : esc(day)}</small></h4>${side(g.home, 0)}${side(g.away, 1)}</section>`;
+    };
+    return `<div class="st-brhead"><h3 class="ptable-sub st-sub">Title games <small>pick the winners to see the field change</small></h3>${picks.size ? '<button type="button" class="cfb-clear" data-cfbclear>Clear picks</button>' : ''}</div>
+      <div class="cfb-picks">${list.map(card).join('')}</div>
+      <p class="st-note">Click a team to make it the champion (again to undo); the bracket, the races and the playoff odds below re-run with it. Under each team: its chance before kickoff, then its chance of making the playoff if it wins and if it loses. The rankings stay as they are today, so only the automatic bids move; the committee's next ranking can move teams more.</p>`;
   }
   function racesHTML(X) {
     const P = SB.proj;
@@ -426,19 +534,30 @@
   function html(sportSeg) {
     if (!state.loading && Date.now() - state.at > FRESH_MS) loadStandings();
     loadGames();
-    const X = projected();
+    const X = shown();
     let body;
     if (state.error && !state.confs) body = `<p class="st-note">${esc(state.error)}</p>`;
     else if (!X) body = `<p class="st-note">${games.error ? esc(games.error) : 'Reading the season…'}</p>`;
-    else body = `${bracketHTML(X)}${top25HTML(X)}${racesHTML(X)}`;
+    else body = `${picksHTML(X)}${bracketHTML(X)}${top25HTML(X)}${racesHTML(X)}`;
     return `<div class="players-head st-head">
         <div><h2>Standings</h2><p>College football${state.ranks?.name ? ` · ${esc(state.ranks.name)}` : ''}</p></div>
         ${sportSeg}
       </div>
       ${body}
-      ${X ? `<p class="players-note st-note"><b>Rating</b>: points better than an average FBS team on a neutral field, from every game's margin this season (capped at ${CAP}), with the home edge fit alongside (${X.M.hfa.toFixed(1)} points this season); FCS opponents count as one team. A game's chance comes from the rating gap, its spread fit out of sample (from week 5 on, each week's games predicted from the weeks before: ${X.M.right} of ${X.M.n} winners, ${Math.round((100 * X.M.right) / Math.max(1, X.M.n))}%). <b>Title game</b> and <b>Champion</b>: the conference games left and the title games played out ${SB.proj.RUNS.toLocaleString()} times; a game being played now keeps its score. Title game spots ESPN has filled are kept; an open spot goes to the best conference record in that run; a two-way tie goes to head-to-head, anything else to a coin flip (the real tiebreakers go further). It knows nothing about injuries or quarterbacks.</p>` : ''}`;
+      ${X ? `<p class="players-note st-note"><b>Rating</b>: points better than an average FBS team on a neutral field, from every game's margin this season (capped at ${CAP}), with the home edge fit alongside (${X.M.hfa.toFixed(1)} points this season); FCS opponents count as one team. A game's chance comes from the rating gap, its spread fit out of sample (from week 5 on, each week's games predicted from the weeks before: ${X.M.right} of ${X.M.n} winners, ${Math.round((100 * X.M.right) / Math.max(1, X.M.n))}%). <b>Title game</b> and <b>Champion</b>: the conference games left and the title games played out ${SB.proj.RUNS.toLocaleString()} times; a game being played now keeps its score. Title game spots ESPN has filled are kept; an open spot goes to the best conference record in that run; a two-way tie goes to head-to-head, anything else to a coin flip (the real tiebreakers go further). <b>Playoff</b> and <b>Title</b>: in each run the field is rebuilt from that run's champions (the rankings as they are today) and the playoff is played out. It knows nothing about injuries or quarterbacks.</p>` : ''}`;
   }
   function click(e) {
+    const pk = e.target.closest('[data-cfbpick]');
+    if (pk && !pk.disabled) {
+      const [conf, id] = pk.dataset.cfbpick.split('|');
+      if (picks.get(conf) === id) picks.delete(conf);
+      else picks.set(conf, id);
+      return true;
+    }
+    if (e.target.closest('[data-cfbclear]')) {
+      picks.clear();
+      return true;
+    }
     const m = e.target.closest('[data-cfbmode]');
     if (m) {
       mode = m.dataset.cfbmode;
@@ -447,5 +566,11 @@
     return false;
   }
 
-  SB.cfbStandings = { html, click, projected };
+  // Load without the page open, for the stakes (js/stakes.js).
+  function ensure() {
+    if (!state.loading && Date.now() - state.at > FRESH_MS) loadStandings();
+    loadGames();
+  }
+
+  SB.cfbStandings = { html, click, projected, ensure };
 })();

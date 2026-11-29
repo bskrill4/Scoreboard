@@ -544,6 +544,9 @@
     if (cup.chip) reasons.push({ text: cup.chip, tone: 'info' });
     if (ranked.chip) reasons.push({ text: ranked.chip, tone: 'info' });
     else if (q >= 0.7) reasons.push({ text: 'Heavyweight matchup', tone: 'info' });
+    // What a result is worth to the season (js/stakes.js; since Nov 29).
+    const stake = SB.stakes?.chip(g);
+    if (stake) reasons.push(stake);
 
     return {
       index: Math.max(0, Math.min(99, index)),

@@ -843,6 +843,36 @@ BONES Zabiri, Haaland, Sinayoko, Malen, Mbappé; xBONES Mbappé, then keepers (V
 **Status.** **Adopted** on probation. Not yet backtested: the soccer equivalent of the game backtest (does a team's
 players' BONES or xBONES predict its next results beyond the odds?) needs more matches per club.
 
+## Projection backtests
+
+Set up Nov 29 (`js/projtest.js`), **not run yet**. Until they run, the NHL, college football, Premier League and
+Champions League projections are untested (the NBA's uses the pick model, judged by the game backtest above). The
+same rule applies: no change to a projection's model unless one of these backs it.
+
+**How.** `SB.projTest.run(league, { season, at, variants, places })` in the console. A finished season (ESPN's
+monthly scoreboards; NHL conferences and divisions from that season's standings) is cut at each date in `at`: the
+table that morning is rebuilt from the results before it, the matches after it are the fixtures left, and the
+projection's own `simulate()` runs on them. Graded against how the season ended:
+- **Points:** mean absolute error of projected against final points, beside the naive pace (points a game so far ×
+  games in a season).
+- **Each yes/no** (Premier League: title, Champions League places (pass `places: 5` for 2024-25), relegation; NHL:
+  playoffs, division, Cup): Brier score and log-loss (chances clipped to 0.5–99.5%), beside the naive guess (1 if
+  the team holds the spot that morning; the Cup, 1/32 each), and calibration in ten bands.
+- **Variants** (`variants: { name: opts }`, the first is the reference): each is passed to `simulate()` (`shrink`,
+  `homeEdge` / `homeIce`, or `ratings`). The report gives each one's paired Brier difference from the first with a
+  90% bootstrap range (teams resampled within each date).
+
+**First tests to run** (when we take up the other sports):
+| # | Question | Run |
+|---|---|---|
+| P01 | Does the Premier League projection beat the naive pace and table, and is it calibrated? | `run('eng.1', { season: 2025, at: [Oct 1, Nov 1, Dec 1, Jan 1, Feb 1, Mar 1] })`, and 2024 with `places: 5` |
+| P02 | The same for the NHL | `run('nhl', { season: 2026, at: [Nov 1 … Mar 1] })`, and 2025 |
+| P03 | Shots instead of goals: do ratings from shots on target (soccer) or shots on goal (NHL) predict the rest of the season better, mostly early? | `variants: { goals: {}, shots: { ratings: SB.projTest.fromStat(league, 'shotsOnTarget' or 'sog') } }` |
+| P04 | The shrink: is 8 matches (soccer) / 40 games (NHL) right? | `variants: { s4: { shrink: 4 }, s8: {}, s16: { shrink: 16 } }` (NHL: 20 / 40 / 80) |
+
+Known gaps: the rebuilt tables ignore points deductions; ESPN's scoreboard score for an NHL shootout includes the
+shootout goal, so the loader takes it back out; postponed matches count where ESPN finally lists them.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |

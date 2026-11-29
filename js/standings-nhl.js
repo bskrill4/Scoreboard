@@ -1,7 +1,8 @@
 // Standings › NHL (since Nov 28): the table by division, the wild-card race or
 // the whole league, with a projection: the rest of the season played out
 // 1,000 times for each team's projected points and its chances of making the
-// playoffs and of winning its division.
+// playoffs, of winning its division and (since Nov 29) of winning the Cup, and
+// what each of today's games is worth to them (the stakes, js/stakes.js).
 //
 // The model: independent Poisson goals (js/projections.js goalRatings), each
 // team's attack and defense from its goals for and against a game, pulled
@@ -23,7 +24,7 @@
   const STANDINGS_URL = 'https://site.web.api.espn.com/apis/v2/sports/hockey/nhl/standings?level=3';
   const FRESH_MS = 10 * 60e3;
   const SCHED_MS = 2 * 60e3;
-  const HOME_ICE = 1.04;
+  const ICE = 1.04; // home ice, as in the live model (js/engine-nhl.js)
   const OT_3V3 = 1.8;
   const OT_MIN = 5;
   // Games' worth of league average in each team's goal rates. Hockey scoring is
@@ -114,7 +115,7 @@
           const home = c.find((x) => x.homeAway === 'home');
           const away = c.find((x) => x.homeAway === 'away');
           if (!home || !away) continue;
-          const g = { id: e.id, home: String(home.team.id), away: String(away.team.id) };
+          const g = { id: e.id, day: SB.days.dayOf(Date.parse(e.date)), home: String(home.team.id), away: String(away.team.id) };
           if (st.state === 'in') {
             const per = e.status.period || 1;
             const left = per > 3 ? 0 : ((3 - per) * 1200 + (Number(e.status.clock) || 0)) / 3600;
@@ -132,6 +133,12 @@
   }
 
   // ---------- the projection ----------
+  // log(k!) for the small k of hockey scores.
+  const lgam = (k) => {
+    let s2 = 0;
+    for (let i = 2; i < k; i++) s2 += Math.log(i);
+    return s2;
+  };
   // Playoff teams in one conference: division top 3s, then 2 wild cards.
   function playoffTeams(confIdx, divOf, order) {
     const inn = new Set();
@@ -146,32 +153,92 @@
     for (const i of order) if (!inn.has(i) && wc < 2) inn.add(i), wc++;
     return inn;
   }
-  function simulate() {
+  // confs: the standings (state.confs' shape); games: the games left ({ id,
+  // day, home, away, live? }). opts (for the backtests, js/projtest.js): day
+  // (the date it's run as of), shrink, homeIce, ratings(teams, opts) -> goalRatings-like.
+  function simulate(confs0 = state.confs, games = sched.games, opts = {}) {
     const P = SB.proj;
-    const teams = state.confs.flatMap((c) => c.teams);
+    const HOME_ICE = opts.homeIce ?? ICE;
+    const teams = confs0.flatMap((c) => c.teams);
     const n = teams.length;
     const idx = new Map(teams.map((t, i) => [t.id, i]));
-    const R = P.goalRatings(teams.map((t) => ({ id: t.id, gp: t.gp, gf: t.gf, ga: t.ga })), { shrink: SHRINK });
+    const R = opts.ratings ? opts.ratings(teams, opts) : P.goalRatings(teams.map((t) => ({ id: t.id, gp: t.gp, gf: t.gf, ga: t.ga })), { shrink: opts.shrink ?? SHRINK });
     const left = [];
-    for (const g of sched.games) {
+    for (const g of games) {
       if (!idx.has(g.home) || !idx.has(g.away)) continue;
       const [lh, la] = P.expGoals(R, g.home, g.away, HOME_ICE);
       const f = g.live ? g.live.left : 1;
-      left.push([idx.get(g.home), idx.get(g.away), lh * f, la * f, g.live?.h || 0, g.live?.a || 0, lh, la]);
+      left.push([idx.get(g.home), idx.get(g.away), lh * f, la * f, g.live?.h || 0, g.live?.a || 0, lh, la, g.id]);
     }
-    const confs = state.confs.map((c) => c.teams.map((t) => idx.get(t.id)));
+    const confs = confs0.map((c) => c.teams.map((t) => idx.get(t.id)));
     const divOf = teams.map((t) => t.division);
-    const rand = P.rng(P.hash(`${sched.day}|nhl`));
+    const rand = P.rng(P.hash(`${opts.day ?? sched.day}|nhl`));
     const pts = teams.map(() => new Uint8Array(P.RUNS));
     const made = new Float64Array(n);
     const divWin = new Float64Array(n);
+    const cup = new Float64Array(n);
     const p = new Float64Array(n);
     const gp = new Float64Array(n);
     const rw = new Float64Array(n);
     const tb = new Float64Array(n);
+    // A playoff game (since Nov 29): regulation, then sudden death (the side
+    // scoring faster more likely to get the first goal).
+    const pm = new Map();
+    const pHome = (h, a) => {
+      const k = h * 64 + a;
+      if (!pm.has(k)) {
+        const [lh, la] = P.expGoals(R, teams[h].id, teams[a].id, HOME_ICE);
+        const pmf = (mu) => Array.from({ length: 13 }, (_, k2) => Math.exp(-mu + k2 * Math.log(mu) - lgam(k2 + 1)));
+        const x = pmf(lh);
+        const y = pmf(la);
+        let win = 0;
+        let tie = 0;
+        for (let i = 0; i < 13; i++) for (let j = 0; j < 13; j++) i > j ? (win += x[i] * y[j]) : i === j ? (tie += x[i] * y[j]) : 0;
+        pm.set(k, win + tie * (lh / (lh + la)));
+      }
+      return pm.get(k);
+    };
+    const ahead = (x, y) => p[x] - p[y] || gp[y] - gp[x] || rw[x] - rw[y] || tb[x] - tb[y];
+    const sm = new Map();
+    const seriesWin = (x, y) => {
+      const [hi, lo] = ahead(x, y) >= 0 ? [x, y] : [y, x];
+      const k = hi * 64 + lo;
+      if (!sm.has(k)) sm.set(k, P.seriesP(7, pHome(hi, lo), 1 - pHome(lo, hi)));
+      return x === hi ? sm.get(k) : 1 - sm.get(k);
+    };
+    // One run's playoffs, exactly (P.knockout): { po: made it, ti: chance of
+    // the Cup }. Each conference: the better division winner plays the second
+    // wild card, the other the first; second and third in each division meet;
+    // then division finals, the conference final and the Cup final, the better
+    // record at home.
+    const res = { po: new Float64Array(n), ti: new Float64Array(n) };
+    function finish() {
+      res.po.fill(0);
+      res.ti.fill(0);
+      const champs = confs.map((list) => {
+        const order = list.slice().sort((i, j) => ahead(j, i));
+        const inn = playoffTeams(0, divOf, order);
+        for (const i of inn) res.po[i] = 1;
+        const divs = [...new Set(order.map((i) => divOf[i]))];
+        const top = divs.map((d) => order.filter((i) => inn.has(i) && divOf[i] === d).slice(0, 3));
+        const wc = order.filter((i) => inn.has(i) && !top.some((t) => t.includes(i)));
+        const lead = ahead(top[0][0], top[1][0]) >= 0 ? 0 : 1;
+        const side = (k) => [[top[k][0], wc[k === lead ? 1 : 0]], [top[k][1], top[k][2]]];
+        return P.knockout([side(0), side(1)], seriesWin);
+      });
+      for (const [i, p] of P.knockout([champs[0], champs[1]], seriesWin)) res.ti[i] = p;
+      return res;
+    }
+    const today = opts.day ?? SB.days.today();
+    const slate = [];
+    games.forEach((g) => {
+      if (g.day === today && idx.has(g.home) && idx.has(g.away)) slate.push({ id: g.id, h: idx.get(g.home), a: idx.get(g.away), k: left.findIndex((x) => x[8] === g.id) });
+    });
+    const st = P.stakes(slate, ['h', 'a'], ['po', 'ti']);
+    const drawn = left.map(() => ({ homeWon: false, reg: true }));
     for (let r = 0; r < P.RUNS; r++) {
       for (let i = 0; i < n; i++) (p[i] = teams[i].pts), (gp[i] = teams[i].gp), (rw[i] = teams[i].rw), (tb[i] = rand());
-      for (const [h, a, lh, la, sh, sa, fh, fa] of left) {
+      left.forEach(([h, a, lh, la, sh, sa, fh, fa], k) => {
         const x = sh + P.poisson(rand, lh);
         const y = sa + P.poisson(rand, la);
         gp[h]++;
@@ -180,27 +247,46 @@
           const win = x > y ? h : a;
           p[win] += 2;
           rw[win]++;
-          continue;
+          drawn[k] = { homeWon: x > y, reg: true };
+          return;
         }
         // Overtime: 3-on-3 for 5 minutes, then a shootout.
         const scored = rand() < 1 - Math.exp(-((fh + fa) * OT_3V3 * OT_MIN) / 60);
         const homeWins = scored ? rand() < fh / (fh + fa) : rand() < 0.5;
         p[homeWins ? h : a] += 2;
         p[homeWins ? a : h] += 1;
-      }
+        drawn[k] = { homeWon: homeWins, reg: false };
+      });
       for (let i = 0; i < n; i++) pts[i][r] = p[i];
       for (const list of confs) {
-        const order = list.slice().sort((i, j) => p[j] - p[i] || gp[i] - gp[j] || rw[j] - rw[i] || tb[j] - tb[i]);
-        for (const i of playoffTeams(0, divOf, order)) made[i]++;
+        const order = list.slice().sort((i, j) => ahead(j, i));
         const seenDiv = new Set();
         for (const i of order) if (!seenDiv.has(divOf[i])) seenDiv.add(divOf[i]), divWin[i]++;
       }
+      const base = finish();
+      for (let i = 0; i < n; i++) (made[i] += base.po[i]), (cup[i] += base.ti[i]);
+      slate.forEach((g, j) => st.add(j, drawn[g.k].homeWon ? 'h' : 'a', base, true));
+      // The other result, the same way (in regulation, or past it with the loser's point).
+      slate.forEach((g, j) => {
+        const d = drawn[g.k];
+        const [w0, l0] = d.homeWon ? [g.h, g.a] : [g.a, g.h];
+        const shift = (win, lose, s) => {
+          p[win] += 2 * s;
+          if (d.reg) rw[win] += s;
+          else p[lose] += s;
+        };
+        shift(w0, l0, -1);
+        shift(l0, w0, 1);
+        st.add(j, d.homeWon ? 'a' : 'h', finish());
+        shift(l0, w0, -1);
+        shift(w0, l0, 1);
+      });
     }
-    const out = { games: left.length, teams: {} };
+    const out = { games: left.length, teams: {}, stakes: st.result() };
     teams.forEach((t, i) => {
       const s = Array.from(pts[i]).sort((a, b) => a - b);
       const [lo, hi] = P.range(s);
-      out.teams[t.id] = { pts: s.reduce((a, b) => a + b, 0) / P.RUNS, lo, hi, playoffs: made[i] / P.RUNS, div: divWin[i] / P.RUNS };
+      out.teams[t.id] = { pts: s.reduce((a, b) => a + b, 0) / P.RUNS, lo, hi, playoffs: made[i] / P.RUNS, div: divWin[i] / P.RUNS, cup: cup[i] / P.RUNS };
     });
     return out;
   }
@@ -229,6 +315,7 @@
     proj: [(t) => projected()?.teams[t.id]?.pts],
     playoffs: [(t) => projected()?.teams[t.id]?.playoffs],
     div: [(t) => projected()?.teams[t.id]?.div],
+    cup: [(t) => projected()?.teams[t.id]?.cup],
   };
   const COLS = [
     ['rank', '#', 'Rank. Click to return to this order'],
@@ -248,6 +335,7 @@
     ['proj', 'Proj', `Projected points: the rest of the season played out ${SB.proj ? SB.proj.RUNS.toLocaleString() : '1,000'} times (hover for the range)`],
     ['playoffs', 'Playoffs', 'Chance of making the playoffs'],
     ['div', 'Div', 'Chance of winning the division'],
+    ['cup', 'Cup', 'Chance of winning the Stanley Cup'],
   ];
   function sorted(teams) {
     if (!sortKey || !SORTS[sortKey]) return teams;
@@ -278,7 +366,7 @@
       <td class="num ${d > 0 ? 'pos' : d < 0 ? 'neg' : ''}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}</td>
       <td class="num">${esc(t.l10)}</td><td class="num">${esc(t.streak)}</td>
       ${X ? `<td class="num st-proj" title="${Math.round(X.pts)} points on average (${X.pts.toFixed(1)}); 8 in 10 seasons between ${X.lo} and ${X.hi}.">${Math.round(X.pts)}</td>` : `<td class="num st-proj">${wait}</td>`}
-      ${heat(X?.playoffs ?? 0)}${heat(X?.div ?? 0)}
+      ${heat(X?.playoffs ?? 0)}${heat(X?.div ?? 0)}${heat(X?.cup ?? 0)}
     </tr>`;
   }
   // cut: { after: n, cls } draws the playoff line after the nth row (unsorted only).
@@ -318,7 +406,7 @@
         <div class="seg" role="group" aria-label="Group by">${seg}</div>
       </div>
       ${bodyHTML()}
-      <p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). The line marks the playoff cut: the top 3 in each division, then 2 wild cards in each conference. <b>Proj</b>, <b>Playoffs</b> and <b>Div</b>: the rest of the season (${X ? `${X.games} games` : 'every game left'}) played out ${SB.proj.RUNS.toLocaleString()} times. Each team scores and allows goals at its rate so far, pulled toward the league average by ${SHRINK} games, with a ${Math.round((HOME_ICE ** 2 - 1) * 100)}% edge at home; a tie after regulation goes to 3-on-3 overtime, then a shootout coin flip, and the loser keeps a point. Ties in the table go to fewer games played, then regulation wins. It doesn't know about injuries or goalies, so a team that lost its starter will look better than it is.</p>`;
+      <p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). The line marks the playoff cut: the top 3 in each division, then 2 wild cards in each conference. <b>Proj</b>, <b>Playoffs</b>, <b>Div</b> and <b>Cup</b>: the rest of the season (${X ? `${X.games} games` : 'every game left'}) played out ${SB.proj.RUNS.toLocaleString()} times. Each team scores and allows goals at its rate so far, pulled toward the league average by ${SHRINK} games, with a ${Math.round((ICE ** 2 - 1) * 100)}% edge at home; a tie after regulation goes to 3-on-3 overtime, then a shootout coin flip, and the loser keeps a point. Ties in the table go to fewer games played, then regulation wins. <b>Cup</b>: each run's playoffs, every series' chance computed exactly from the same goals (best of seven, the better record at home in games 1, 2, 5 and 7, overtime sudden death). It doesn't know about injuries or goalies, so a team that lost its starter will look better than it is.</p>`;
   }
   function click(e) {
     const v = e.target.closest('[data-nhview]');
@@ -337,5 +425,11 @@
     return false;
   }
 
-  SB.nhlStandings = { html, click, projected };
+  // Load (or refresh) without the page open, for the stakes (js/stakes.js).
+  function ensure() {
+    if (!state.loading && Date.now() - state.at > FRESH_MS) load();
+    loadSchedule();
+  }
+
+  SB.nhlStandings = { html, click, projected, ensure, simulate, SHRINK, HOME_ICE: ICE };
 })();

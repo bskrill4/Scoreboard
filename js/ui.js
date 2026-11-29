@@ -125,7 +125,7 @@
         .map((r) => {
           const sh = shortChip(r.text);
           const body = sh && sh !== r.text ? `<b class="cf">${esc(r.text)}</b><b class="cs">${esc(sh)}</b>` : esc(r.text);
-          return `<span class="chip ${r.tone}" title="${esc(r.text)}">${body}</span>`;
+          return `<span class="chip ${r.tone}" title="${esc(r.title || r.text)}">${body}</span>`;
         })
         .join('') + (reasons.length > 1 ? '<span class="chip more" hidden></span>' : '')
     );
@@ -951,6 +951,7 @@
         ${heroTeam(view, 'home', false)}
       </div>
       <div class="g-wp">${S.barHTML(g)}</div>
+      ${SB.stakes ? SB.stakes.soccerLine(g) : ''}
       <div class="h-body ms-body">
         <section class="h-col ms-evcol"><h3 class="wp-h">Win probability <small class="wp-key">home · draw · away</small></h3>${S.wpChartHTML(g)}${S.eventsHTML(g)}</section>
         <section class="h-col ms-pitchcol">${S.pitchColHTML(g)}</section>
