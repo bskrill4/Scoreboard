@@ -138,36 +138,34 @@
     const pre = preWP != null ? at(S, two(preWP)) : at(S, S.prior);
     const now = g.state === 'final' ? at(S, two(g.home.score > g.away.score ? 1 : 0)) : g.wp != null && g.state === 'live' ? at(S, two(g.wp)) : pre;
     const started = g.state !== 'pre' && preWP != null;
-    const row = (side, l) => {
+    // One table: a row a team, a column a level; each cell the chance now (and
+    // the change since the start), then if it wins or loses.
+    const cell = (side, l) => {
       const t = g[side];
       const k = side === 'home' ? 0 : 1;
       const win = S.cond[side === 'home' ? 'h' : 'a'][l][k];
       const lose = S.cond[side === 'home' ? 'a' : 'h'][l][k];
       const moved = now[side][l] - pre[side][l];
-      return `<div class="sk-row" style="--tc:${t.css}">
-        <b>${esc(t.abbr)}</b>
-        <span class="sk-now">${pc(now[side][l])}${started ? `<small class="${moved > 0.0005 ? 'pos' : moved < -0.0005 ? 'neg' : ''}" title="Since the start of the game">${pts(moved)}</small>` : ''}</span>
-        <span class="sk-if" title="If ${esc(t.short || t.abbr)} wins, and if it loses">W ${pc(win)} · L ${pc(lose)}</span>
-      </div>`;
+      return `<td><b>${pc(now[side][l])}</b>${started ? `<small class="${moved > 0.0005 ? 'pos' : moved < -0.0005 ? 'neg' : ''}" title="Since the start of the game">${pts(moved)}</small>` : ''}<i title="If ${esc(t.short || t.abbr)} wins, and if it loses">W ${pc(win)} · L ${pc(lose)}</i></td>`;
     };
-    const level = (l) => `<div class="sk-level"><h4>${esc(L[l])} <small>${esc(L[l === 'ti' ? 'tiLong' : 'poLong'])}</small></h4>${row('away', l)}${row('home', l)}</div>`;
-    // The plays that moved the most, at all three levels, for the team they helped.
+    const row = (side) => `<tr style="--tc:${g[side].css}"><th scope="row">${esc(g[side].abbr)}</th>${cell(side, 'po')}${cell(side, 'ti')}</tr>`;
+    const note = `Now, from the game's win probability (the change since the start beside it); W and L: if the team wins or loses (the season played out ${SB.proj.RUNS.toLocaleString()} times each way). A play's pWPA and cWPA are its WPA times what a win is worth.`;
+    const table = `<table class="sk-table" title="${esc(note)}"><thead><tr><th></th><th title="${esc(L.poLong)}">${esc(L.po)}</th><th title="${esc(L.tiLong)}">${esc(L.ti)}</th></tr></thead><tbody>${row('away')}${row('home')}</tbody></table>`;
+    // The two plays that moved the most, at all three levels, for the team they helped.
     const big = plays
       .filter((p) => Number.isFinite(p.delta) && Math.abs(p.delta) >= 0.02)
       .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-      .slice(0, 3);
+      .slice(0, 2);
     const playLine = (p) => {
       const side = p.delta > 0 ? 'home' : 'away';
       const d = Math.abs(p.delta);
       const t = g[side];
       const when = `${SB.league.engine(g.league).periodLabel(p.period)} ${p.clock || ''}`.trim();
-      const text = String(p.text || '').length > 80 ? `${String(p.text).slice(0, 79).replace(/\s+\S*$/, '')}…` : p.text || '';
-      return `<li style="--tc:${t.css}"><span class="pb-when">${esc(when)}</span> <b>${esc(t.abbr)}</b> ${esc(text)}
+      const text = String(p.text || '');
+      return `<li style="--tc:${t.css}"><span class="sk-play" title="${esc(text)}"><span class="pb-when">${esc(when)}</span> <b>${esc(t.abbr)}</b> ${esc(text)}</span>
         <span class="sk-three"><i title="WPA: the change in ${esc(t.abbr)}'s chance of winning the game">WPA ${pts(d)}</i><i title="pWPA: the change in its chance of ${esc(L.poLong)}">pWPA ${pts(d * W[side].po)}</i><i title="cWPA: the change in its chance of ${esc(L.tiLong)}">cWPA ${pts(d * W[side].ti)}</i></span></li>`;
     };
-    return `${level('po')}${level('ti')}
-      ${big.length ? `<h4 class="sk-sub">Biggest plays</h4><ol class="sk-plays">${big.map(playLine).join('')}</ol>` : ''}
-      <p class="sk-note">Now, from the game's win probability; W and L: if the team wins or loses (the season played out ${SB.proj.RUNS.toLocaleString()} times each way). A play's pWPA and cWPA are its WPA times what a win is worth.</p>`;
+    return `${table}${big.length ? `<ol class="sk-plays">${big.map(playLine).join('')}</ol>` : ''}`;
   }
 
   // ---------- a soccer top match ----------

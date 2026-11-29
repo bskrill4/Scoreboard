@@ -101,7 +101,7 @@
     basketball: {
       left: [
         ['shots', 'Shot chart', 'every attempt · filled = made'],
-        ['flow', 'Game flow', 'margin over time'],
+        ['flow', 'Game flow', 'leads, runs, ties'],
         ['quarters', 'By quarter', ''],
         ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
       ],
@@ -114,7 +114,7 @@
     },
     hockey: {
       left: [
-        ['flow', 'Game flow', 'margin over time'],
+        ['flow', 'Game flow', 'leads, runs, ties'],
         ['periods', 'By period', 'goals and shots on goal'],
         ['scoring', 'Scoring summary', ''],
         ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
@@ -128,7 +128,7 @@
     },
     football: {
       left: [
-        ['flow', 'Game flow', 'margin over time'],
+        ['flow', 'Game flow', 'leads, runs, ties'],
         ['fbquarters', 'By quarter', 'line score and team totals'],
         ['scoring', 'Scoring summary', ''],
         ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
@@ -297,28 +297,6 @@
   // ---------- Game flow ----------
   function flow({ g, events }) {
     if (!events.length) return empty('The flow fills in as the game goes');
-    const total = Math.max(g.reg, g.elapsed);
-    const big = Math.max(5, ...events.map((e) => Math.abs(e.h - e.a)));
-    const X = (t) => ((t / total) * 100).toFixed(2);
-    const Y = (m) => (20 - (m / big) * 18).toFixed(2);
-    // A line through every score (not steps: easier on the eye at this size).
-    let d = `M0 20`;
-    for (const e of events) d += `L${X(e.p.elapsed)} ${Y(e.h - e.a)}`;
-    const end = events[events.length - 1];
-    d += `L${X(g.elapsed)} ${Y(end.h - end.a)}`;
-    const area = `${d}V20Z`;
-    const qs = [];
-    for (let t = g.quarter; t < total - 1; t += g.quarter) qs.push(`<path class="fl-q" d="M${X(t)} 0V40"/>`);
-    const id = `fl${g.id}`;
-    const chart = `<svg class="fl-chart" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Score margin over the game">
-      <defs><clipPath id="${id}u"><rect x="0" y="0" width="100" height="20"/></clipPath><clipPath id="${id}d"><rect x="0" y="20" width="100" height="20"/></clipPath></defs>
-      ${qs.join('')}
-      <path d="M0 20H100" class="fl-zero"/>
-      <path d="${area}" fill="${g.home.css}" opacity=".35" clip-path="url(#${id}u)"/>
-      <path d="${area}" fill="${g.away.css}" opacity=".35" clip-path="url(#${id}d)"/>
-      <path d="${d}" class="fl-line"/>
-    </svg>
-    <div class="fl-keys"><span style="color:${g.home.css}">▲ ${esc(g.home.abbr)} ahead</span><span style="color:${g.away.css}">▼ ${esc(g.away.abbr)} ahead</span></div>`;
     // Largest leads, biggest unanswered runs.
     const lead = { home: { n: 0, p: null }, away: { n: 0, p: null } };
     const run = { home: { n: 0, p: null }, away: { n: 0, p: null } };
@@ -337,7 +315,8 @@
     const cell = (side, v, p) =>
       v ? `<span style="color:${g[side].css}">${esc(g[side].abbr)} <b>${v}</b>${p ? ` <em>${esc(when(g, p))}</em>` : ''}</span>` : `<span class="dim">${esc(g[side].abbr)} –</span>`;
     const runOf = (s) => (run[s].n >= 6 ? `${run[s].n}-0` : null);
-    return `${chart}<div class="fl-stats">
+    // The margin chart itself was dropped Dec 1: the card's win probability chart, right beside it, shows the same game.
+    return `<div class="fl-stats">
       <small>Largest lead</small>${cell('away', lead.away.n, lead.away.p)}${cell('home', lead.home.n, lead.home.p)}
       <small>Best run</small>${cell('away', runOf('away'), runOf('away') && run.away.p)}${cell('home', runOf('home'), runOf('home') && run.home.p)}
       <small>Lead changes</small><span><b>${g.leadChanges || 0}</b></span><span><small class="in">Times tied</small> <b>${ties}</b></span>
