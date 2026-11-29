@@ -6,7 +6,8 @@
 //
 // Every component is 0..1. To tune how one sport compares with another, start
 // with SPORT below. Add new factors (career milestones, debuts, returns from
-// injury, rivalry, playoff stakes…) as more components once there is a data source.
+// injury, rivalry…) as more components once there is a data source. Playoff and
+// title stakes (since Nov 29) are index points on top: see STAKES.
 (function () {
   const SB = (window.SB = window.SB || {});
 
@@ -108,6 +109,18 @@
   // so a team you follow edges out a close call but a blowout never takes the
   // top spot because of it.
   const MY_TEAM = { bonus: 8 };
+  // Stakes (since Nov 29, js/stakes.js): index points for what the result is
+  // worth to the two teams' seasons, both added: the playoff swing in the
+  // regular season, the title swing in the playoffs. perPoint index points a
+  // percentage point, no cap (a Super Bowl or a game 7, 200 points of title
+  // swing, is worth 50) and no fade (the game situation is the rest of the
+  // index's job); a game with nothing riding on it loses nothing.
+  // Nov 29: Raiders-Browns, 40 points of playoff swing, +10; Patriots-Chargers 25, +6.
+  const STAKES = { perPoint: 0.25 };
+  function stakesBonus(g) {
+    const w = SB.stakes?.weight(g);
+    return w ? STAKES.perPoint * 100 * w.value : 0;
+  }
   function aliveFactor(g) {
     if (g.state !== 'live' || g.wp == null) return 1;
     return DEAD.keep + (1 - DEAD.keep) * doubtOf(g);
@@ -469,6 +482,7 @@
     const redZone = redZoneBump(g);
     const ranked = rankedBonus(g);
     const cup = cupBonus(g);
+    const stakes = stakesBonus(g);
 
     const alive = aliveFactor(g);
     // My teams (js/myteams.js): a small boost while a starred team's game is
@@ -480,7 +494,8 @@
       run +
       redZone +
       ranked.bonus +
-      cup.bonus -
+      cup.bonus +
+      stakes -
       B2B_PENALTY * b2bTeams.length +
       100 *
         (WEIGHTS.tension * t +
@@ -551,9 +566,9 @@
     return {
       index: Math.max(0, Math.min(99, index)),
       reasons,
-      parts: { tension: t, volatility: vol, quality: q, stars: s.score, performance: perf.score, upset: up.score, run, redZone, ranked: ranked.bonus, cup: cup.bonus, alive, mine },
+      parts: { tension: t, volatility: vol, quality: q, stars: s.score, performance: perf.score, upset: up.score, run, redZone, ranked: ranked.bonus, cup: cup.bonus, stakes, alive, mine },
     };
   }
 
-  SB.watch = { FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET };
+  SB.watch = { STAKES, stakesBonus, FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET };
 })();

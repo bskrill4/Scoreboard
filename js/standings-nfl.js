@@ -21,8 +21,9 @@
 //
 // Two runs of it:
 //  - now: from today's records (games finished count, games being played keep
-//    their score): the table's Proj, Playoffs, Div, Bye and SB, and the
-//    projected bracket;
+//    their score): the table's Proj, Playoffs, Div, Bye and SB, the projected
+//    bracket, and the stakes of this week's games left for the watch index
+//    (js/watch.js: Sunday night's stakes know the afternoon's results);
 //  - the week's start: from the records before this week, with every one of
 //    this week's games played both ways in every run (SB.proj.stakes): each
 //    team's playoff chance going into the week, and if it wins or loses. A
@@ -192,7 +193,8 @@
       left.push([ix.get(g.home), ix.get(g.away), mean, sigma * Math.sqrt(f), live ? g.hs - g.as : 0, g.id]);
     }
     const slate = [];
-    if (weekStart) for (const [h, a, , , , id] of left) if (all.find((g) => g.id === id)?.week === W) slate.push({ id, h, a, k: left.findIndex((x) => x[5] === id) });
+    // This week's games still to decide (from the week's start: all of them), each played both ways.
+    for (const [h, a, , , , id] of left) if (all.find((g) => g.id === id)?.week === W) slate.push({ id, h, a, k: left.findIndex((x) => x[5] === id) });
     const st = P.stakes(slate, ['h', 'a'], ['po', 'ti']);
 
     // The playoff order in a run: wins, head-to-head, division record (same division), conference record, coin.

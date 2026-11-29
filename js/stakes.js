@@ -27,7 +27,8 @@
   const LEAGUES = {
     nba: { ensure: () => SB.standings?.warm?.(), X: () => SB.standings?.projected?.(), po: 'Playoffs', ti: 'Title', poLong: 'making the playoffs (through the play-in)', tiLong: 'winning the title' },
     // The NFL's: from the week's start, so a game's stakes are what it does to the team's chance going into the week.
-    nfl: { ensure: () => SB.nflStandings?.ensure?.(), X: () => SB.nflStandings?.weekly?.(), po: 'Playoffs', ti: 'Super Bowl', poLong: 'making the playoffs', tiLong: 'winning the Super Bowl' },
+    // now: the projection from today's records (this week's games already played count), for the watch index.
+    nfl: { ensure: () => SB.nflStandings?.ensure?.(), X: () => SB.nflStandings?.weekly?.(), now: () => SB.nflStandings?.projected?.(), po: 'Playoffs', ti: 'Super Bowl', poLong: 'making the playoffs', tiLong: 'winning the Super Bowl' },
     nhl: { ensure: () => SB.nhlStandings?.ensure?.(), X: () => SB.nhlStandings?.projected?.(), po: 'Playoffs', ti: 'Cup', poLong: 'making the playoffs', tiLong: 'winning the Stanley Cup' },
     ncaaf: { ensure: () => SB.cfbStandings?.ensure?.(), X: () => SB.cfbStandings?.projected?.(), po: 'Playoff', ti: 'Title', poLong: 'making the College Football Playoff (today’s rankings, the champions’ automatic bids)', tiLong: 'winning the national title' },
     'eng.1': { ensure: () => SB.eplProj?.ensure?.(), X: () => SB.eplProj?.projected?.(), po: 'Top 4', ti: 'Title', poLong: 'a Champions League place', tiLong: 'winning the league' },
@@ -40,7 +41,9 @@
 
   // The stakes for a game: { L (the league's names), S (the projection's
   // stakes: cond, prior) } or null. Asks the projection to load (at most once a minute).
-  function of(g) {
+  // now: the league's up-to-date projection where it keeps one apart (the NFL's
+  // Week list measures from the week's start; the index wants today's).
+  function of(g, now = false) {
     const L = LEAGUES[keyOf(g)];
     if (!L) return null;
     const k = keyOf(g);
@@ -50,8 +53,20 @@
         L.ensure();
       } catch (e) {}
     }
-    const S = L.X()?.stakes?.[espnId(g)];
+    const S = (now && L.now ? L.now() : L.X())?.stakes?.[espnId(g)];
     return S ? { L, S } : null;
+  }
+  // The watch index's stakes (js/watch.js): what the result is worth, both
+  // teams added: the playoff swing in the regular season, the title swing in
+  // the playoffs (a Super Bowl or a game 7 of the Finals: 100 points each way,
+  // 200 in all). { level, value (0-2), L } or null.
+  function weight(g) {
+    const s = of(g, true);
+    if (!s) return null;
+    const level = g.postseason ? 'ti' : 'po';
+    const W = swing(s.S);
+    const value = Math.abs(W.home[level]) + Math.abs(W.away[level]);
+    return Number.isFinite(value) ? { level, value, L: s.L } : null;
   }
 
   // Each team's chance of each level given win chances w = { h, a, d }.
@@ -97,7 +112,7 @@
   const CHIP = { ti: 0.03, po: 0.15 };
   function chip(g) {
     if (g.state === 'final' || g.state === 'post') return null;
-    const s = of(g);
+    const s = of(g, true);
     if (!s) return null;
     const W = swing(s.S);
     const big = (l) => Math.max(Math.abs(W.home[l]), Math.abs(W.away[l]));
@@ -172,5 +187,5 @@
     return `<div class="sk-soccer"><em>At stake</em>${team('home', 0)}${team('away', 1)}</div>`;
   }
 
-  SB.stakes = { of, at, swing, chip, panel, soccerLine, LEAGUES };
+  SB.stakes = { of, at, swing, weight, chip, panel, soccerLine, LEAGUES };
 })();

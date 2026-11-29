@@ -782,6 +782,18 @@ last minute (a first draft dropped them: Bodø's winner read as 0-0). Live and p
 **Status.** **Adopted.** Re-check the live soccer index against the others the same way once a few weekends of
 live readings can be compared.
 
+### I05: Playoff and title stakes in the index (Nov 29)
+**Basis.** Games with a lot riding on them ranked low: Nov 29, Patriots–Chargers (25 points of playoff swing for New
+England) sat at 6 and Raiders–Browns (40) at 20.
+**Procedure.** The stakes' swing (js/stakes.js: each projection plays the game both ways in every run), both teams
+added, as index points: 0.25 a percentage point. Your call, not a backtest: no cap (a Super Bowl or game 7 should
+be able to reach the top on stakes alone), no fade in decided games (the rest of the index already follows the game),
+no penalty for a game with nothing at stake; the playoff swing in the regular season, the title swing in the playoffs.
+**Result.** Nov 29, 3 PM: Raiders–Browns 20 → 31 (45 points of swing as the early games finished), Patriots–Chargers
+6 → 13, Seahawks–49ers +6, Giants–Colts (live) +6; NBA +0.3 to +2.5. A decided game keeps its bonus.
+**Status.** **Adopted.** **Re-run** on replayed NFL Sundays (the week-start projection works for any past week): how
+often the top spot changes and whether a decided high-stakes game ever holds it over a close one.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -892,4 +904,5 @@ shootout goal, so the loader takes it back out; postponed matches count where ES
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |
 | T24 | Mid-December | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
 | T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
+| I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
 | T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |

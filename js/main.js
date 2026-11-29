@@ -334,6 +334,7 @@
       id: ev.id,
       at: T, // the moment this model shows (Infinity: live, no delay)
       league: ev._league,
+      postseason: ev.season?.type === 3 || /post-?season|playoff/i.test(ev.season?.slug || ''), // the stakes go by the title, not the playoffs (js/watch.js)
       reg: sport.reg,
       quarter: sport.quarter,
       ot: sport.ot,

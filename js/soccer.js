@@ -306,6 +306,8 @@
     // What a result is worth to the season (js/stakes.js; since Nov 29).
     const stake = !g.postponed && SB.stakes?.chip(g);
     if (stake) reasons.push(stake);
+    // ...and index points for it, as in the other sports (js/watch.js STAKES).
+    if (!g.postponed && SB.watch?.stakesBonus) index += SB.watch.stakesBonus(g);
     g.index = Math.max(0, Math.min(99, Math.round(index)));
     g.reasons = reasons;
     winChances(g);

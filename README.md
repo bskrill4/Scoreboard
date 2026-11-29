@@ -670,6 +670,14 @@ in the second half; it grows with the favorite's rank and the clock, and fades a
 (`UPSET` in `js/watch.js`).
 **NBA Cup** games (ESPN's event note, e.g. "NBA Cup - Group Play") get a chip and a small bump, before, during and after:
 group play +3, then single elimination: quarterfinal +6, semifinal +8, final +10 (`CUP` in `js/watch.js`).
+**Stakes** (since Nov 29, every sport with a season projection, soccer's own index too; `STAKES` in `js/watch.js`):
+0.25 index points per percentage point of what the result is worth, both teams added: the playoff swing in the regular
+season, the title swing in the playoffs. No cap and no fade: a Super Bowl or a game 7 of the Finals (200 points of title
+swing) gets +50, and the game situation is the rest of the index's job; a game with nothing riding on it loses nothing.
+The NFL's comes from the projection run from today's records, so Sunday night's stakes know the afternoon's results
+(the Week list on Standings still measures from the week's start). Nov 29: Raiders–Browns, 45 points of swing, +11
+(20 → 31); Patriots–Chargers 27, +7; NBA games in November +0.3 to +2.5. No projection covers the playoffs yet, so
+title swings wait for a postseason model.
 **College football** (NCAAF, Top 25 only): a game shows if either team is ranked, by the **College Football Playoff
 rankings** once the committee has released them and the **AP poll** before that (`SB.api.rankings` reads ESPN's rankings
 feed, cached an hour; ESPN's own scoreboard rank if that feed is down). The day's scoreboard asks for all of FBS so no
