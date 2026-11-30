@@ -12,6 +12,13 @@ ruby server.rb
 
 No Ruby (e.g. on Windows)? `python server.py` does the same thing. Then visit http://localhost:5173. On Windows, double-click **start-scoreboard.cmd**: it starts the server in a minimized window (close it to stop) and opens the board, or just opens the board if the server is already running.
 
+**Ledger backup** (`js/ledger.js`, since Nov 30): the pick stores, the best-bet tracker and the injury log live in the
+browser's localStorage, and a browser that loses its site data loses them. Served by `server.py` or `server.rb`, the
+page keeps a copy in `data/ledger.json` (out of git): read at load, before the stores, and merged entry by entry (an
+entry is never dropped; when both copies have it, the one that knows more wins: settled, then closing price), then
+written back within a minute of any change and when the page is hidden. Opened from a file or a static server, it
+does nothing. The two machines keep separate copies (the folder isn't in git).
+
 - `?replay` replays last night's slate from its play-by-play (handy when nothing is live).
 - `?replay=20261108&speed=30&skip=120` picks the date, the speed, and how many minutes to skip ahead.
 - `?duo` turns on the iPhone Duo layout by hand and remembers it on that device (`?duo=off` forgets it); `?duo=info` shows what the device reports about its screens.
@@ -75,7 +82,9 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/filter.js` | The filter box on Scores (`/` to focus, Esc to clear). A term keeps games by sport ("NBA", "hockey", "college basketball"), team (name, city or abbreviation) or player (anyone on either roster; word starts work: "wemb"). Commas mean or: "Duke, Kansas". "upset" keeps the NBA games where BONES picks against the favorite (the Bone Zone's upset picks), before, during and after the game; the favorite is saved with each pick at tip-off because ESPN drops the line at the final, and it's never shown. The top spot goes to the best game the filter keeps, and clearing it brings back the full board's top game; changing the filter never chimes. |
 | `js/watch.js` | The watchability index (0–99) and its reasons. Weights live at the top of the file. |
 | `js/ui.js` | Cards, hero layout, win-probability chart, in-place patching and slide animations. |
-| `js/season.js` | Rankings › NBA season (`#season`) and NFL season (`#nfl-season`): season standings, Impact chart and Movers from our own replay of every regular-season game (`makeSeason(cfg)`, one config per league). |
+| `js/season.js` | Rankings › NBA season (`#season`): season standings, Impact chart and Movers from our own replay of every regular-season game (`makeSeason(cfg)`). |
+| `js/nflstat.js` | The NFL predictive stat: season loader, expected points, team ratings and the QB layer, backtests (N01–N05), live picks (Standings › NFL, under the bracket). |
+| `js/nflqb.js` | Rankings › NFL QBs (`#nfl-season`): quarterbacks ranked by the NFL stat. |
 | `js/main.js` | Polling (play-by-play every 8s for the top 4 games and a pinned one, 30s for the rest; the full college football board once a minute), stream delay, ordering/pinning, replay mode. |
 
 **WPA** (internal only since Nov 21; no longer shown) — each play changes the home team's win probability. Football passes are split 65/35 between quarterback and receiver, caught or not (`QB_SHARE` in `js/engine-nfl.js`); sacks and interceptions are the quarterback's. On defense, a sack or pick is the defender's, and on any **stop** (a play that cost the offense) the defenders the play names share half of it on top of the offense's debit (`DEF_SHARE`): the tacklers on a run or catch, the defender on an incompletion (NFL "(D.Turner)", college "broken up by"), the forcer and recoverer of a fumble; tackles, pass breakups and forced fumbles are counted too. Defenders can only gain (except by penalty), so they average above zero and are best compared within a position. A defensive penalty on a sack or pick moves the defense's share to the penalized player. A one-row phantom score (the feed's score jumps for one row and the next row puts it back) keeps the previous score and win probability, so the swing back isn't pinned on the next play. The player drawer lists a traded player's games with his old team too (from his ESPN game log, marked with that team). In the NBA that change is credited to the
@@ -200,14 +209,18 @@ the column. After: Wembanyama +40.7, Adebayo +37.1, Giannis +36.6, Vassell +34.1
 the home prior, log-loss −0.638; second half −0.601, better than point differential's −0.616 there. The table sorts on
 any column and pages 25 at a time: GP, minutes and counting stats (per game or totals), Impact, **Impact per 36**
 (total ÷ minutes × 36), all under whichever of BONES or MOUSSA is on, with a search (name or team) and a minutes filter (default 100+).
-**NFL season** (Rankings › NFL season, `#nfl-season`): the same page for the NFL, one position at a time (QB, RB, WR,
-TE, pass rush, LB, CB, S, K; positions from each team's current roster, or guessed from what a player did if he's no
-longer on one). Each position has its own columns (a QB's completions, yards, TDs, INTs and rushing yards; a kicker's
-FGs; a defender's sacks and picks), and BONES is also given **per game** (football has no MOUSSA) (the feed has no snaps). Tiers are
-the top 1/5/20/80% of the chosen position; the filter is games played (default 3+). Movers cover every player at any
-position over the last **3 weeks** (2+ games in the window, 2+ before it), rated by Impact per game. On defense only
-sacks and interceptions name a player, so tackles and coverage don't count yet. Each game's cache entry also keeps
-every box-score athlete (so a defender's games played are right): ~6 KB a game, ~1.6 MB for a full NFL season.
+**NFL QBs** (Rankings › NFL QBs, `#nfl-season`, `js/nflqb.js`; since Nov 30): players ranked by the NFL predictive stat
+(`js/nflstat.js`), not BONES; quarterbacks only for now, other positions joining as the stat grows a layer for them.
+Every passer this season: **Rating** (what the NFL picks use: EPA a dropback, 2025 at half weight, pulled toward a
+backup's level by 200 dropbacks, as points a game over a backup), starts, dropbacks, EPA a dropback and in total,
+success rate, turnovers, his last four starts and his 2025 EPA a dropback; sortable, filtered to starters (3+), 50+
+dropbacks or everyone. Like the NBA page, a **chart** of each game's points over a backup (his EPA less a backup's
+level on the same dropbacks; relief appearances included), game by game (optionally a 3-game average) or cumulative, by
+week, for the top 10 / 25 / 50% of the table's QBs by Rating or all of them (the table's top six rows colored, hover
+for the game), and **Movers**: the biggest risers and fallers in Rating over the last 1 or 3 weeks (a start in the
+window, and 2+ games before it or 100+ dropbacks last season; the 2025 half weight counts as where a QB started). It
+shares the season's play-by-play with the NFL picks (memory only). The old BONES page for every NFL position is gone;
+BONES stays on the board and in the player drawer.
 
 **Soccer** (`js/soccer.js`; Premier League and Champions League): from ESPN's scoreboard feed and, for the top card,
 the match summary's commentary; it stays outside the basketball BONES and MOUSSA (its own BONES and xBONES since Nov 25,
@@ -431,6 +444,12 @@ hour), so they follow the lines. A night's bets all **lock together at its first
 a night first read after that isn't recorded. Settled at the final, with the record under each card; settling also
 saves the side's **closing moneyline** (`close`), and the Models page's ledger shows **closing line value** (the
 closing price's implied chance minus ours, in points: positive means we beat the close).
+**NFL best bet** (since Nov 30): under the skull's NBA picks, the same card for the NFL stat (margin + quarterback,
+`js/nflstat.js`): the highest expected return on the moneyline among the next day of kickoffs, capped at $50 (the
+uncapped one named when it differs), locked at that day's first kickoff, tracked as `day|nfl|c` / `u` with
+`lg: 'nfl'` (settled from the NFL scoreboard, closing price from the game summary) and on the Models ledger as
+"NFL stat". It's read whenever the NFL picks refresh (game days, js/nflstat.js) and when the forecast opens. The
+Bone Zone's fine print and its "The numbers" tables were removed on Nov 30: the Models page grades the models.
 This is the one place the app shows odds. Max expected return leans toward long shots wherever a metric is
 under-confident in favorites (BONES's first one was Utah at +554), so it doubles as a calibration check. Below, "v1"
 is BONES and "v2" is MOUSSA.
@@ -723,7 +742,8 @@ first half of a player's season vs second half; **winning**: a team's swing-only
 and per game vs point differential over the season (without the game floor, which is paid to the winner and made the
 check partly true by construction: .65/.81 with it, .42/.42 without, Nov 16). The numbers are counted again when the
 Game floor switch changes and after 6 hours; finished games are saved only once their tape has the closing play. Points run through the same checks for scale.
-Grades: .70+ solid, .50 getting there, .30 shaky, below that mostly noise. "The numbers" opens the table.
+Grades: .70+ solid, .50 getting there, .30 shaky, below that mostly noise. (The skull reads them out; the table
+that showed them left on Nov 30.)
 
 **Expected points per shot** (`js/xpts.js`, NBA and men's college, one table each): every shot's cell is its zone (from the feed's court coordinates: the
 hoop sits at x 25, y 1 in feet, and distances match the play text's to within half a foot: rim, paint, midrange, corner
@@ -818,6 +838,35 @@ The Bone Zone tests it on every stint this season (same ten players on the floor
 `_lineups`, `CACHE_VERSION` 16), with ratings as of before each game: as of Nov 17, 7,061 stints, minute-weighted r .06;
 a 10–20 edge was worth +10.3 points per 48 minutes and a 20+ edge +16.2, and fives ahead by 10+ outscored the other five
 in 57% of stints. A real signal, but one stint is a few possessions, so a single one is mostly noise.
+
+## NFL predictive stat (in progress)
+
+`js/nflstat.js` (since Nov 30; TESTS.md N01–N02), console only for now. BONES stays the universal
+big-moments stat; each sport gets its own predictive stat built through backtests (the NBA's is MOUSSA). Football's
+starts from expected points:
+- **Loader** (`SB.nflStat.loadSeason(year)`): a regular season's games (weekly scoreboards, every play from the
+  game summaries) as compact snaps: offense, down, distance, yards to the end zone (read from the play's "SEA 49":
+  ESPN's `yardsToEndzone` counts from the home goal line on punts and field goals), seconds left in the half,
+  scores after the play, ESPN's win chance, pass or run, turnover; plus the last listed spread and moneylines.
+  Memory only.
+- **Expected points** (`fitEP`): per down, piecewise linear in yards to the end zone, plus the distance to gain,
+  fit on the next score in the half. **EPA** (`epaOf`): the points after a run or pass (its own score, or the next
+  snap's EP, the sign flipped on a change of possession) minus before.
+- **Ratings and the backtest** (`run`, `gaps`): week-by-week predictions from earlier weeks, point margin against
+  EPA versions and the closing spread. As of Nov 30 point margin is as good as any EPA rating, and the spread is
+  ahead of both (N02).
+- **The quarterback layer** (N04, adopted; `model: 'qb'`): the passer on every dropback read from the play text; a
+  game's starter is its passer with the most dropbacks. Each passer's EPA a dropback (last season at half weight),
+  shrunk by 200 dropbacks toward a backup's level (league average − 0.2, measured: passers with under 300 dropbacks
+  a season run 0.09–0.22 below), and the team's margin rating moved by today's starter minus its earlier
+  starters' average, × 35 dropbacks. Better than margin on both seasons and level with the closing spread.
+- **Live picks** (N05; `SB.nflStat.live`, shown under the playoff bracket on Standings › NFL): last week (to settle), this week and
+  next, each game's pick and chance beside the market's (moneylines, margin taken out) and the spread, with both
+  starting QBs ("new" when he isn't the team's last starter). Today's starter: the first QB on ESPN's depth chart
+  that the game's injury report doesn't rule out. The 2025 expected-points surface and passer totals are fixed in
+  the file, so the page reads only this season (about 180 game summaries, in memory). The app refreshes them on NFL
+  game days (every 3 hours, 30 minutes in the 6 before a kickoff, 10 in the last hour); each pick locks at its
+  kickoff in localStorage `sb.nflPicks` and is settled at the final.
 
 ## Not built yet
 

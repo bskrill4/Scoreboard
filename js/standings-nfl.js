@@ -519,7 +519,7 @@
     let body;
     if (state.error && !state.confs) body = `<p class="st-note">${esc(state.error)}</p>`;
     else if (!state.confs) body = '<p class="st-note">Loading the standings…</p>';
-    else body = `${weekHTML()}${bodyHTML()}${bracketHTML()}`;
+    else body = `${weekHTML()}${bodyHTML()}${bracketHTML()}${SB.nflStat?.live?.html?.() || ''}`;
     return `<div class="players-head st-head">
         <div><h2>Standings</h2><p>NFL · ${state.at && state.confs ? `updated ${new Date(state.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'loading'}</p></div>
         ${sportSeg}
@@ -554,6 +554,7 @@
   function ensure() {
     if (!state.loading && Date.now() - state.at > FRESH_MS) loadStandings();
     loadGames();
+    SB.nflStat?.live?.ensure?.(); // the week's picks (js/nflstat.js, N05)
   }
 
   SB.nflStandings = { html, click, projected, weekly, ensure };

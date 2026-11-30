@@ -12,6 +12,27 @@ server = WEBrick::HTTPServer.new(
   AccessLog: [],
   RequestCallback: ->(_req, res) { res['Cache-Control'] = 'no-cache' }
 )
+# The pick and best-bet ledgers' backup (js/ledger.js): GET /ledger reads it, POST
+# /ledger replaces it (the page merges before writing). Kept out of git (.gitignore).
+require 'json'
+require 'fileutils'
+ledger = File.join(__dir__, 'data', 'ledger.json')
+server.mount_proc('/ledger') do |req, res|
+  res['Cache-Control'] = 'no-cache'
+  if req.request_method == 'POST'
+    body = req.body.to_s
+    raise WEBrick::HTTPStatus::BadRequest if body.empty? || body.bytesize > 4 * 1024 * 1024
+    data = JSON.parse(body) rescue nil
+    raise WEBrick::HTTPStatus::BadRequest unless data.is_a?(Hash)
+    FileUtils.mkdir_p(File.dirname(ledger))
+    File.write("#{ledger}.tmp", JSON.generate(data))
+    File.rename("#{ledger}.tmp", ledger)
+    res.status = 204
+  else
+    res['Content-Type'] = 'application/json'
+    res.body = File.exist?(ledger) ? File.read(ledger) : '{}'
+  end
+end
 trap('INT') { server.shutdown }
 trap('TERM') { server.shutdown }
 puts "Scoreboard on http://localhost:#{port}"

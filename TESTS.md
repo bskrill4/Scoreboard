@@ -60,6 +60,10 @@ range for the change; when it includes 0, the change is within noise.
 | T35 | Nov 28 | Who pays for a lost rebound in V2's zero-sum rebounding | By position: +0.0028 last season, −0.0016 this one; dropping zero-sum entirely is better on both | **Zero-sum dropped from V2** (kept as an option); **Re-run** |
 | T36 | Nov 29 | Back-to-backs by travel (home/away yesterday and today), 3 games in 4 nights, days of rest | No split helps out of sample on either season or either MOUSSA; second-night teams win about what the model expects | Rejected; **Re-run** |
 | T37 | Nov 29 | Do teams fall apart without their lead guard by more than the model predicts? | No: teams without a lead guard land within 1 point of the model's win chance (±2.9); creators of any position −3 ± 2.6, within noise | Rejected (informational); **Re-run** |
+| N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
+| N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
+| N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
+| N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Built; first graded after week 13 | **Built**; grade Dec 8 |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -885,6 +889,125 @@ projection's own `simulate()` runs on them. Graded against how the season ended:
 Known gaps: the rebuilt tables ignore points deductions; ESPN's scoreboard score for an NHL shootout includes the
 shootout goal, so the loader takes it back out; postponed matches count where ESPN finally lists them.
 
+## NFL predictive stat
+
+Started Nov 30 (`js/nflstat.js`): a football-only model built through backtests, apart from BONES (the
+universal big-moments stat). Each sport gets its own predictive stat this way; the NBA's is MOUSSA. Week 13
+(Dec 3–7) is its first live test. Run it in the console: `await SB.nflStat.run({ variants })`. Both seasons
+load in memory only (this season's weeks 1–12, 178 games; last season's 272), about 40 seconds.
+
+### N01: Expected points from ESPN's plays (Nov 30)
+**Basis.** A predictive football stat starts from expected points (EP): what a down, distance and field position
+are worth, so each snap gets an EPA (expected points added). ESPN's play-by-play has all three on every snap.
+**Procedure.** Every snap with a down, against the next score in the same half from the offense's side
+(touchdown 7, field goal 3, safety −2, the other team's negative, none 0), snaps with under 2 minutes left in a
+half left out of the fit. A smooth surface: per down, piecewise linear in yards to the end zone (knots every 10),
+plus the log of the distance to gain and a goal-to-go flag, least squares with a small ridge. Each season is graded
+with the other season's surface.
+**Two feed problems found and fixed.** (1) ESPN's row carries the score *after* the play, and the extra point is
+often booked a row later; the try is folded into its touchdown (7). (2) On punts and field goals, ESPN's
+`yardsToEndzone` counts from the home team's goal line whoever has the ball, which handed home offenses phantom
+yards (7.4 a snap against the away side's 5.1) and home teams 8 points of fake home edge. Field position is now
+read from the play's own "SEA 49".
+**Result.** Last season's surface, 34,085 snaps: 1st & 10 at your own 25 is worth +1.1, at midfield +2.9, at their
+25 +4.3, at their 10 +5.6; 1st & 10 at your own 1 −0.8. About 0.3–0.9 above the public models' midfield values
+(scoring is up, and the end-of-half snaps that pull EP down are out of the fit). Mean EPA a run or pass +0.01
+(home +0.03, away −0.01, about the real home edge); a game's net EPA follows its final margin at r .935.
+**Status.** **Built** (the base for N02 and the player layer).
+
+### N02: Team EPA ratings against point margin and the spread (Nov 30)
+**Basis.** The public football analytics consensus: EPA per play predicts future games better than points,
+especially early in a season. The bar to beat is our own margin ratings (`SB.proj.marginRatings`, what the NFL
+standings project with); the market bar is the closing spread.
+**Procedure.** Week by week from week 4, each game predicted only from the season's earlier weeks (both seasons).
+A team's rating: the margin solver (ridge 3, home edge fit alongside) on each game's net EPA (home offense's EPA on
+runs and passes minus the away offense's). Win chance logistic in the rating gap, its scale fit on the *other*
+season. Variants: garbage time out (win chance outside 10–90%), each snap's EPA capped at ±3, turnovers at half
+weight, runs at half weight, offense and defense rated apart (defense at full or 0.6 weight), ridge 6, and half
+margin, half EPA. Log-loss per game against margin, bootstrap 90% ranges. The spread: ESPN's last listed line
+(this season every game; last season 92 of 272).
+**Result.**
+
+| Model | This season (129 games) | Last season (223) |
+|---|---|---|
+| Point margin | −0.6191 (72.9% right) | −0.6581 (61.4%) |
+| Net EPA | −0.0063 [−0.0206, +0.0085] | −0.0109 [−0.0248, +0.0030] |
+| Turnovers at half | −0.0026 [−0.0181, +0.0132] | −0.0061 [−0.0212, +0.0101] |
+| Runs at half | −0.0031 [−0.0192, +0.0138] | −0.0095 [−0.0261, +0.0067] |
+| EPA capped ±3 | −0.0049 | −0.0086 |
+| Offense/defense apart | −0.0063 | −0.0109 |
+| Defense at 0.6 | −0.0108 | **−0.0195 [−0.0337, −0.0051]** |
+| Garbage time out | **−0.0482 [−0.0808, −0.0158]** | −0.0169 |
+| Ridge 6 | −0.0138 | −0.0138 |
+| Half margin, half EPA | −0.0018 [−0.0106, +0.0072] | −0.0084 [−0.0175, 0.0000] |
+| Closing spread | **+0.0313 [−0.0023, +0.0637]** | +0.0387 [−0.0132, +0.0916] (92) |
+
+The same with each season's own scale, by stretch: weeks 4–9 a dead heat (turnovers at half and runs at half
++0.0005 to +0.0015 this season, the reverse last season); weeks 10 on, margin ahead of every EPA version by
+0.003–0.013. The spread is ahead everywhere, by about 0.025–0.03 a game.
+**Status.** **Rejected as the team rating:** no EPA version beats point margin on either season; defense-light and
+garbage-time filtering hurt. Margin stays the base. What the market knows that margin doesn't is the next
+question: N03 (preseason ratings from last season, for weeks 1–6) and N04 (the quarterback: a team's rating
+moved by who starts at QB, the first player layer). **Re-run** with N03/N04 and at the season's end (a fuller
+season makes the late-season comparison fairer).
+
+### N04: The quarterback layer (Nov 30)
+**Basis.** N02 left the spread about 0.03 a game ahead of point margin. The likeliest thing the market sees and
+margin can't: who starts at quarterback. A team's margin is built with its earlier starters; when today's starter
+is better or worse, the rating should move. The first player layer for football (MOUSSA's idea: a team is the sum
+of who plays).
+**Procedure.** The passer on every dropback (passes, sacks, scrambles) read from the play text ("T.Lawrence pass
+…", also after "reported in as eligible."), 99.9% of dropbacks named. A game's starter: its passer with the most
+dropbacks. Each passer's value: his EPA a dropback from every game before the one predicted (this season, plus the
+season before at half weight), shrunk by 200 dropbacks toward a backup's level. The team's adjustment: today's
+starter's value minus the average value of its starters in its earlier games this season, times 35 dropbacks
+(points), added to the margin gap. Today's starter is the one who played (the backtest knows; live picks will
+need the depth chart and injury report). Both seasons as in N02; last season's QB history from 2024 (272 games).
+The backup level was measured, not fit: passers with under 300 dropbacks in a season played 0.09–0.22 EPA a
+dropback below the league (2024: −0.12 to −0.15; 2025: −0.12 to −0.22; 2026: −0.09 to −0.22), so −0.2.
+**Result.** Log-loss per game against margin (90% ranges); a QB change moved 49 of this season's 129 games and 89 of
+last season's 223:
+
+| Setting | This season | Last season |
+|---|---|---|
+| Backup at average − 0.1 | +0.0110 [−0.0055, +0.0265] | **+0.0242 [+0.0049, +0.0446]** |
+| **Backup at − 0.2 (adopted)** | +0.0168 [−0.0040, +0.0366] | **+0.0334 [+0.0103, +0.0556]** |
+| Backup at league average | +0.0032 | +0.0107 |
+| − 0.3 / − 0.4 (×1) | +0.0190 / +0.0197 | +0.0393 / +0.0441 |
+| Half weight (×0.5) / ×1.5 | +0.0087 / +0.0092 | +0.0123 / +0.0289 |
+| Shrink 100 / 400 dropbacks | +0.0090 / +0.0109 | +0.0216 / +0.0226 |
+
+Against the closing spread (same games): this season −0.0060 [−0.0369, +0.0240], last season +0.0358 [−0.0038,
++0.0766] (92 games): level with the market. Accuracy 69.8% / 66.8% (margin 72.9% / 61.4%). The biggest moves this
+season: week 10, T. DeVito at J. Goff (home 52% → 76%; home won 35–10); week 10, D. Lock at F. Mendoza (home
+36% → 19%; home lost 21–13); week 12, T. DeVito at D. Uiagalelei (home 33% → 56%; home lost 35–10).
+A deeper backup level keeps improving both seasons (−0.4: +0.020 / +0.044), but beyond what was measured; that's
+likely a team in a bad way when its backup plays (an injury rarely comes alone), and is left for a re-run.
+**Status.** **Adopted** as the NFL stat's base: margin + QB (`model: 'qb'`, backup −0.2, shrink 200, ×1, 35
+dropbacks). Every setting helps on both seasons, beyond noise last season. Next: N05, the live version (today's
+starter from ESPN's depth chart and injury report) to lock week 13's picks; N03 (preseason ratings) after.
+**Re-run** at the season's end, and the backup level once there's a third season to measure it on.
+
+### N05: Live NFL picks, locked at kickoff (Nov 30)
+**Basis.** N04's backtest knows who started. Live picks have to name the starter before kickoff, and be graded only
+as they stood then (the rule MOUSSA's picks follow).
+**Procedure.** `SB.nflStat.live` (the NFL standings page; the app's loop on NFL game days): this season's margin
+ratings and passers' dropbacks, two pieces fixed from the finished 2025 season (the expected-points surface and
+each passer's 2025 EPA and dropbacks, at half weight), today's starter from ESPN's depth chart (core API) as the
+first QB the game's injury report doesn't list out, doubtful, on IR or suspended (questionable plays). Win chance
+logistic in the gap, scale 7.75 (both seasons' week-by-week predictions pooled). The market: the game summary's
+moneylines with the bookmaker's margin taken out. Refreshed every 3 hours, every 30 minutes in the 6 before a
+kickoff, every 10 in the last hour; each pick locks at its kickoff (localStorage `sb.nflPicks`) and settles at the
+final. Passer names are put in one spelling (first initial, last name: "J.J. McCarthy" and "J.McCarthy" are one
+player; "Jr." dropped); N04 re-run with it: +0.0167 / +0.0332, unchanged.
+**First read (Nov 30, 7:50 AM).** Week 13, model against the market's chance for the home side: KC @ LAR 45/48,
+DET @ ATL 33/34, JAX @ CHI 49/62, CIN @ CLE 15/23, WSH @ TEN 29/30, GB @ NO 39/29, SF @ NYG 26/31, LAC @ TB 77/74,
+MIA @ DEN 84/89, PHI @ ARI 29/39, CAR @ MIN 75/69, BUF @ NE 13/19, HOU @ PIT 44/41, DAL @ SEA 58/72. New starters
+against each team's last: S. Sanders (CLE), B. Purdy (SF), J. Herbert (LAC), C. Beck (ARI).
+**Status.** **Built.** Graded the Tuesday after week 13 (Dec 8): record, log-loss against the market's
+chances on the same games, and which side of the market each disagreement landed on. One week is 14 games, so
+it's a first look, not a verdict; the season's remaining weeks are the test.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -906,3 +1029,6 @@ shootout goal, so the loader takes it back out; postponed matches count where ES
 | T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
 | I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
 | T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
+| N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
+| N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
+| N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |

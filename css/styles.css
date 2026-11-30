@@ -1445,8 +1445,6 @@ body.view-bonezone .days, body.view-bonezone .today-btn, body.view-bonezone .sla
 .bz-dots { display: flex; gap: 6px; }
 .bz-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); opacity: .4; }
 .bz-dots i.on { background: var(--yellow); opacity: 1; }
-.bz-numbers { margin-top: 26px; width: 100%; max-width: 620px; color: var(--dim); font-size: 13px; }
-.bz-numbers summary { cursor: pointer; font-weight: 700; text-align: center; }
 .bz-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
 .bz-table th, .bz-table td { padding: 6px 8px; border-bottom: 1px solid var(--line, #2a2a30); text-align: right; }
 .bz-table th:first-child { text-align: left; font-weight: 600; }
@@ -2344,6 +2342,12 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 .cfb-race h4 small { color: var(--dim); font-weight: 600; letter-spacing: 0; text-transform: none; margin-left: 4px; }
 .cfb-race .st-table th, .cfb-race .st-table td { padding: 5px 7px; }
 .cfb-race .st-table th:last-child { text-align: right; }
+/* NFL picks (js/nflstat.js): every column reads left to right, like its data. */
+.nfl-picks.st-table th, .nfl-picks.st-table td { text-align: left; white-space: nowrap; }
+.nfl-picks td small { color: var(--dim); font-weight: 700; }
+/* Rankings › NFL QBs (js/nflqb.js): the chart colors beside the table's top six. */
+.nfl-qbs .qb-sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.nfl-qbs th:nth-child(2), .nfl-qbs th:nth-child(3), .nfl-qbs td:nth-child(2), .nfl-qbs td:nth-child(3) { text-align: left; }
 .cfb-race small.rk, .cfb-table small.rk { color: var(--dim); font-weight: 800; }
 .cfb-race .st-team img { width: 18px; height: 18px; }
 /* Focus: What stands out (js/standouts.js) */

@@ -489,7 +489,7 @@
     if (!Z) return '';
     const all = Object.entries(Z.all()).map(([key, b]) => {
       const [night, v, tag] = key.split('|');
-      return { ...b, night, v: Number(v), tag };
+      return { ...b, night, v: v === 'nfl' ? 'nfl' : Number(v), tag }; // 'nfl': the NFL stat's best bets (since Nov 30)
     });
     const ml = (x) => (x > 0 ? `+${x}` : `${x}`);
     const units = (xs) => xs.reduce((s, b) => s + (b.won ? Z.profit(b.ml) : -1), 0);
@@ -501,7 +501,10 @@
       return c.length ? c.reduce((s, x) => s + x, 0) / c.length : null;
     };
     const clvText = (x) => (x == null ? '' : ` <small class="${x >= 0 ? 'pos' : 'neg'}" title="Closing line value, average">CLV ${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}</small>`);
-    const sum = [2, 3]
+    // The NFL stat's best bets join the ledger once there are any.
+    const LEDGER_NAME = { ...NAME, nfl: 'NFL stat' };
+    const LEDGER_COLOR = { ...COLOR, nfl: '#199e70' };
+    const sum = [2, 3, ...(all.some((b) => b.v === 'nfl') ? ['nfl'] : [])]
       .map((v) => {
         const cells = ['c', 'u'].map((tag) => {
           const xs = all.filter((b) => b.v === v && b.tag === tag && b.won != null);
@@ -509,7 +512,7 @@
           const u = units(xs);
           return `<td>${wl(xs)} <b class="${u >= 0 ? 'pos' : 'neg'}">${u >= 0 ? '+' : ''}${u.toFixed(1)}u</b>${clvText(clvAvg(xs))}</td>`;
         });
-        return `<tr><th style="--c:${COLOR[v]}">${NAME[v]}</th>${cells.join('')}</tr>`;
+        return `<tr><th style="--c:${LEDGER_COLOR[v]}">${LEDGER_NAME[v]}</th>${cells.join('')}</tr>`;
       })
       .join('');
     // Since Nov 27: the uncapped bet too, on nights it differs from the capped one
@@ -517,12 +520,12 @@
     const twin = (x, tag) => all.find((y) => y.tag === tag && y.v === x.v && y.night === x.night);
     const sameBet = (x, y) => !!x && !!y && x.id === y.id && x.side === y.side;
     const recent = all
-      .filter((b) => (b.v === 2 || b.v === 3) && (b.tag === 'c' || !sameBet(b, twin(b, 'c')))) // the two MOUSSAs (BONES left the Bone Zone Nov 26)
-      .sort((a, b) => b.t - a.t || a.v - b.v || (a.tag === 'c' ? -1 : 1))
+      .filter((b) => (b.v === 2 || b.v === 3 || b.v === 'nfl') && (b.tag === 'c' || !sameBet(b, twin(b, 'c')))) // the two MOUSSAs (BONES left the Bone Zone Nov 26) and the NFL stat
+      .sort((a, b) => b.t - a.t || String(a.v).localeCompare(String(b.v)) || (a.tag === 'c' ? -1 : 1))
       .slice(0, 12)
       .map((b) => {
         const kind = b.tag === 'u' ? 'uncapped' : !twin(b, 'u') || sameBet(b, twin(b, 'u')) ? 'both' : 'capped';
-        return `<tr><td>${dayLabel(b.t)}</td><th style="--c:${COLOR[b.v]}">${NAME[b.v]}</th><td>${kind}</td><td>${esc(b.abbr)} ${ml(b.ml)}</td><td>${b.close != null ? `${ml(b.close)}${clvText(clv(b))}` : '–'}</td><td>${Math.round(b.p * 100)}%</td><td>+$${b.ev}</td><td class="${b.won == null ? '' : b.won ? 'pos' : 'neg'}">${b.won == null ? 'open' : b.won ? `+${Z.profit(b.ml).toFixed(2)}u` : '−1u'}</td></tr>`;
+        return `<tr><td>${dayLabel(b.t)}</td><th style="--c:${LEDGER_COLOR[b.v]}">${LEDGER_NAME[b.v]}</th><td>${kind}</td><td>${esc(b.abbr)} ${ml(b.ml)}</td><td>${b.close != null ? `${ml(b.close)}${clvText(clv(b))}` : '–'}</td><td>${Math.round(b.p * 100)}%</td><td>+$${b.ev}</td><td class="${b.won == null ? '' : b.won ? 'pos' : 'neg'}">${b.won == null ? 'open' : b.won ? `+${Z.profit(b.ml).toFixed(2)}u` : '−1u'}</td></tr>`;
       })
       .join('');
     return card(
@@ -532,7 +535,7 @@
       all.length
         ? `<table class="md-t"><thead><tr><th></th><th>Capped at $${Z.EDGE_CAP}</th><th>Uncapped</th></tr></thead><tbody>${sum}</tbody></table>
           ${recent ? `<h4 class="md-h4">Latest bets</h4><table class="md-t md-ledger"><thead><tr><th>Night</th><th>Model</th><th title="Capped: the night's best bet at or under the edge cap. Uncapped: the biggest edge, when it's over the cap. Both: the same bet">Ledger</th><th>Bet</th><th title="The closing moneyline for the same side, and closing line value: its implied chance minus ours, in points">Close</th><th>Chance</th><th>Edge</th><th>Result</th></tr></thead><tbody>${recent}</tbody></table>` : ''}
-          <p class="md-fine">Each night’s highest expected return on the moneyline per model, locked at the night’s first tip-off; CLV compares that price with the closing one (positive: we beat the close). Tonight’s bets are in the <a href="#bonezone">Bone Zone</a>.</p>`
+          <p class="md-fine">Each night’s highest expected return on the moneyline per model (the NFL stat’s per day of kickoffs), locked at the first tip-off or kickoff; CLV compares that price with the closing one (positive: we beat the close). Tonight’s bets are in the <a href="#bonezone">Bone Zone</a>.</p>`
         : `<p class="md-empty">No best bets tracked in this browser yet: they’re recorded when the <a href="#bonezone">Bone Zone</a> reads a night’s lines.</p>`
     );
   }

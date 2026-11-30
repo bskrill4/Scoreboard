@@ -1,4 +1,5 @@
-// Rankings › NBA season (#season) and NFL season (#nfl-season): season standings
+// Rankings › NBA season (#season): season standings (the NFL page is js/nflqb.js
+// since Nov 30, ranked by the NFL stat);
 // built from our own per-game numbers. Every finished regular-season game is
 // replayed through the same engine as the board (via SB.player.finalPlayers,
 // cached in localStorage), so a game is downloaded once; the first visit
@@ -12,7 +13,8 @@
 //   - a sortable, paginated table: counting stats (per game or totals), Impact,
 //     BONES or MOUSSA, per 36 (NBA) or per game (NFL; BONES only).
 //
-// makeSeason(cfg) builds one page; the NBA and NFL configs are at the bottom.
+// makeSeason(cfg) builds one page; the NBA config is at the bottom (the NFL bits
+// left in makeSeason are unused since Nov 30).
 (function () {
   const SB = (window.SB = window.SB || {});
   const esc = (s) => SB.ui.esc(s);
@@ -709,106 +711,6 @@
     },
   };
 
-  // ---------- NFL ----------
-  // Positions come from each team's current roster; a player no longer on one
-  // is placed by what he did (passes, carries, catches, kicks, sacks, picks).
-  const NFL_GROUPS = [
-    ['QB', 'QB'],
-    ['RB', 'RB'],
-    ['WR', 'WR'],
-    ['TE', 'TE'],
-    ['DL', 'Pass rush'],
-    ['LB', 'LB'],
-    ['CB', 'CB'],
-    ['S', 'S'],
-    ['K', 'K'],
-  ];
-  const POS_GROUP = { QB: 'QB', RB: 'RB', FB: 'RB', HB: 'RB', WR: 'WR', TE: 'TE', DE: 'DL', DT: 'DL', NT: 'DL', DL: 'DL', EDGE: 'DL', LB: 'LB', OLB: 'LB', ILB: 'LB', MLB: 'LB', CB: 'CB', DB: 'CB', S: 'S', FS: 'S', SS: 'S', PK: 'K', K: 'K' };
-  const nflPos = new Map(); // athlete id -> position abbreviation
-  function guessGroup(p) {
-    const s = p.s;
-    if (s.att >= 10) return 'QB';
-    if (s.fga) return 'K';
-    if (s.car > (s.rec || 0)) return 'RB';
-    if (s.rec) return 'WR';
-    if (s.sacks) return 'DL';
-    if (s.defInt) return 'CB';
-    return null;
-  }
-  const NFL_STATS = SB.player.NFL_BOX;
-  const perGame = (v, p) => (p.gp ? (v * 100) / p.gp : 0);
-  const NFL_TAIL = [
-    { k: 'imp', label: 'BONES', v: (p) => p.imp * 100, signed: true },
-    { k: 'impg', label: 'BONES/G', v: (p) => perGame(p.imp, p), signed: true },
-  ];
-  const NFL_COLS = {
-    QB: [['cmp', 'CMP'], ['att', 'ATT'], ['passYd', 'YDS'], ['passTd', 'TD'], ['int', 'INT'], ['rushYd', 'RUSH YDS']],
-    RB: [['car', 'CAR'], ['rushYd', 'YDS'], ['rushTd', 'TD'], ['rec', 'REC'], ['recYd', 'REC YDS']],
-    WR: [['rec', 'REC'], ['recYd', 'YDS'], ['recTd', 'TD']],
-    TE: [['rec', 'REC'], ['recYd', 'YDS'], ['recTd', 'TD']],
-    K: [['fgm', 'FGM'], ['fga', 'FGA']],
-    DL: [['tkl', 'TKL'], ['sacks', 'SACKS'], ['ff', 'FF'], ['pd', 'PD']],
-    LB: [['tkl', 'TKL'], ['sacks', 'SACKS'], ['defInt', 'INT'], ['pd', 'PD'], ['ff', 'FF']],
-    CB: [['tkl', 'TKL'], ['pd', 'PD'], ['defInt', 'INT'], ['ff', 'FF']],
-    S: [['tkl', 'TKL'], ['pd', 'PD'], ['defInt', 'INT'], ['ff', 'FF']],
-  };
-  const NFL = {
-    league: 'nfl',
-    rootId: 'nflseason',
-    tab: 'nfl-season',
-    title: 'NFL season standings',
-    startMonth: 8, // September
-    placeholder: 'Search a player or team (KC, Kansas City, Chiefs)',
-    groups: NFL_GROUPS,
-    tiers: [
-      [0.01, 'Top 1%', 'elite'],
-      [0.05, 'Top 5%', 'All-Pro'],
-      [0.2, 'Top 20%', 'Pro Bowl'],
-      [0.8, 'Top 80%', 'starters'],
-      [1, 'All', 'everyone'],
-    ],
-    qualify: [
-      [0, 'All players'],
-      [3, '3+ games'],
-      [6, '6+ games'],
-    ],
-    qualDefault: 3,
-    qualifies: (p, q) => p.gp >= q,
-    box(row) {
-      const b = row[3];
-      if (!b) return null;
-      const [teamId, name, ...vals] = b;
-      const stats = {};
-      NFL_STATS.forEach((k, i) => (stats[k] = vals[i] || 0));
-      return { teamId, name, m: 1, stats };
-    },
-    async prepare(teamIds) {
-      const lists = await Promise.all(teamIds.map((id) => SB.api.teamRoster(id, 'nfl').catch(() => [])));
-      for (const list of lists) for (const a of list) if (a.position?.abbreviation) nflPos.set(String(a.id), a.position.abbreviation);
-    },
-    groupOf: (p) => POS_GROUP[nflPos.get(p.id)] || (nflPos.has(p.id) ? null : guessGroup(p)),
-    version: () => nflPos.size, // positions load in the background
-    posLabel: (p) => nflPos.get(p.id) || '',
-    cols: (group, count) => [
-      { k: 'gp', label: 'GP', v: (p) => p.gp, f: 0 },
-      ...(NFL_COLS[group] || []).map(([k, label]) => ({ k, label, v: count(k), f: 1 })),
-      ...NFL_TAIL,
-    ],
-    movers: {
-      windows: [[21, '3 weeks', '3 weeks']],
-      per: 1, // Impact per game
-      games: 2,
-      before: 2, // games
-      show: 6,
-      unit: 'BONES per game',
-      note: 'Every player, any position, with 2+ games in the window and 2+ before it. Rating = season BONES per game to date (MOUSSA is basketball only).',
-    },
-    note: `<b>BONES</b> is a season total from our own replay of every game; <b>BONES/G</b> is per game played (the NFL has no minutes in the feed). MOUSSA is basketball only, so this page is BONES either way.
-      Credit goes to the players named on each play: passes are 65% the quarterback's and 35% the targeted receiver's, runs the runner's, kicks the kicker's. On defense, a sack or pick is the defender's, and on any stop (a play that cost the offense) the defenders the play names share half of it: the tacklers on a run or catch, the defender on an incompletion, the forcer and recoverer of a fumble. Coverage that keeps a receiver from being targeted still doesn't show.
-      Positions are from each team's current roster. The chart's tiers are the top 1 / 5 / 20 / 80% of the chosen position by season BONES, or all of it. Search and colors work as on the NBA page. Regular season only.`,
-  };
-
   SB.season = makeSeason(NBA);
-  SB.nflSeason = makeSeason(NFL);
   SB.seasonMonths = seasonMonths;
 })();

@@ -947,6 +947,9 @@
     // The night's best bets keep up with the lines until its first tip (js/bonezone.js).
     const nextTip = Math.min(...pre.filter((ev) => ev._league === 'nba').map((ev) => Date.parse(ev.date)));
     if (Number.isFinite(nextTip)) SB.boneZone?.bets?.refresh?.(nextTip);
+    // NFL picks (js/nflstat.js, N05) keep up with depth charts and injury reports
+    // on game days, and lock at each kickoff.
+    if (pre.some((ev) => ev._league === 'nfl')) SB.nflStat?.live?.tick?.();
     const todo = pre.filter((ev) => Date.now() - (pregame.get(ev.id)?.at || 0) >= pregameEvery(Date.parse(ev.date)));
     for (const ev of todo) pregame.set(ev.id, { ...pregame.get(ev.id), at: Date.now() });
     let changed = false;

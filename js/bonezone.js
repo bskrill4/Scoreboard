@@ -412,10 +412,69 @@
       betsBusy = false;
     }
   }
+  // ---------- NFL best bets (since Nov 30) ----------
+  // From the NFL picks (js/nflstat.js, N05: margin + quarterback): each game's
+  // chance against its moneylines. A slate is a day of kickoffs; its best bet,
+  // capped and uncapped, locks at the slate's first kickoff, like an NBA night.
+  // Key: day|nfl|c or u; the entry carries lg: 'nfl' for settling.
+  function nflGames() {
+    const weeks = SB.nflStat?.live?.weeks;
+    return weeks ? [...weeks.values()].flatMap((w) => w.games) : [];
+  }
+  function nflBest(cap = EDGE_CAP) {
+    const now = Date.now();
+    const games = nflGames();
+    const priced = games.filter((g) => g.state === 'pre' && g.t > now && g.pHome != null && g.mlH != null && g.mlA != null);
+    if (!priced.length) return null;
+    const day = priced.map((g) => SB.days.dayOf(g.t)).sort()[0];
+    const lock = Math.min(...games.filter((g) => SB.days.dayOf(g.t) === day).map((g) => g.t));
+    let best = null;
+    for (const g of priced.filter((x) => SB.days.dayOf(x.t) === day))
+      for (const side of ['home', 'away']) {
+        const p = side === 'home' ? g.pHome : 1 - g.pHome;
+        const ml = side === 'home' ? g.mlH : g.mlA;
+        const ev = (p * profit(ml) - (1 - p)) * 100;
+        if (ev > cap) continue;
+        if (!best || ev > best.ev) best = { g, side, p, ev, ml, implied: implied(ml), day, lock, abbr: side === 'home' ? g.abbrH : g.abbrA, opp: side === 'home' ? g.abbrA : g.abbrH };
+      }
+    return best;
+  }
+  function trackNfl() {
+    const now = Date.now();
+    for (const [tag, cap] of [['c', EDGE_CAP], ['u', Infinity]]) {
+      const b = nflBest(cap);
+      if (!b || !(b.ev > 0) || now >= b.lock) continue;
+      const key = `${b.day}|nfl|${tag}`;
+      if (tracked[key] && (tracked[key].lock ?? tracked[key].t) <= now) continue;
+      tracked[key] = { id: b.g.id, side: b.side, ml: b.ml, p: +b.p.toFixed(3), ev: Math.round(b.ev), t: b.g.t, abbr: b.abbr, lock: b.lock, at: now, lg: 'nfl' };
+    }
+    saveTracked();
+    const slot = root?.querySelector('.bz-nfl');
+    if (slot) slot.innerHTML = nflBetsHTML();
+  }
+  function nflBetsHTML() {
+    if (!SB.nflStat?.live) return '';
+    if (!nflGames().length) {
+      SB.nflStat.live.ensure();
+      return `<div class="bz-bets"><h3>NFL best bet</h3><div class="bz-bet none"><em>NFL</em><span>Reading the NFL lines, depth charts and injury reports…</span></div></div>`;
+    }
+    const b = nflBest();
+    const big = nflBest(Infinity);
+    const left = big && big.ev > EDGE_CAP && (!b || big.g.id !== b.g.id || big.side !== b.side) ? big : null;
+    const rec = [['c', 'capped'], ['u', 'uncapped']].map(([tag, w]) => (betRecord('nfl', tag) ? `${w} ${betRecord('nfl', tag)}` : '')).filter(Boolean).join(' · ');
+    const body = !b
+      ? `<span>${big ? `No bet at or under a $${EDGE_CAP} edge.` : 'No NFL lines posted yet.'}</span>`
+      : `<span class="bz-bet-pick">${esc(b.abbr)} <b>${fmtML(b.ml)}</b> <small>${b.side === 'home' ? 'vs' : 'at'} ${esc(b.opp)} · ${esc(whenText(b.g.t))}</small></span>
+        <span class="bz-bet-why">${pct(b.p)} to win, the price says ${pct(b.implied)} · ${b.ev > 0 ? `<b>+$${b.ev.toFixed(0)}</b> expected per $100` : `no edge (${b.ev.toFixed(0)} per $100)`}</span>`;
+    const lockAt = (b || big)?.lock;
+    return `<div class="bz-bets"><h3>NFL best bet <small>the NFL stat (margin + quarterback), up to a $${EDGE_CAP} edge${lockAt ? ` · locks at the slate's first kickoff, ${esc(whenText(lockAt))}` : ''}</small></h3>
+      <div class="bz-bet${b && b.ev > 0 ? '' : ' none'}"><em>NFL</em>${body}${left ? `<span class="bz-bet-left">Uncapped: ${esc(left.abbr)} ${fmtML(left.ml)}, +$${left.ev.toFixed(0)}.</span>` : ''}${rec ? `<span class="bz-bet-rec">${rec}</span>` : ''}</div></div>`;
+  }
+
   async function settleBets() {
     const open = Object.values(tracked).filter((b) => b.won == null && b.t < Date.now() - 4 * 36e5);
-    const days = [...new Set(open.map((b) => SB.days.dayOf(b.t)))];
-    const boards = await Promise.all(days.map((d) => SB.api.scoreboard(d, 'nba').catch(() => null)));
+    const days = [...new Set(open.map((b) => `${SB.days.dayOf(b.t)}|${b.lg || 'nba'}`))];
+    const boards = await Promise.all(days.map((d) => SB.api.scoreboard(d.split('|')[0], d.split('|')[1]).catch(() => null)));
     const winners = new Map();
     for (const bd of boards)
       for (const e of bd?.events || []) {
@@ -430,7 +489,7 @@
     const noClose = Object.values(tracked).filter((b) => b.won != null && b.close == null && !b.noClose);
     for (const b of noClose.slice(0, 12)) {
       try {
-        const pc = ((await SB.api.summary(b.id, 'nba'))?.pickcenter || [])[0];
+        const pc = ((await SB.api.summary(b.id, b.lg || 'nba'))?.pickcenter || [])[0];
         const ml = Number(b.side === 'home' ? pc?.homeTeamOdds?.moneyLine : pc?.awayTeamOdds?.moneyLine);
         if (Number.isFinite(ml)) b.close = ml;
         else b.noClose = true;
@@ -454,11 +513,11 @@
       // The edge left out by the cap, when it's a different bet.
       const left = big && big.ev > EDGE_CAP && (!b || big.g.id !== b.g.id || big.side !== b.side) ? big : null;
       const leftNote = left
-        ? `<span class="bz-bet-left">Left out: ${esc(left.g[left.side].abbr)} ${fmtML(left.ml)}, +$${left.ev.toFixed(0)} on paper. Edges over $${EDGE_CAP} have lost money all season: the price usually knows something the model doesn't.</span>`
+        ? `<span class="bz-bet-left">Uncapped: ${esc(left.g[left.side].abbr)} ${fmtML(left.ml)}, +$${left.ev.toFixed(0)}.</span>`
         : '';
       const note = '';
       const rec = [['c', 'capped'], ['u', 'uncapped']].map(([tag, w]) => (betRecord(v, tag) ? `${w} ${betRecord(v, tag)}` : '')).filter(Boolean).join(' · ');
-      const recNote = rec ? `<span class="bz-bet-rec">Tracked since Nov 25: ${rec}</span>` : '';
+      const recNote = rec ? `<span class="bz-bet-rec">${rec}</span>` : '';
       if (!b) return `<div class="bz-bet none"><em>${tok}</em><span>No bet at or under a $${EDGE_CAP} edge tonight.</span>${leftNote}${note}${recNote}</div>`;
       const t = b.g[b.side];
       const opp = b.g[b.side === 'home' ? 'away' : 'home'];
@@ -541,8 +600,7 @@
         </li>`;
     };
     const nSplit = games.filter(isSplit).length;
-    return `${betsHTML(games)}<h3>The skull's picks <small>${KM} and ${KV}${nSplit ? ` · ${nSplit} split${nSplit === 1 ? '' : 's'}` : ' · no splits'}</small></h3><ul class="bz-picks">${games.map(row).join('')}</ul>
-      <p class="bz-fine">Each metric on its own: each player's rating a minute × his minutes over his team's last ${RECENT} games, players listed out (or doubtful) removed, questionable at half. No home court. Win chances are fit to this season's results. <b>Split</b>: ${KM} and ${KV} pick different winners. Upset pick (for the check that's showing): it takes the team that isn't favored, by at least ${pct(UPSET_MIN)}; closer than that is a toss-up.</p>`;
+    return `${betsHTML(games)}<h3>The skull's picks <small>${KM} and ${KV}${nSplit ? ` · ${nSplit} split${nSplit === 1 ? '' : 's'}` : ' · no splits'}</small></h3><ul class="bz-picks">${games.map(row).join('')}</ul>`;
   }
 
   // ---------- the skull ----------
@@ -714,41 +772,13 @@
     root.querySelector('[data-bz="next"]').textContent = at === lines.length - 1 ? 'Again ↺' : 'Next ›';
   }
 
-  function numbersHTML(s) {
-    const row = (label, k) => `<tr><th>${label}</th><td>${r2(s.bones[k])}</td><td>${r2(s.pts[k])}</td></tr>`;
-    return `<table class="bz-table">
-        <thead><tr><th></th><th>BONES</th><th>Points</th></tr></thead>
-        <tbody>${row('Odd vs even games', 'oddEven')}${row('1st half vs 2nd half', 'firstSecond')}
-          <tr><th>Team BONES (swings only) vs margin</th><td colspan="2">per game ${r2(s.teamGame)} · season ${r2(s.teamSeason)} (${s.teams} teams)</td></tr></tbody>
-      </table>${backtestHTML(s.model?.backtest)}
-      <p class="bz-fine">Correlations (r) per 36 minutes, ${s.players} players with ${MIN_GAMES}+ games and ${MIN_MPG}+ minutes a game, ${s.games} games. 1 is perfectly repeatable, 0 is coin flips.</p>`;
-  }
-
-  // The page (and the skull) is built once; the numbers can be reloaded
-  // (refresh: the game-floor switch, or STALE_MS after they were counted).
+  // The page (and the skull) is built once; the check can be recounted (refresh:
+  // the game-floor switch, or STALE_MS after it was counted). Its tables and fine
+  // print left Nov 30: the Models page grades the models (js/models.js).
   const STALE_MS = 6 * 3600 * 1000;
   let statsAt = 0;
   let loading = false;
   let needsLoad = false;
-  function backtestHTML(bt) {
-    if (!bt || !bt.n) return '';
-    const row = (label, x) => `<tr><th>${label}</th><td>${x.right}/${x.n}</td><td>${pct1(x.acc)}</td><td>${x.ll.toFixed(3)}</td></tr>`;
-    const L = bt.lineup;
-    return `<table class="bz-table">
-        <thead><tr><th>Picking winners, before each game</th><th>Right</th><th>Rate</th><th>Log-loss</th></tr></thead>
-        <tbody>${row('BONES model', bt.bones)}${row('Point differential', bt.pd)}${bt.later.n ? `${row('2nd half · BONES', bt.later.bones)}${row('2nd half · point differential', bt.later.pd)}` : ''}${bt.lastThird?.n ? `${row('Last third · BONES', bt.lastThird.bones)}${row('Last third · point differential', bt.lastThird.pd)}${row('Last third · blend', bt.lastThird.blend)}` : ''}</tbody>
-      </table>
-      <p class="bz-fine">Each game predicted from ratings and minutes as of that morning; who sat that night is taken as known (standing in for the injury report). Log-loss: closer to 0 is better, a coin flip is −0.693. The blend is one number, the share of BONES (each predictor keeps its own slope, fit before the last third); that share is set on the middle third of the games and graded on the last third (the first third is left out: BONES has too few minutes to read there).</p>${
-        L
-          ? `<table class="bz-table">
-        <thead><tr><th>Lineup edge (BONES per 36, five vs five)</th><th>Minutes</th><th colspan="2">Better five, per 48</th></tr></thead>
-        <tbody>${L.buckets.map(([k, v]) => `<tr><th>${k}</th><td>${Math.round(v.min)}</td><td colspan="2">${Number.isFinite(v.per48) ? signed1(v.per48) : '—'}</td></tr>`).join('')}</tbody>
-      </table>
-      <p class="bz-fine">${L.stints.toLocaleString()} stints with the same ten players, ratings as of before each game. Minute-weighted r between edge and points per minute: ${r2(L.r)}.</p>`
-          : ''
-      }`;
-  }
-
   function start() {
     started = true;
     root.innerHTML = `<div class="bz${quiet ? ' bz-quiet' : ''}">
@@ -764,7 +794,6 @@
         </div>
         <button type="button" class="bz-ask" data-bz="ask" disabled>🔮 Ask the skull about upcoming games</button>
         <div class="bz-future" hidden></div>
-        <details class="bz-numbers"><summary>The numbers</summary><div class="bz-num-body">Still counting…</div></details>
       </div>`;
     root.addEventListener('click', (e) => {
       const w = e.target.closest('[data-bzv]');
@@ -815,7 +844,6 @@
     root.querySelector('[data-bz="next"]').disabled = true;
     root.querySelector('[data-bz="prev"]').disabled = true;
     root.querySelector('.bz-future').hidden = true;
-    root.querySelector('.bz-num-body').textContent = 'Still counting…';
     root.querySelector('.bz-bubble p').textContent = 'Rattling the bones… loading the season.';
     try {
       const v = checkV;
@@ -828,7 +856,6 @@
       }
       statsAt = statsAtBy[v];
       checkLines = lines = script(stats);
-      root.querySelector('.bz-num-body').innerHTML = named(numbersHTML(stats));
       root.querySelector('[data-bz="next"]').disabled = false;
       askBtn.disabled = false;
       say(0);
@@ -881,7 +908,7 @@
     root.querySelector('[data-bz="ask"]').textContent = `‹ Back to the ${SB.impact.name(checkV)} check`;
     const games = future.failed ? [] : asOf(future.games, checkV);
     lines = future.failed ? ['The bones are cloudy: I couldn’t reach the upcoming schedule. Ask me again in a bit.'] : predictScript(future.models[checkV], games);
-    const html = future.failed ? '' : picksHTML(games);
+    const html = `${future.failed ? '' : picksHTML(games)}<div class="bz-nfl">${nflBetsHTML()}</div>`;
     box.innerHTML = named(html);
     box.hidden = !html;
     say(0);
@@ -912,6 +939,6 @@
 
   // The best-bet tracker, read by the Models page (js/models.js): every tracked
   // bet by its key (night|metric|c or u), and settling the ones whose games are over.
-  const bets = { all: () => ({ ...tracked }), settle: settleBets, refresh: refreshBets, profit, implied, EDGE_CAP };
+  const bets = { all: () => ({ ...tracked }), settle: settleBets, refresh: refreshBets, trackNfl, profit, implied, EDGE_CAP };
   SB.boneZone = { render, refresh, favoredHome, UPSET_MIN, bets };
 })();
