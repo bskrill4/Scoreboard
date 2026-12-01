@@ -91,10 +91,11 @@
     games.forEach((g) => {
       if (g.day === today && idx.has(g.home) && idx.has(g.away)) slate.push({ id: g.id, h: idx.get(g.home), a: idx.get(g.away), k: left.findIndex((x) => x[6] === g.id) });
     });
-    const st = SB.proj.stakes(slate, ['h', 'd', 'a'], ['po', 'ti']);
+    // rel (since Dec 1): relegation as a third level, for Standings' match cards (js/gameday.js).
+    const st = SB.proj.stakes(slate, ['h', 'd', 'a'], ['po', 'ti', 'rel']);
     const goals = left.map(() => [0, 0]);
     const tb = new Float64Array(n);
-    const res = { po: new Uint8Array(n), ti: new Uint8Array(n) };
+    const res = { po: new Uint8Array(n), ti: new Uint8Array(n), rel: new Uint8Array(n) };
     const rand = P.rng(P.hash(`${opts.day ?? sched.day}|${LEAGUE}`));
     const pts = rows.map(() => new Uint8Array(P.RUNS));
     const first = new Float64Array(n);
@@ -118,9 +119,11 @@
     const finish = () => {
       res.po.fill(0);
       res.ti.fill(0);
+      res.rel.fill(0);
       order().forEach((i, k) => {
         if (k < ucl) res.po[i] = 1;
         if (k === 0) res.ti[i] = 1;
+        if (k >= n - down) res.rel[i] = 1;
       });
       return res;
     };

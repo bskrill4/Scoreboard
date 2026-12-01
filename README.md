@@ -72,7 +72,7 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/standouts.js` | Focus mode's What stands out panel: the statistically unusual only (see Focus mode). |
 | `js/projections.js` | Shared pieces for the Standings projections: a seeded random generator, Poisson draws, goal ratings (attack and defense, shrunk toward average), best-of series and knockout brackets computed exactly, and the stakes bookkeeping (each of today's games played both ways in every run). |
 | `js/standings-nhl.js` / `js/standings-cfb.js` / `js/standings-epl.js` | Standings for the NHL, college football's playoff picture and the Premier League's projection columns (see Standings). |
-| `js/standings-nfl.js` | Standings › NFL: the table, ratings and projection, the bracket (today's or projected seeds), and the week's games with each team's pWPA (see Standings). |
+| `js/standings-nfl.js` | Standings › NFL: the table, ratings and projection, the bracket (today's or projected seeds), and the week's games with each team's pWPA (see Standings). The week turns over on Tuesday (from 6 AM, the sports day after Monday night) once every game of it is final, though ESPN keeps the old week into midweek (`turnOver`, since Dec 1). |
 | `js/standings-ucl.js` | Standings › Champions League: the league-phase projection and the knockout bracket with its draw (see Standings). |
 | `js/stakes.js` | The stakes: what a game is worth to each team's playoff and title chances (WPA, pWPA, cWPA), for Focus mode, the cards' chips and a soccer top match. |
 | `js/projtest.js` | Backtests for the Premier League and NHL projections (`SB.projTest.run`; set up, not run yet: TESTS.md). |
@@ -86,6 +86,7 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/season.js` | Rankings › NBA season (`#season`): season standings, Impact chart and Movers from our own replay of every regular-season game (`makeSeason(cfg)`). |
 | `js/nflstat.js` | The NFL predictive stat: season loader, expected points, team ratings and the QB layer, backtests (N01–N06), live picks (Standings › NFL, under the bracket), each team's QB for the season projection (`teamQB`). |
 | `js/nflqb.js` | Rankings › NFL QBs (`#nfl-season`): quarterbacks ranked by the NFL stat. |
+| `js/gameday.js` | Standings' game cards for the NBA and NHL (today's games) and the Premier League (the next 7 days, or a note when there are none), four across with the date on each day's first match, like the NFL's Week list: each team's chance going in and what a win, loss (or draw) would make it, from the sport's projection stakes; after a game, the change it made (pWPA) when the page saw it before it ended. Premier League clubs show whichever race their result moves more, a Champions League place or relegation (relegation became a stakes level in `js/standings-epl.js`, since Dec 1). |
 | `js/main.js` | Polling (play-by-play every 8s for the top 4 games and a pinned one, 30s for the rest; the full college football board once a minute), stream delay, ordering/pinning, replay mode. |
 
 **WPA** (internal only since Nov 21; no longer shown) — each play changes the home team's win probability. Football passes are split 65/35 between quarterback and receiver, caught or not (`QB_SHARE` in `js/engine-nfl.js`); sacks and interceptions are the quarterback's. On defense, a sack or pick is the defender's, and on any **stop** (a play that cost the offense) the defenders the play names share half of it on top of the offense's debit (`DEF_SHARE`): the tacklers on a run or catch, the defender on an incompletion (NFL "(D.Turner)", college "broken up by"), the forcer and recoverer of a fumble; tackles, pass breakups and forced fumbles are counted too. Defenders can only gain (except by penalty), so they average above zero and are best compared within a position. A defensive penalty on a sack or pick moves the defense's share to the penalized player. A one-row phantom score (the feed's score jumps for one row and the next row puts it back) keeps the previous score and win probability, so the swing back isn't pinned on the next play. The player drawer lists a traded player's games with his old team too (from his ESPN game log, marked with that team). In the NBA that change is credited to the
@@ -659,8 +660,8 @@ half a win; hockey then takes .05 off (`recordBias`), since overtime losses put 
 per game (top 10 = 1, next 15 = 0.6, next 25 = 0.3), NHL by points (10 / 10 / 10 at the same weights).
 Hockey overtime is sudden death, so it scores full swings even when nobody has scored for minutes.
 **Tension** extras (`CRUNCH`, `DECIDED` in `js/watch.js`): **crunch time** gives a close game still at 3–97% a tension
-floor that rises from .6 to .95 at the final horn (a 3-point game late is must-watch even at 85%); below 5% for the
-trailing side it fades, to nothing at 1% (`CRUNCH.full`/`none`), instead of cutting off. Basketball uses the
+floor that rises from .6 to .95 at the final horn (a 3-point game late is must-watch even at 85%); below 10% for the
+trailing side (5% until Dec 1, TESTS.md I06) it fades, to nothing at 1% (`CRUNCH.full`/`none`), instead of cutting off. Basketball uses the
 NBA's clutch definition, the last 5 minutes within 5 points; football and hockey the last 2 minutes within one score
 (college football 5); `crunchSec`/`crunchMargin` in `SPORT`. Past the margin the floor fades over another 60% of it
 (`CRUNCH.fade`: basketball full at 5, gone at 10) instead of dropping off (PHI–BKN, Nov 16: 28 → 65 → 15 in two minutes;

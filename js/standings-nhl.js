@@ -405,6 +405,7 @@
         ${sportSeg}
         <div class="seg" role="group" aria-label="Group by">${seg}</div>
       </div>
+      ${SB.gameday && state.confs ? SB.gameday.html('nhl') : ''}
       ${bodyHTML()}
       <p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). The line marks the playoff cut: the top 3 in each division, then 2 wild cards in each conference. <b>Proj</b>, <b>Playoffs</b>, <b>Div</b> and <b>Cup</b>: the rest of the season (${X ? `${X.games} games` : 'every game left'}) played out ${SB.proj.RUNS.toLocaleString()} times. Each team scores and allows goals at its rate so far, pulled toward the league average by ${SHRINK} games, with a ${Math.round((ICE ** 2 - 1) * 100)}% edge at home; a tie after regulation goes to 3-on-3 overtime, then a shootout coin flip, and the loser keeps a point. Ties in the table go to fewer games played, then regulation wins. <b>Cup</b>: each run's playoffs, every series' chance computed exactly from the same goals (best of seven, the better record at home in games 1, 2, 5 and 7, overtime sudden death). It doesn't know about injuries or goalies, so a team that lost its starter will look better than it is.</p>`;
   }

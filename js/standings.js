@@ -723,6 +723,7 @@
           <div><h2>Standings</h2><p>${esc(name)}</p></div>
           ${sportSeg}
         </div>
+        ${sport === 'eng.1' && SB.gameday ? SB.gameday.html(sport) : ''}
         <div class="st-soccer">${SB.soccer ? SB.soccer.tableHTML(sport, sp ? sp.extra() : null) : ''}</div>
         <p class="players-note st-note">From ESPN's standings feed. Click a column to sort; the colored edge marks each team's zone (${sport === 'uefa.champions' ? 'straight to the round of 16, the knockout playoff, out' : 'Champions League places, relegation and the rest'}).${sp ? ` ${sp.note()}` : ''}</p>
         ${sp?.bracketHTML ? sp.bracketHTML() : ''}`;
@@ -737,7 +738,7 @@
         ${sportSeg}
         <div class="seg" role="group" aria-label="Group by">${seg}</div>
       </div>
-      ${loading}${body}
+      ${loading}${SB.gameday && state.confs ? SB.gameday.html('nba') : ''}${body}
       <p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). <b>${SB.impact.name()}/g</b>: the team's ${SB.impact.name()} a game minus its opponents', the metric's own point differential (switch metrics in settings). <b>xW</b>: the wins each metric says a team earned, from its game-by-game gap with the opponent (BONES without its game floor). <b>xPts</b>: expected points from the shots a team takes, plus free throws made; <b>xPts allowed</b>, the same for its opponents. <b>Proj</b>: the projected record, the rest of the season played out ${RUNS.toLocaleString()} times with ${SB.impact.name()}'s pick model from this morning's records (hover for the range and playoff odds). <b>Shot luck</b>: points a game from making, and opponents missing, more than those shots' expected points (we've found it's mostly luck so far: <a href="#faq">FAQ</a>). The highlighted xW is the metric switched on in settings, which also sets the top injury and the bracket.</p>
       ${bracketHTML()}`;
     if (html !== root._html) {

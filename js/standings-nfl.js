@@ -135,6 +135,17 @@
       return g;
     });
   }
+  // The week turns over on Tuesday (since Dec 1): ESPN keeps a finished week as
+  // "this week" into midweek, so the Week list kept showing Monday night's result
+  // until Wednesday. Once every game of the week is final and the local day is past
+  // the day of its last game (the Tuesday after Monday night), the board moves to the
+  // next week: its games, the playoff chances going into it, their W/L swings.
+  function turnOver(week) {
+    const list = games.weeks.get(week) || [];
+    if (week >= WEEKS || !list.length || !list.every((g) => g.state === 'post')) return week;
+    const lastDay = list.map((g) => g.day).sort().pop();
+    return SB.days.today() > lastDay && (games.weeks.get(week + 1) || []).length ? week + 1 : week;
+  }
   async function loadGames() {
     if (games.loading) return;
     const first = !games.weeks.size;
@@ -144,10 +155,11 @@
       const year = SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear();
       // This week: the scoreboard's own (or past the last week, the last).
       const now = await getJSON(`${SITE}/scoreboard`);
-      const week = now.season?.type === 2 ? now.week?.number : now.season?.type > 2 ? WEEKS : 1;
-      const todo = first ? Array.from({ length: WEEKS }, (_, i) => i + 1) : [...games.weeks].filter(([w, list]) => w === week || list.some((g) => g.state !== 'post')).map(([w]) => w);
+      let week = now.season?.type === 2 ? now.week?.number : now.season?.type > 2 ? WEEKS : 1;
+      const todo = first ? Array.from({ length: WEEKS }, (_, i) => i + 1) : [...games.weeks].filter(([w, list]) => w === week || w === week + 1 || list.some((g) => g.state !== 'post')).map(([w]) => w);
       const got = await Promise.all(todo.map((w) => getJSON(`${SITE}/scoreboard?dates=${year}&seasontype=2&week=${w}&limit=100`).then((j) => parseWeek(j, w))));
       todo.forEach((w, i) => games.weeks.set(w, got[i]));
+      week = turnOver(week);
       Object.assign(games, { week, at: Date.now(), error: null });
     } catch (e) {
       games.error = 'Couldn’t load the season’s games.';

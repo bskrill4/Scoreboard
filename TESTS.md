@@ -799,6 +799,21 @@ no penalty for a game with nothing at stake; the playoff swing in the regular se
 **Status.** **Adopted.** **Re-run** on replayed NFL Sundays (the week-start projection works for any past week): how
 often the top spot changes and whether a decided high-stakes game ever holds it over a close one.
 
+### I06: Crunch time fades from 10%, not 5% (Dec 1)
+**Basis.** Nov 30, OKC at BKN: down 8 at 2:15 (Brooklyn 2%) the game rated 30; a free throw made it 5 with 53
+seconds left (5.4%) and it rated **75**, above every close finish of the night; a basket later, down 8 at 1.2%, it
+rated 22. Within the margin late, the trailing side at 5%+ got the whole crunch floor, so a game all but over could
+take the top spot for a possession.
+**Procedure.** `CRUNCH.full` 0.05 → 0.10: the floor (and, through the same doubt curve, the alive factor that fades a
+decided game's quality, stars and big lines) now fades from 10% down to nothing at 1%. Your call (an index setting,
+like I05), checked on replays of Nov 28–30 (34, 24 and 15 games), minute by minute, before and after.
+**Result.** OKC–BKN's peak 75 → 58. The top spot changed in 38 of 1,863 minutes, each from a nearly decided game to a
+closer one: Nov 29, PHX down 5 at UTAH with 32 seconds left (64) → SEA–SF, 3 points with 3 minutes left (50); DEN
+down 7 at TOR with 3:44 left → ORL–DET, 3 points with 1:46 left; Nov 30, LAL down 6 at HOU with 1:48 left → the
+Panthers–Buccaneers third quarter. Other peaks moved 1–3 points (NYG–IND 61 → 58). No close finish lost its spot.
+**Status.** **Adopted.** **Re-run** after a few nights: a real comeback (the trailing side at 5–10% that came back)
+losing the top spot to a duller game.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -1107,6 +1122,7 @@ at the season's end.
 | T24 | Mid-December | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
 | T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
 | I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
+| I06 | A few nights | A comeback from 5–10% losing the top spot to a duller game while it happened |
 | T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |

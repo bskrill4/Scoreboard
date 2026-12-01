@@ -75,7 +75,12 @@
   // in two minutes as the lead went 7 -> 4 -> 7). The fade was 5 -> 8 until
   // Nov 18: DET-SA still went 77 -> 58 -> 79 -> 57 in a minute as the lead
   // went 5 -> 7 -> 5 -> 7, about 20 points a basket.
-  const CRUNCH = { sec: 120, floor: 0.6, top: 0.95, full: 0.05, none: 0.01, fade: 1 };
+  // `full` was 5% until Dec 1: OKC at BKN went 30 -> 75 -> 22 in three minutes as
+  // the trailing side went 2% -> 5.4% -> 1.2% (down 8, a free throw to 5 with 53
+  // seconds left, down 8): just over 5% bought the whole crunch floor, so a game
+  // all but over outrated every close finish of the night for a possession. Now
+  // the floor fades from 10%, the same 1% bottom.
+  const CRUNCH = { sec: 120, floor: 0.6, top: 0.95, full: 0.1, none: 0.01, fade: 1 };
   // How much doubt is left: 1 while the trailing side is `full`+ to come back,
   // 0 at `none`. Hockey, one goal down in regulation: what makes the extra-
   // attacker minutes worth watching is the tying goal, and a tie is only a
