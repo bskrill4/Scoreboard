@@ -869,7 +869,8 @@ starts from expected points:
 - **The quarterback layer** (N04, adopted; `model: 'qb'`): the passer on every dropback read from the play text; a
   game's starter is its passer with the most dropbacks. Each passer's EPA a dropback (last season at half weight),
   shrunk by 200 dropbacks toward a backup's level (league average − 0.2, measured: passers with under 300 dropbacks
-  a season run 0.09–0.22 below), and the team's margin rating moved by today's starter minus its earlier
+  a season run 0.09–0.22 below; since Dec 1, N07, a team's planned starter, the one who started its first game,
+  toward league − 0.1 instead), and the team's margin rating moved by today's starter minus its earlier
   starters' average, × 35 dropbacks. Better than margin on both seasons and level with the closing spread.
 - **Weeks ahead** (N06; `runAhead`, `ahead`): the QB layer for the season projection, each week a cut and every game
   after it predicted, graded by horizon. Knowing who starts helps at every horizon; guessing doesn't, so the

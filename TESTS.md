@@ -64,6 +64,7 @@ range for the change; when it includes 0, the change is within noise.
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
 | N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Built; first graded after week 13 | **Built**; grade Dec 8 |
+| N07 | Dec 1 | QB rating: garbage-time dropbacks at partial weight; a planned starter's own prior instead of a backup's | Garbage time: no gain (0.000 / −0.001 at half weight). Planned starter at league −0.1: +0.0038 / +0.0035 a game over N04, both seasons, within noise | Garbage time rejected; planned prior **Adopted** (−0.1); **Re-run** |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -1042,6 +1043,50 @@ benched starter until the new one has the most starts. Scale 7.75 (the picks'). 
 for the next game; the projection's playoff chances weren't graded (two seasons of 32 teams is too few to split).
 **Re-run** at the season's end; a better "who starts in N weeks" (injury length, benchings) is where the gain is.
 
+### N07: Garbage time and planned starters in the QB rating (Dec 1)
+**Basis.** Two built-in assumptions of N04's QB rating, raised in the Dec 1 review: (a) every dropback counts the
+same, so a quarterback chasing a 38–20 game (B. Mayfield, 54 dropbacks on Nov 30) is graded on throws the defense
+is happy to give up; N02 found filtering garbage time hurt *team* ratings, but never tested it for passers. (b) Any
+passer with little history is pulled toward a backup's level (league − 0.2), including a team's planned starter
+(a rookie or newcomer who started its first game), who may be better than a backup.
+**Procedure.** (a) `gw`: dropbacks with the offense's win chance under 10% or over 90% count gw of a dropback (0,
+0.25, 0.5) in each passer's history, this season and the season before. (b) First a measurement: every passer who
+started a game, split by planned (started his team's first game of the season) or replacement, and new (under 100
+dropbacks the season before) or veteran; EPA a dropback against the league. Then `plannedShift`: a team's planned
+starter shrinks toward league + plannedShift (0 or −0.1) instead of league − 0.2; everyone else as before. Both
+seasons as in N04 (EP from the other season, QB history from the season before), log-loss a game against N04.
+**Measurement.** EPA a dropback against the league:
+
+| Starters | 2026 (prior 2025) | 2025 (prior 2024) |
+|---|---|---|
+| Planned, new | −0.04 (4 QBs, 798 db: Lock, Rush, Watson, Willis) | −0.20 (2 QBs, 913 db: Ward, McCarthy) |
+| Planned, veteran | +0.04 (28 QBs) | +0.06 (30 QBs) |
+| Replacement, new | −0.21 (18 QBs, 1,322 db) | −0.18 (24 QBs, 3,213 db) |
+| Replacement, veteran | −0.08 (7 QBs) | −0.02 (9 QBs) |
+
+Replacements new to starting play at the backup level N04 assumed; planned new starters, about −0.13 combined, on
+six players.
+**Result.** Log-loss a game against N04 (90% ranges):
+
+| Setting | This season (129) | Last season (223) |
+|---|---|---|
+| Garbage time at 0 | −0.0003 [−0.0065, +0.0063] | −0.0035 [−0.0097, +0.0030] |
+| Garbage time at 0.25 | −0.0001 | −0.0021 |
+| Garbage time at 0.5 | 0.0000 [−0.0028, +0.0030] | −0.0011 [−0.0039, +0.0020] |
+| Planned starter at league | +0.0054 [−0.0028, +0.0134] | +0.0072 [−0.0021, +0.0168] |
+| **Planned starter at league − 0.1** | **+0.0038 [−0.0006, +0.0081]** | **+0.0035 [−0.0016, +0.0083]** |
+| Both (0.5, −0.1) | +0.0039 | +0.0029 |
+
+Against margin, the planned prior at −0.1: +0.0204 / +0.0367 (N04: +0.0167 / +0.0332).
+**Status.** Garbage time **rejected**: a passer's trailing throws carry as much about him as any. Planned starter:
+better on both seasons at both settings, each within noise; −0.1 is the measured level (−0.13 on six players),
+league average the better backtest but beyond what was measured (the N04 rule). **Adopted at −0.1** (the user's
+call, Dec 1): `PLANNED_SHIFT` in js/nflstat.js, used wherever the QB layer is (the picks, the season projection and
+If QB sits, Focus mode's QB rating, Rankings › NFL QBs); a team's planned starter is the first of its starters this
+season. Re-checked after the change: +0.0204 / +0.0367 against margin. Week 13's picks moved 1–3 points where a
+team starts a replacement (CIN @ CLE 15% → 13% for Cleveland, BUF @ NE 13% → 12%, HOU @ PIT 44% → 41%). **Re-run**
+at the season's end.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1067,3 +1112,4 @@ for the next game; the projection's playoff chances weren't graded (two seasons 
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
 | N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |
 | N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
+| N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |

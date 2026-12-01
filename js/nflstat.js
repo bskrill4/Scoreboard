@@ -343,6 +343,16 @@
     }
     return { r, hfa };
   }
+  // N07: each team's planned starter, the passer who started its first game of the season.
+  function plannedOf(games) {
+    const first = new Map();
+    for (const g of games.slice().sort((a, b) => a.t - b.t)) {
+      const q = qbOf(g, epLive); // epLive is defined further down; this runs after load
+      if (q.home && !first.has(g.home)) first.set(g.home, q.home);
+      if (q.away && !first.has(g.away)) first.set(g.away, q.away);
+    }
+    return new Set(first.values());
+  }
   // ---------- N04: the quarterback layer ----------
   // Per game: each side's starter (the passer with the most dropbacks) and every
   // passer's dropbacks (passes, sacks, scrambles) and EPA on them.
@@ -356,9 +366,11 @@
     for (const r of g._epa) {
       if (!r.qb) continue;
       const k = `${r.qb}|${r.off}`;
-      const x = per.get(k) || { name: r.qb, team: r.off, e: 0, n: 0 };
+      const x = per.get(k) || { name: r.qb, team: r.off, e: 0, n: 0, eG: 0, nG: 0 };
       x.e += r.epa;
       x.n++;
+      // Garbage time (N07): the offense's win chance under 10% or over 90%.
+      if (r.wp != null && (r.wp < GARBAGE || r.wp > 1 - GARBAGE)) (x.eG += r.epa), x.nG++;
       per.set(k, x);
     }
     const lead = (team) => [...per.values()].filter((x) => x.team === team).sort((a, b) => b.n - a.n)[0]?.name || null;
@@ -366,13 +378,18 @@
     g._qbEp = ep;
     return g._qb;
   }
+  const GARBAGE = 0.1;
+  const PLANNED_SHIFT = -0.1; // N07: a planned starter's prior, against the league's average
   // QB history: name -> { e, n } (EPA and dropbacks), from games (weight w).
-  function addQB(hist, g, ep, w = 1, clip = 0) {
+  // gw (N07, test setting): garbage-time dropbacks count gw of a dropback.
+  function addQB(hist, g, ep, w = 1, clip = 0, gw = 1) {
     for (const x of qbOf(g, ep).per) {
       const h = hist.get(x.name) || { e: 0, n: 0 };
-      const e = clip ? Math.max(-clip * x.n, Math.min(clip * x.n, x.e)) : x.e;
+      const e0 = x.e - x.eG + gw * x.eG;
+      const n0 = x.n - x.nG + gw * x.nG;
+      const e = clip ? Math.max(-clip * n0, Math.min(clip * n0, e0)) : e0;
       h.e += w * e;
-      h.n += w * x.n;
+      h.n += w * n0;
       hist.set(x.name, h);
     }
   }
@@ -387,10 +404,18 @@
     // −0.2 (N04): QBs with under 300 dropbacks in a season played 0.09–0.22 a
     // dropback below the league in 2024–26.
     const base = (Nn ? E / Nn : 0) + (o.shift ?? -0.2);
+    // N07 (adopted Dec 1): a team's planned starter (who started its first game:
+    // o.planned, or the first of each team's starters in `past`) is pulled toward
+    // league − 0.1 instead of a backup's level; planned starters new to starting
+    // played −0.13 (2025–26). plannedShift: false turns it off (tests).
+    const shiftP = o.plannedShift === false ? null : o.plannedShift ?? PLANNED_SHIFT;
+    const planned = o.planned || new Set([...past.values()].map((l) => l[0]));
+    const basePlanned = shiftP == null ? base : (Nn ? E / Nn : 0) + shiftP;
     const n0 = o.n0 ?? 200;
     const value = (name) => {
       const h = name && hist.get(name);
-      return h ? (h.e + n0 * base) / (h.n + n0) : base;
+      const b = planned.has(name) ? basePlanned : base;
+      return h ? (h.e + n0 * b) / (h.n + n0) : b;
     };
     const was = past.get(team) || [];
     if (!was.length || !today) return 0;
@@ -413,8 +438,15 @@
     const weeks = [...new Set(games.map((g) => g.week))].sort((a, b) => a - b).filter((w) => w >= from);
     // N04: QB history from the season before (opts.prior, at opts.priorWeight).
     const qbVariants = Object.values(variants).filter((v) => v.model === 'qb');
-    const priorHist = new Map();
-    if (qbVariants.length) for (const g of opts.prior || []) addQB(priorHist, g, ep, opts.priorWeight ?? 0.5);
+    const priorOf = new Map(); // garbage weight -> last season's history
+    const priorHist = (gw = 1) => {
+      if (!priorOf.has(gw)) {
+        const h = new Map();
+        for (const g of opts.prior || []) addQB(h, g, ep, opts.priorWeight ?? 0.5, 0, gw);
+        priorOf.set(gw, h);
+      }
+      return priorOf.get(gw);
+    };
     for (const w of weeks) {
       const past = games.filter((g) => g.week < w);
       const sol = {};
@@ -425,13 +457,15 @@
           const q = qbOf(g, ep);
           for (const [t, n] of [[g.home, q.home], [g.away, q.away]]) if (n) (starters.get(t) || starters.set(t, []).get(t)).push(n);
         }
-        qbCtx = { starters, hist: new Map() };
+        // N07: each team's planned starter, the one who started its first game.
+        const planned = new Set([...starters.values()].map((l) => l[0]));
+        qbCtx = { starters, planned, hist: new Map() };
       }
       for (const [name, v] of Object.entries(variants)) {
         if (v.blend) continue;
         if (v.model === 'qb') {
-          const hist = new Map([...priorHist].map(([k, h]) => [k, { ...h }]));
-          for (const g of past) addQB(hist, g, ep, 1, v.clip || 0);
+          const hist = new Map([...priorHist(v.gw ?? 1)].map(([k, h]) => [k, { ...h }]));
+          for (const g of past) addQB(hist, g, ep, 1, v.clip || 0, v.gw ?? 1);
           sol[name] = { ...solve(past, ids, MODELS.margin(), { ridge: v.ridge ?? 3 }), qb: { hist, v } };
           continue;
         }
@@ -451,8 +485,9 @@
           row.gap[name] = (S.r.get(g.home) ?? 0) - (S.r.get(g.away) ?? 0) + (g.neutral ? 0 : S.hfa);
           if (S.qb) {
             const q = qbOf(g, ep);
-            const aH = qbAdjust(S.qb.hist, qbCtx.starters, g.home, q.home, v);
-            const aA = qbAdjust(S.qb.hist, qbCtx.starters, g.away, q.away, v);
+            const vo = { ...v, planned: qbCtx.planned };
+            const aH = qbAdjust(S.qb.hist, qbCtx.starters, g.home, q.home, vo);
+            const aA = qbAdjust(S.qb.hist, qbCtx.starters, g.away, q.away, vo);
             row.gap[name] += (v.k ?? 1) * (v.db ?? 35) * (aH - aA);
             row.qbMove = Math.max(row.qbMove || 0, Math.abs(aH), Math.abs(aA));
           }
@@ -858,12 +893,13 @@
       let E = 0;
       let N = 0;
       for (const h of hist.values()) (E += h.e), (N += h.n);
-      qbNow.memo = { n: games.length, hist, season, base: (N ? E / N : 0) - 0.2 };
+      qbNow.memo = { n: games.length, hist, season, base: (N ? E / N : 0) - 0.2, basePlanned: (N ? E / N : 0) + PLANNED_SHIFT, planned: plannedOf(games) };
     }
-    const { hist, season, base } = qbNow.memo;
+    const { hist, season, base, basePlanned, planned } = qbNow.memo;
     const h = hist.get(name);
     const s = season.get(name);
-    const value = h ? (h.e + 200 * base) / (h.n + 200) : base;
+    const b = planned.has(name) ? basePlanned : base;
+    const value = h ? (h.e + 200 * b) / (h.n + 200) : b;
     return { rating: (value - base) * 35, season: s && s.n ? s.e / s.n : null, db: s?.n || 0 };
   }
 
@@ -1080,6 +1116,8 @@
     let N = 0;
     for (const h of hist.values()) (E += h.e), (N += h.n);
     const base = (N ? E / N : 0) - 0.2;
+    const planned = plannedOf(games);
+    const basePlanned = (N ? E / N : 0) + PLANNED_SHIFT; // N07
     const league = (() => {
       let e = 0;
       let n = 0;
@@ -1088,7 +1126,8 @@
     })();
     const rows = [...P.values()].map((x) => {
       const h = hist.get(x.name);
-      const value = h ? (h.e + 200 * base) / (h.n + 200) : base;
+      const bp = planned.has(x.name) ? basePlanned : base;
+      const value = h ? (h.e + 200 * bp) / (h.n + 200) : bp;
       const last4 = x.starts.slice(-4);
       const l4n = last4.reduce((s, y) => s + y.n, 0);
       const prev = QB_2025[x.name] || Object.entries(QB_2025).find(([k]) => norm(k) === x.name)?.[1];
@@ -1101,13 +1140,14 @@
         prev: prev ? prev[0] / prev[1] : null,
         prevDb: prev ? prev[1] : 0,
         rating: (value - base) * 35,
+        planned: planned.has(x.name),
         // The rating as it stood after each of his games (2025 at half weight, then
         // this season to date), for Movers; each game's points over a backup.
         path: (() => {
           let e = prev ? prev[0] * 0.5 : 0;
           let n = prev ? prev[1] * 0.5 : 0;
-          const before = (e + 200 * base) / (n + 200) - base;
-          return [before * 35, ...x.games.map((gm) => ((e += gm.e), (n += gm.n), ((e + 200 * base) / (n + 200) - base) * 35))];
+          const before = (e + 200 * bp) / (n + 200) - base;
+          return [before * 35, ...x.games.map((gm) => ((e += gm.e), (n += gm.n), ((e + 200 * bp) / (n + 200) - base) * 35))];
         })(),
         perGame: x.games.map((gm) => ({ t: gm.t, week: gm.week, v: gm.e - base * gm.n, n: gm.n, start: gm.start, opp: gm.opp })),
       };
