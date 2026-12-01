@@ -1008,6 +1008,40 @@ against each team's last: S. Sanders (CLE), B. Purdy (SF), J. Herbert (LAC), C. 
 chances on the same games, and which side of the market each disagreement landed on. One week is 14 games, so
 it's a first look, not a verdict; the season's remaining weeks are the test.
 
+### N06: The quarterback layer weeks ahead, for the season projection (Nov 30)
+**Basis.** The Standings › NFL projection played every game left on point margin alone, while the picks (N04/N05)
+move each team by its quarterback. N04 graded one week ahead knowing who started; a season projection has to name a
+starter for every game left, weeks before it.
+**Procedure.** `SB.nflStat.runAhead()`: both seasons as in N04 (EP fit on the other season, QB history from the season
+before at half weight). Each week W from 4 on is a cut: margin ratings and passers' history from the weeks before it,
+and every game from W to the season's end predicted. Starters for those games: **latest** (each team's last starter
+before W, for every game), **usual** (its most starts so far), **next + latest / next + usual** (the one who did
+start in the team's game of week W, standing in for the depth chart, then latest or usual after), and **oracle**
+(who did start, every game: the ceiling). Each variant's logistic scale fit on the other season at the same horizon;
+log-loss a game against margin, bootstrapped by game (a game is predicted from several cuts).
+**Result.** Against margin (90% ranges):
+
+| Starter | This season (639 rows, 129 games) | Last season (1,819 rows, 223 games) |
+|---|---|---|
+| Latest, every game | −0.0076 [−0.0157, +0.0006] | +0.0007 [−0.0123, +0.0125] |
+| Usual, every game | −0.0060 [−0.0116, −0.0001] | +0.0015 [−0.0079, +0.0108] |
+| Next + latest | −0.0045 [−0.0126, +0.0032] | +0.0039 [−0.0083, +0.0165] |
+| **Next + usual (adopted)** | **−0.0006 [−0.0063, +0.0051]** | **+0.0058 [−0.0030, +0.0149]** |
+| Oracle | +0.0271 [−0.0026, +0.0548] | **+0.0614 [+0.0241, +0.0967]** |
+
+By horizon, next + usual: 1 week ahead +0.0167 / +0.0332 (N04's gain), 2–4 weeks −0.0056 / −0.0030, 5–9 weeks
+−0.0056 / −0.0027. Latest after the next game is worst far out this season (5–9 weeks −0.0155 [−0.0243, −0.0074]):
+a backup who started last week usually isn't starting in five weeks. The oracle gains at every horizon (+0.03 to
++0.09 last season): the quarterback matters as much far ahead; who it will be is the hard part.
+**Status.** **Adopted** in the projection (the user's call: keep the layer in while other positions join, then
+tune): each team's next game has the starter the picks name (depth chart and injury report); every game after it,
+and the playoffs, its usual starter, unless he's on IR, PUP or suspended (then the named one). The depth chart's
+first QB was tried live as "usual" and dropped: ESPN moves a backup up for a short injury too (the Patriots'
+backup for the rest of the season). Known miss: a benching (the Raiders' rookie over K. Cousins) reverts to the
+benched starter until the new one has the most starts. Scale 7.75 (the picks'). Overall it's level with margin, ahead
+for the next game; the projection's playoff chances weren't graded (two seasons of 32 teams is too few to split).
+**Re-run** at the season's end; a better "who starts in N weeks" (injury length, benchings) is where the gain is.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1032,3 +1066,4 @@ it's a first look, not a verdict; the season's remaining weeks are the test.
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
 | N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |
+| N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |

@@ -457,6 +457,7 @@
       }
     }
 
+    if (g.league === 'nfl') nflPickOf(ev, g);
     if (g.league === 'nba') {
       bonesLive(ev, g, evState, ac, hc);
       // Before tip-off, the pick on the card; after, the one locked at tip-off.
@@ -1042,6 +1043,24 @@
       const [h, a] = [on(g.home), on(g.away)];
       if (h.length && a.length) g.lineup = { ...SB.bones.lineupEdge(bonesModel, h, a), key: `${h.slice().sort()}|${a.slice().sort()}` };
     }
+  }
+
+  // NFL (since Nov 30): the NFL stat's pick (js/nflstat.js, N05: margin + each
+  // side's starting quarterback), shown where the NBA's BONES pick goes: before
+  // kickoff the chance (g.nflPred), after it the pick locked at kickoff and how
+  // it's doing (g.bonesPick, the same shape). Read from the picks the app already
+  // keeps; nothing new saved.
+  function nflPickOf(ev, g) {
+    const L = SB.nflStat?.live;
+    if (!L || replay) return;
+    g.pickBy = 'NFL stat';
+    const pred = [...L.weeks.values()].flatMap((w) => w.games).find((x) => x.id === ev.id);
+    if (g.state === 'pre' && pred?.pHome != null) {
+      g.nflPred = { pHome: pred.pHome, gap: (pred.marginGap || 0) + (pred.qbPts || 0), qbPts: pred.qbPts || 0, qbH: pred.qbH, qbA: pred.qbA, newH: pred.newH, newA: pred.newA };
+      return;
+    }
+    const p = L.picks()[ev.id];
+    if (p && g.state !== 'pre') g.bonesPick = { side: p.side, conf: p.conf, t: p.t, home: g.home.abbr, away: g.away.abbr };
   }
 
   // Per-game state for games no longer on the board (another day, or a game

@@ -43,6 +43,7 @@ does nothing. The two machines keep separate copies (the folder isn't in git).
 - **Rotation:** two players a team who've been on the floor longest without a rest, and two resting (with how long), each with minutes played; after the final, most minutes.
 - **What's riding on it** (since Nov 29, every focus sport with a season projection: NBA, NFL, NHL, college football; `js/stakes.js`): the game's stakes at three levels, after baseball's championship WPA (cWPA). **WPA** is the change in the chance of winning the game, **pWPA** in the chance of making the playoffs (college football: the College Football Playoff), **cWPA** in the chance of the title. For each team, the playoff and title chances now (from the game's win probability) with the change since the start, and what they'd be with a win (W) or a loss (L); then the game's three biggest plays with all three numbers for the team they helped. A play's pWPA and cWPA are its WPA times what a win is worth to that level. A November game's cWPA is usually a few hundredths of a point; that's the point when one isn't. (WPA labels left the app on Nov 21; they're back here, by name, because this panel is about them.)
 - **What stands out** (since Nov 28, every focus sport, `js/standouts.js`): only what's too lopsided to be ordinary game-to-game variation, up to four lines, each with how rare it is ("about 1 in 90 games"); otherwise it says nothing stands out. Each check compares what happened with what the same situations usually give, as a z-score, and shows at z ≥ 2 (one-sided, about 1 game in 40). Basketball: shot-making against the shots' expected points (`js/xpts.js`; all shots, threes or twos, whichever is sharpest; each shot a made-or-missed draw at its expected rate), one player's shooting night (6+ shots, z ≥ 2.3), and free throws, turnovers a possession and offensive rebounds a miss against league norms. Hockey: goals against the 9.5% a shot on goal usually goes in, each way (a cold team's line names the goalie stopping it), and the share of shots on goal. Football: third downs against the league norm, and the gap in yards a play. With ten-odd checks a game something passes by chance now and then. A shot-quality check (expected points a shot, team against team) was tried and dropped: teams' shot profiles differ by style, so its rarity was overstated. `SB.standouts.all({ g, plays })` lists every check with its z-score (the game in focus: `SB.focus.game()`).
+- **NFL: expected points** (since Nov 30, `SB.nflStat.live.liveEPA`): every run or pass snap's expected points added on the NFL stat's 2025 surface, counted as its backtests count them (matched to the snap on six week-12 games; field position from the play's "SEA 49", since ESPN's yards are off on punts and kicks). **Play by play** tags each snap with its EPA; **Biggest plays** (in place of Explosive plays) lists the six that moved the expected score most either way, a 3rd-and-14 conversion above a 25-yard 1st-down gain, with each offense's total; **By quarter** ends with each side's quarterback: dropbacks, EPA a dropback today against his season, and his Rating (Rankings › NFL QBs). College football keeps Explosive plays.
 
 **Banners.** Alerts appear in a strip between the menu and the top game, up to three side by side (newest first; one at a time on phones and on the iPhone Duo, where it sits above the menu), each with a sound. A banner says what's happening in a sentence ("Canadiens up 1 on Devils with 9:44 left", "Giannis Antetokounmpo is 1 assist from a triple-double"), then a line of detail (who's carrying each side, a run, the down and distance, the player's line and the score), the live score and clock, and a **Go to game** button that moves that game to the top spot. It goes away once it has been on screen for 15 seconds in total, counted only while the page is in front, the Scores view is open and the banner is scrolled into view (a bar along its bottom drains as it counts), or when closed with ×, used, or its game takes the top spot. Once gone it never returns, even after a reload; banners still waiting come back after a reload with their time so far (localStorage `sb.banners`, today only; replays keep them in memory). Two kinds, each with its own switch in Settings › Sound:
 - **Clutch time** (`js/clutch.js`, two soft taps): a game that isn't in the top spot reaches the last 5 minutes within one score (NHL: last 10 within a goal), then again at overtime or a shootout.
@@ -83,7 +84,7 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/watch.js` | The watchability index (0–99) and its reasons. Weights live at the top of the file. |
 | `js/ui.js` | Cards, hero layout, win-probability chart, in-place patching and slide animations. |
 | `js/season.js` | Rankings › NBA season (`#season`): season standings, Impact chart and Movers from our own replay of every regular-season game (`makeSeason(cfg)`). |
-| `js/nflstat.js` | The NFL predictive stat: season loader, expected points, team ratings and the QB layer, backtests (N01–N05), live picks (Standings › NFL, under the bracket). |
+| `js/nflstat.js` | The NFL predictive stat: season loader, expected points, team ratings and the QB layer, backtests (N01–N06), live picks (Standings › NFL, under the bracket), each team's QB for the season projection (`teamQB`). |
 | `js/nflqb.js` | Rankings › NFL QBs (`#nfl-season`): quarterbacks ranked by the NFL stat. |
 | `js/main.js` | Polling (play-by-play every 8s for the top 4 games and a pinned one, 30s for the rest; the full college football board once a minute), stream delay, ordering/pinning, replay mode. |
 
@@ -339,6 +340,11 @@ football | Premier League | Champions League** (NFL and Champions League since N
   column sorting. **Rating**: points better than an average team on a neutral field, least squares on this season's
   margins (capped at 24, a 3-game pull toward average, home edge fit alongside; `SB.proj.marginRatings`), the win
   chance logistic in the rating gap with its spread fit out of sample (71% of winners from week 4 on, Nov 29).
+  Since Nov 30 (N06) the rating carries the NFL stat's quarterback layer, once the picks load: the margin rating
+  plus the team's usual starter (most starts; on IR, PUP or suspended, the named one) against its earlier starters,
+  and in each team's next game the starter the picks name from the depth chart and injury report (**QB ±N** beside
+  the rating: that game's starter isn't the usual one, worth N points; the tooltip has both). Win chances then use
+  the picks' scale (7.75).
   **Proj**, **Playoffs**, **Div**, **Bye** (the 1 seed) and **SB**: the games left played out 1,000 times (a margin
   normal around the rating gap; a game being played keeps its score), the field from each run (4 division winners
   seeded 1-4, 3 wild cards; ties by record, head-to-head, division record within a division, conference record, coin
@@ -349,7 +355,12 @@ football | Premier League | Champions League** (NFL and Champions League since N
   into the week (the season run again from the records and ratings before the week, every game this week played both
   ways in every run); before kickoff what a win or a loss would change it by, after the game the change it got (its
   **pWPA for the week**: a team at 60% that would be at 70% with a win shows +10% after winning), during it the live
-  chance mixing the two. Hover for the before and after and the Super Bowl chance.
+  chance mixing the two. Hover for the before and after and the Super Bowl chance. Each card ends with the NFL
+  stat's pick: before kickoff its chance now, after it the pick locked at kickoff with ✓ or ✗.
+  **If QB sits** (since Nov 30): each team's season run again with a backup-level passer (no history: the league
+  − 0.2 a dropback, the QB layer's backup) for its usual starter in every game left and the playoffs, the same
+  random numbers, as the change in its playoff chance (hover for both, and the Super Bowl). One team at a time while
+  the page is idle, filling in a few seconds after the table.
 - **NHL** (`js/standings-nhl.js`): ESPN's standings by **Division**, **Wild card** (each division's top 3, then the
   conference's wild-card race with the line after 2) or **League**: GP, W, L, OTL, PTS, P%, RW, GF, GA, Diff, L10,
   streak; every column sorts. **Proj** (projected points, hover for the 10th-90th percentile), **Playoffs** and **Div**
@@ -860,7 +871,10 @@ starts from expected points:
   shrunk by 200 dropbacks toward a backup's level (league average − 0.2, measured: passers with under 300 dropbacks
   a season run 0.09–0.22 below), and the team's margin rating moved by today's starter minus its earlier
   starters' average, × 35 dropbacks. Better than margin on both seasons and level with the closing spread.
-- **Live picks** (N05; `SB.nflStat.live`, shown under the playoff bracket on Standings › NFL): last week (to settle), this week and
+- **Weeks ahead** (N06; `runAhead`, `ahead`): the QB layer for the season projection, each week a cut and every game
+  after it predicted, graded by horizon. Knowing who starts helps at every horizon; guessing doesn't, so the
+  projection names the starter for a team's next game only and uses its usual starter after that.
+- **Live picks** (N05; `SB.nflStat.live`, shown under the playoff bracket on Standings › NFL, and since Nov 30 on the NFL cards where the NBA's BONES pick goes: the hatched bar and "NFL stat: TB 59%" before kickoff, the top card's prediction panel with the margin and both starters, then the locked pick's "on track" / "called it ✓"; and on each Week card): last week (to settle), this week and
   next, each game's pick and chance beside the market's (moneylines, margin taken out) and the spread, with both
   starting QBs ("new" when he isn't the team's last starter). Today's starter: the first QB on ESPN's depth chart
   that the game's injury report doesn't rule out. The 2025 expected-points surface and passer totals are fixed in

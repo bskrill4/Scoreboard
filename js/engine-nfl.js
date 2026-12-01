@@ -377,7 +377,7 @@
           off,
           endTeam,
           scoring: !!p.scoringPlay,
-          s: { down: p.start?.down, dist: p.start?.distance, ytg: p.start?.yardsToEndzone },
+          s: { down: p.start?.down, dist: p.start?.distance, ytg: p.start?.yardsToEndzone, pos: p.start?.possessionText || '' }, // pos: "SEA 49" (js/nflstat.js reads field position from it)
           e: {
             down: p.end?.down,
             dist: p.end?.distance,

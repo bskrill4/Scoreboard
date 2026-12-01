@@ -2077,8 +2077,8 @@ body.focus-back .game:not(.is-hero) { animation: rise .55s cubic-bezier(.2, .9, 
   .fw.fw-scoring { flex: 1 1 0; min-height: 110px; }
   /* Long lists share what's left with the play by play (which gets twice their share), older entries fading out. */
   .fw.fw-pbp { flex: 2 1 0; min-height: 140px; }
-  .fw.fw-explosive, .fw.fw-turnovers, .fw.fw-penalties { flex: 1 1 0; min-height: 110px; }
-  .fw.fw-explosive .pb-list, .fw.fw-turnovers .pb-list, .fw.fw-penalties .pb-list,
+  .fw.fw-explosive, .fw.fw-big, .fw.fw-turnovers, .fw.fw-penalties { flex: 1 1 0; min-height: 110px; }
+  .fw.fw-explosive .pb-list, .fw.fw-big .pb-list, .fw.fw-turnovers .pb-list, .fw.fw-penalties .pb-list,
   .fw.fw-scoring .pb-list { flex: 1 1 0; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
   .fw-shots .fw-court { flex: 1 1 0; min-height: 0; height: 100%; max-height: none; }
   .fw-pbp .pb-list { flex: 1 1 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
@@ -2697,3 +2697,23 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 .md-past { grid-column: span 12; }
 /* Player drawer: four ranks once the per-minute rank is in (since Nov 28). */
 .pl-rank .pr-ranks:has(> :nth-child(4)) { grid-template-columns: repeat(4, 1fr); }
+
+/* NFL standings: the rating moved by today's quarterback (N06) */
+.st-qbmove { margin-left: 3px; font-size: 9px; font-weight: 700; letter-spacing: 0.03em; opacity: 0.85; }
+.st-qbmove.pos { color: var(--pos, #3fb27f); }
+.st-qbmove.neg { color: var(--neg, #e5534b); }
+
+/* Focus mode, NFL: expected points added (js/focus.js, js/nflstat.js) */
+.pb-ep { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--line); color: var(--dim); font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pb-ep.up { color: var(--yellow); }
+.fw-big .pb-text > .pb-ep:first-of-type { margin-left: 0; margin-right: 2px; }
+.fw-qbs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 11.5px; color: var(--dim); }
+.fw-qbs li { padding: 3px 0 3px 8px; border-left: 3px solid var(--tc); }
+.fw-qbs li + li { margin-top: 3px; }
+.fw-qbs li > b { color: var(--text); margin-right: 2px; }
+.fw-qbs span { display: block; font-size: 10.5px; }
+.st-sits.dim { opacity: 0.45; }
+.nw-pick { margin: 4px 0 0; font-size: 10.5px; color: var(--dim); }
+.nw-pick b { color: var(--text); }
+.nw-pick.ok { color: var(--yellow); }
+.nw-pick.bad { opacity: 0.7; }

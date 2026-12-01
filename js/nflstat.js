@@ -539,6 +539,119 @@
     return { report, rows: R, ep: { last: epLast, cur: epCur }, games: { cur, last } };
   }
 
+  // ---------- N06: the QB layer weeks ahead (the season projection) ----------
+  // The standings' season simulation plays every game left with one rating per
+  // team. N04 graded the QB layer one week ahead knowing who started; the
+  // projection has to name a starter for every game left, weeks before it. Here
+  // each week W is a cut: ratings from the weeks before W, and every game from W
+  // to the season's end predicted from them, the starter taken as the team's
+  // latest one before W (what the projection can know, short of the depth chart).
+  // Variants: margin; qb (that starter, ×1); qbHalf (×0.5); oracle (the starter
+  // who did play: N04's setting, for reference). Graded by horizon (weeks ahead),
+  // each variant's logistic scale fit on the other season; the paired difference
+  // from margin bootstrapped by game (a game is predicted from several cuts).
+  function ahead(games, ep, opts = {}) {
+    const from = opts.from ?? 4;
+    const ids = [...new Set(games.flatMap((g) => [g.home, g.away]))];
+    const priorHist = new Map();
+    for (const g of opts.prior || []) addQB(priorHist, g, ep, 0.5);
+    const last = Math.max(...games.map((g) => g.week));
+    const rows = [];
+    for (let W = from; W <= last; W++) {
+      const past = games.filter((g) => g.week < W);
+      if (!past.length) continue;
+      const M = solve(past, ids, MODELS.margin());
+      const hist = new Map([...priorHist].map(([k, h]) => [k, { ...h }]));
+      const starters = new Map();
+      for (const g of past) {
+        addQB(hist, g, ep);
+        const q = qbOf(g, ep);
+        for (const [t, n] of [[g.home, q.home], [g.away, q.away]]) if (n) (starters.get(t) || starters.set(t, []).get(t)).push(n);
+      }
+      const latest = (t) => (starters.get(t) || []).slice(-1)[0] || null;
+      const adj = new Map(ids.map((t) => [t, 35 * qbAdjust(hist, starters, t, latest(t), {})]));
+      const usualAdj = new Map(ids.map((t) => [t, 35 * qbAdjust(hist, starters, t, usualOf(starters.get(t)), {})]));
+      for (const g of games) {
+        if (g.week < W || g.hs === g.as) continue;
+        const base = (M.r.get(g.home) ?? 0) - (M.r.get(g.away) ?? 0) + (g.neutral ? 0 : M.hfa);
+        const qb = adj.get(g.home) - adj.get(g.away);
+        const q = qbOf(g, ep);
+        const oracle = 35 * (qbAdjust(hist, starters, g.home, q.home, {}) - qbAdjust(hist, starters, g.away, q.away, {}));
+        const usual = usualAdj.get(g.home) - usualAdj.get(g.away);
+        const h = g.week - W + 1;
+        // What the projection can know: the next game's starter (the depth chart; here, who started), then latest or usual.
+        rows.push({ id: g.id, W, h, win: g.hs > g.as ? 1 : 0, gap: { margin: base, qb: base + qb, qbHalf: base + qb / 2, usual: base + usual, oracle: base + oracle, nextLatest: base + (h === 1 ? oracle : qb), nextUsual: base + (h === 1 ? oracle : usual) } });
+      }
+    }
+    return rows;
+  }
+  // A team's usual starter: the most starts so far (ties: the latest).
+  function usualOf(list) {
+    if (!list?.length) return null;
+    const c = new Map();
+    for (const n of list) c.set(n, (c.get(n) || 0) + 1);
+    let best = null;
+    for (const n of list) if (!best || c.get(n) >= c.get(best)) best = n;
+    return best;
+  }
+  // Paired log-loss difference (a − b), bootstrapped by game.
+  function pairedByGame(rows, a, sa, b, sb, B = 2000) {
+    const l = (r, k, s) => {
+      const p = 1 / (1 + Math.exp(-r.gap[k] / s));
+      return Math.log(r.win ? p : 1 - p);
+    };
+    const by = new Map();
+    for (const r of rows) {
+      const x = by.get(r.id) || [0, 0];
+      x[0] += l(r, a, sa) - l(r, b, sb);
+      x[1]++;
+      by.set(r.id, x);
+    }
+    const G = [...by.values()];
+    const mean = (pick) => {
+      let s = 0;
+      let n = 0;
+      for (let i = 0; i < G.length; i++) {
+        const x = G[pick(i)];
+        s += x[0];
+        n += x[1];
+      }
+      return s / n;
+    };
+    const bs = [];
+    for (let i = 0; i < B; i++) bs.push(mean(() => (Math.random() * G.length) | 0));
+    bs.sort((x, y) => x - y);
+    return { n: rows.length, games: G.length, mean: mean((i) => i), lo: bs[Math.floor(B * 0.05)], hi: bs[Math.floor(B * 0.95)] };
+  }
+  async function runAhead(opts = {}) {
+    const year = opts.year ?? (SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear());
+    const [cur, last, before] = await Promise.all([loadSeason(year, opts.onProgress), loadSeason(year - 1, opts.onProgress), loadSeason(year - 2, opts.onProgress)]);
+    const epLast = fitEP(last);
+    const epCur = fitEP(cur);
+    const R = { cur: ahead(cur, epLast.ep, { prior: last }), last: ahead(last, epCur.ep, { prior: before }) };
+    const keys = ['margin', 'qb', 'qbHalf', 'usual', 'nextLatest', 'nextUsual', 'oracle'];
+    const bands = opts.bands || [[1, 1], [2, 4], [5, 9], [10, 99]];
+    const report = {};
+    for (const [s, other] of [['cur', 'last'], ['last', 'cur']]) {
+      const out = {};
+      for (const [lo, hi] of [[1, 99], ...bands]) {
+        const rs = R[s].filter((r) => r.h >= lo && r.h <= hi);
+        if (!rs.length) continue;
+        // Scales fit on the other season, same horizons (far games are less sure).
+        const os = R[other].filter((r) => r.h >= lo && r.h <= hi);
+        const sc = Object.fromEntries(keys.map((k) => [k, fitScale(os.length ? os : R[other], k)]));
+        const band = { rows: rs.length, scales: sc };
+        for (const k of keys) {
+          band[k] = score(rs, k, sc[k]);
+          if (k !== 'margin') band[k].vsMargin = pairedByGame(rs, k, sc[k], 'margin', sc.margin);
+        }
+        out[`${lo}-${hi}`] = band;
+      }
+      report[s] = out;
+    }
+    return { report, rows: R };
+  }
+
   // ---------- N05: live picks ----------
   // The live model is N04's: this season's margin ratings, moved by each team's
   // starting quarterback. Two pieces are fixed from the finished 2025 season so the
@@ -590,6 +703,7 @@
     }
     return null;
   }
+  const LONG = /^(injured reserve|physically unable|suspension)/i;
   const noVig = (h, a) => {
     const imp = (ml) => (ml == null || !Number.isFinite(ml) ? null : ml < 0 ? -ml / (100 - ml) : 100 / (100 + ml));
     const [x, y] = [imp(h), imp(a)];
@@ -604,6 +718,7 @@
       live.seasonAt = Date.now();
     }
     const games = await loadSeason(year);
+    live.games = games;
     const past = games.filter((g) => g.week < W);
     const ids = [...new Set(games.flatMap((g) => [g.home, g.away]))];
     const M = solve(past, ids, MODELS.margin());
@@ -633,7 +748,13 @@
         // The game's injury report, then each side's starter.
         const sum = await getJSON(`${SITE}/summary?event=${e.id}`).catch(() => null);
         const ruled = new Set();
-        for (const t of sum?.injuries || []) for (const x of t.injuries || []) if (OUT.test(x.status || '')) ruled.add(String(x.athlete?.id));
+        const long = []; // N06: out for longer (IR, PUP, suspended), by name
+        for (const t of sum?.injuries || [])
+          for (const x of t.injuries || []) {
+            if (OUT.test(x.status || '')) ruled.add(String(x.athlete?.id));
+            if (LONG.test(x.status || '')) long.push(norm(x.athlete?.shortName || x.athlete?.displayName || ''));
+          }
+        g.longOut = long.filter(Boolean);
         // The moneylines (the scoreboard lists only the spread).
         const pc = (sum?.pickcenter || []).find((x) => x.homeTeamOdds?.moneyLine != null);
         if (pc) {
@@ -660,6 +781,156 @@
     }
     return { week: W, games: out, at: Date.now() };
   }
+  // ---------- Live expected points, for Focus mode (Nov 30) ----------
+  // The game in focus (js/engine-nfl.js rows: off, s/e {down, dist, ytg}, the
+  // score after the play, scrimmage): each run or pass snap's EPA on the 2025
+  // surface, as N01 counts it. After the snap: its points if it scored (a touchdown
+  // 7 for whoever scored it, a safety −2), else the snap's end state (the next
+  // snap's start when it has one: ESPN's end yardsToEndzone isn't always filled),
+  // from the offense's side (a change of possession flips the sign), else 0 (the
+  // half ends). Punts, kicks and kneels get none (their field position in the feed
+  // is unreliable, N01). Returns Map(play -> { epa, qb }) plus per-side totals.
+  function liveEPA(g, plays) {
+    const out = new Map();
+    const isRun = (p) => p.scrimmage && p.off && p.s?.down >= 1 && p.s.down <= 4 && p.s.ytg > 0 && SCRIMMAGE.test(p.type || "") && !SPECIAL.test(p.type || '') && !NOT_A_SNAP.test(p.text || '');
+    const withDown = (p) => p && !p.admin && p.off && p.s?.down >= 1 && p.s.down <= 4 && p.s.ytg > 0;
+    const halfOf = (p) => (p.period <= 2 ? 1 : p.period <= 4 ? 2 : p.period);
+    // Yards to the end zone from "SEA 49", as compact() reads it (ESPN's number is
+    // off on punts and field goals).
+    const abbr = { [String(g.home.id)]: g.home.abbr, [String(g.away.id)]: g.away.abbr };
+    const ytg = (q) => {
+      const m = /^([A-Z]+)?\s*(\d+)$/.exec(String(q.s.pos || '').trim());
+      if (!m) return q.s.ytg;
+      const n = Number(m[2]);
+      if (!m[1]) return n;
+      return m[1] === abbr[q.off] ? 100 - n : n;
+    };
+    let prevH = 0;
+    let prevA = 0;
+    for (let i = 0; i < plays.length; i++) {
+      const p = plays[i];
+      const dh = (p.home ?? prevH) - prevH;
+      const da = (p.away ?? prevA) - prevA;
+      prevH = p.home ?? prevH;
+      prevA = p.away ?? prevA;
+      if (!isRun(p)) continue;
+      const before = epLive(p.s.down, p.s.dist || 10, ytg(p));
+      const offHome = p.off === String(g.home.id);
+      const [mine, theirs] = offHome ? [dh, da] : [da, dh];
+      let after = null;
+      if (mine >= 6) after = 7;
+      else if (theirs >= 6) after = -7;
+      else if (theirs === 2) after = -2;
+      else {
+        // The next snap with a down in the same half (skipping timeouts and the like).
+        let nx = null;
+        for (let j = i + 1; j < plays.length; j++) {
+          const q = plays[j];
+          if (halfOf(q) !== halfOf(p)) break;
+          if (withDown(q)) {
+            nx = q;
+            break;
+          }
+          if (q.kickoff) break; // a score we didn't see: leave it
+        }
+        if (nx) {
+          const v = epLive(nx.s.down, nx.s.dist || 10, ytg(nx));
+          after = nx.off === p.off ? v : -v;
+        } else if (i === plays.length - 1 && !/end of (half|game|regulation)/i.test(p.text || '')) continue; // the latest snap: not settled yet
+        else after = 0;
+      }
+      out.set(p, { epa: after - before, qb: norm(PASSER.exec(p.text || '')?.[1]), pass: /pass|sack|interception|scramble/i.test(`${p.type} ${p.text}`) });
+    }
+    return out;
+  }
+  // A passer's value now (EPA a dropback, 2025 at half weight plus this season, the
+  // QB layer's shrinkage) and points a game over a backup, from the picks' season.
+  function qbNow(name) {
+    const games = live.games;
+    if (!games || !name) return null;
+    if (!qbNow.memo || qbNow.memo.n !== games.length) {
+      const hist = new Map(Object.entries(QB_2025).map(([k, [e, n]]) => [norm(k), { e: e * 0.5, n: n * 0.5 }]));
+      const season = new Map();
+      for (const g of games) {
+        addQB(hist, g, epLive);
+        addQB(season, g, epLive);
+      }
+      let E = 0;
+      let N = 0;
+      for (const h of hist.values()) (E += h.e), (N += h.n);
+      qbNow.memo = { n: games.length, hist, season, base: (N ? E / N : 0) - 0.2 };
+    }
+    const { hist, season, base } = qbNow.memo;
+    const h = hist.get(name);
+    const s = season.get(name);
+    const value = h ? (h.e + 200 * base) / (h.n + 200) : base;
+    return { rating: (value - base) * 35, season: s && s.n ? s.e / s.n : null, db: s?.n || 0 };
+  }
+
+  // ---------- N06: each team's quarterback, for the season projection ----------
+  // The standings' simulation (js/standings-nfl.js) plays every game left with
+  // one rating a team: the margin rating plus this, the picks' QB adjustment in
+  // points (35 × today's starter's value minus his team's earlier starters').
+  // W null (the projection from now): passers' history through every final, the
+  // starter the team's next game names (the depth chart and injury report, as the
+  // picks read them), else its latest. W a week (the projection from that week's
+  // start): history from the weeks before it, the starter its week-W pick named
+  // (locked at kickoff), else who started that game, else its latest before.
+  // N06's backtest: the named starter helps only in the game he's named for; for
+  // the games after it, the team's usual starter (the most starts) was the best
+  // guess (about even with margin alone; the latest starter did worse), so
+  // pts is for the team's next game and ptsUsual for every game after it; a usual
+  // starter on IR, PUP or suspended gives way to the named one. (The depth chart's
+  // first QB was tried as "usual": ESPN moves a backup up for a one-week injury
+  // too, so it played the Patriots' backup the rest of the season. A benching,
+  // like the Raiders', stays a known miss until the starter has the most starts.)
+  // Returns Map(team -> { qb, how, pts, usual, ptsUsual }) or null before the picks load.
+  const teamMemo = new Map();
+  function teamQB(W = null) {
+    const games = live.games;
+    if (!games) return null;
+    const key = `${W}|${live.at}|${games.length}`;
+    if (teamMemo.has(key)) return teamMemo.get(key);
+    const past = W ? games.filter((g) => g.week < W) : games;
+    const hist = new Map(Object.entries(QB_2025).map(([k, [e, n]]) => [norm(k), { e: e * 0.5, n: n * 0.5 }]));
+    const starters = new Map();
+    for (const g of past.slice().sort((a, b) => a.t - b.t)) {
+      addQB(hist, g, epLive);
+      const q = qbOf(g, epLive);
+      for (const [t, n] of [[g.home, q.home], [g.away, q.away]]) if (n) (starters.get(t) || starters.set(t, []).get(t)).push(n);
+    }
+    const named = new Map(); // team -> [starter, how]
+    const longOut = new Set(); // passers out for longer (IR, PUP, suspended)
+    const picks = store.get();
+    const wks = [...live.weeks.keys()].sort((a, b) => a - b).filter((w) => (W ? w === W : true));
+    for (const w of wks)
+      for (const g of live.weeks.get(w).games) {
+        if (!W && g.state !== 'pre') continue;
+        const p = picks[g.id];
+        const played = W && g.state === 'post' ? games.find((x) => x.id === g.id) : null;
+        const q = played ? qbOf(played, epLive) : null;
+        for (const x of g.longOut || []) longOut.add(x);
+        for (const [t, n, k] of [[g.home, g.qbH ?? p?.qbH, 'home'], [g.away, g.qbA ?? p?.qbA, 'away']]) {
+          if (named.has(t)) continue;
+          if (n) named.set(t, [n, W ? 'the week’s pick' : 'next game’s depth chart']);
+          else if (q?.[k]) named.set(t, [q[k], 'started the game']);
+        }
+      }
+    const out = new Map();
+    for (const t of new Set([...starters.keys(), ...named.keys()])) {
+      const latest = (starters.get(t) || []).slice(-1)[0] || null;
+      const [qb, how] = named.get(t) || [latest, 'latest starter'];
+      const was = starters.get(t) || [];
+      const most = usualOf(was);
+      const usual = most && !longOut.has(most) ? most : qb || most;
+      // ptsBackup: a backup-level passer (no history: the league − 0.2) in his place.
+      out.set(t, { qb, how, pts: 35 * qbAdjust(hist, starters, t, qb, {}), usual, ptsUsual: 35 * qbAdjust(hist, starters, t, usual, {}), ptsBackup: 35 * qbAdjust(hist, starters, t, ' backup', {}) });
+    }
+    if (teamMemo.size > 8) teamMemo.clear();
+    teamMemo.set(key, out);
+    return out;
+  }
+
   // Lock: a game's pick is the last one made before kickoff; after it, it stays.
   // Settle: the result at the final. Made after kickoff (first seen late): flagged.
   function record(wk) {
@@ -845,5 +1116,5 @@
     return { rows, games: games.length, league, base, lastWeek, at: Date.now() };
   }
 
-  SB.nflStat = { loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, qbSeason, live: { refresh, tick, ensure, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
+  SB.nflStat = { loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, qbSeason, live: { refresh, tick, ensure, teamQB, liveEPA, qbNow, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
 })();
