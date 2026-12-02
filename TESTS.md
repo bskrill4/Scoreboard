@@ -43,7 +43,7 @@ range for the change; when it includes 0, the change is within noise.
 | T18 | Nov 22 | Team factor | Doesn't repeat; hurts | Rejected |
 | T19 | Nov 22 | Perfect minutes guess | No gain | Rejected |
 | T20 | Nov 22 | Shrink thin benches toward 70% of average | Right way on every measure, within noise | **Adopted** (both); **Re-run** to confirm |
-| T21 | Nov 22 | Confidence vs players out | Real pattern; fix didn't hold out of sample | **Re-run** |
+| T21 | Nov 22 | Confidence vs players out | Real pattern; fix didn't hold out of sample. Dec 2 re-run with last season (169 games with 3+ out): calibrated there, and no scale fit on one season helps the other | Rejected (no confidence scale); **Re-run** at the season's end |
 | T22 | Nov 22 | Take shooting luck away from shooters | Worse at every share; it is all of Memphis's edge | Rejected |
 | T23 | Nov 22 | Shooter-aware expected value, then remove the rest | Skill is real but small; still worse | Rejected; **Re-run** mid-season |
 | T24 | Nov 24 | MOUSSA's charge for a missed shot (BONES charges about half) | BONES-sized charge worse beyond noise; heavier within noise | Kept as is; **Re-run** |
@@ -65,6 +65,7 @@ range for the change; when it includes 0, the change is within noise.
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
 | N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Built; first graded after week 13 | **Built**; grade Dec 8 |
 | N07 | Dec 1 | QB rating: garbage-time dropbacks at partial weight; a planned starter's own prior instead of a backup's | Garbage time: no gain (0.000 / −0.001 at half weight). Planned starter at league −0.1: +0.0038 / +0.0035 a game over N04, both seasons, within noise | Garbage time rejected; planned prior **Adopted** (−0.1); **Re-run** |
+| N08 | Dec 2 | NFL rest: short weeks, long rest and byes on top of margin + QB | Short weeks untestable (every Thursday game had both teams short); bye and long rest flip sign between seasons and hurt the other season | Rejected; **Re-run** |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -250,6 +251,28 @@ half of the season, graded on the second.
 **Result.** With 0–1 out MOUSSA is underconfident (68% confidence, 78% right, 106 games); with 3+ out it's
 overconfident (78%, 64%, 11 games). But no fitted scale helped the second half (−0.5917 → −0.5937 at best).
 **Status.** Real pattern, not steady enough. **Re-run** when more games have 3+ out.
+**Re-run (Dec 2).** Prompted by Jazz at Warriors (Dec 1): Golden State without Curry, Porzingis, Moody and Butler;
+MOUSSA had Utah 77%, V2 Golden State 51%; Utah won. This season still has only 16 games with a team missing 3+
+rotation players, so last season (1,130 graded games, 169 with 3+ out) is the real sample. Calibration by the most
+players out on one team (confidence / share right / log-loss):
+
+| | 0–1 out | 2 out | 3+ out |
+|---|---|---|---|
+| MOUSSA, this season (233) | 68% / 69% / −0.571 (156) | 71% / 75% / −0.569 (61) | 75% / 69% / −0.677 (16) |
+| MOUSSA, last season (1,130) | 65% / 67% / −0.622 (611) | 67% / 66% / −0.603 (350) | 70% / **73%** / −0.574 (169) |
+| V2, this season | 68% / 70% / −0.588 | 69% / 67% / −0.599 | 73% / 69% / −0.653 |
+| V2, last season | 67% / 67% / −0.609 | 69% / 71% / −0.580 | 72% / **71%** / −0.553 |
+
+Last season the models were, if anything, a little underconfident with 3+ out, not over. A scale on the win
+chance's logit by players out (0–1, 2, 3+), fit on one season and graded on the other (log-loss a game):
+MOUSSA fit on last season → this season +0.0005 [−0.0010, +0.0020] (the fit: 1.05 / 1 / 1, no adjustment); fit on
+this season (3+ at 0.5) → last season −0.0041 [−0.0082, +0.0003]; this season's first half → second −0.0264
+[−0.0480, −0.0046]. V2: +0/−0.0002, −0.0029, −0.0170. One overall scale: 1.00 on both seasons.
+**Status (Dec 2).** **Rejected:** with last season's sample the overconfidence with 3+ out isn't there, and every
+scale fit on this season's handful of shorthanded games hurts elsewhere. Side note: V2 handles shorthanded games
+better than MOUSSA on both seasons (3+ out: −0.553 vs −0.574 last season, −0.653 vs −0.677 this one), the
+opposite of the Jazz–Warriors split; one game. The backtest knows who played; live picks only know the injury
+report (T30's log will tell how often that differs). **Re-run** at the season's end.
 
 ### T22: Shooting luck kept by shooters (Nov 22)
 **Basis.** MOUSSA's bracket had Memphis beating San Antonio about 70% in a series. Memphis is the league's luckiest
@@ -814,6 +837,22 @@ Panthers–Buccaneers third quarter. Other peaks moved 1–3 points (NYG–IND 6
 **Status.** **Adopted.** **Re-run** after a few nights: a real comeback (the trailing side at 5–10% that came back)
 losing the top spot to a duller game.
 
+### I07: Swings fade instead of dropping out (Dec 2)
+**Basis.** Dec 1, MIN at ANA, 4–3 Minnesota in the 3rd: the index went 49 → 39 in 30 seconds with 4 minutes left and
+nothing happening, just as the game reached its best stretch. The swings part (12% of the index) was the high-to-low
+range of win probability over a hard window (the last 5 game minutes; football 7), so the go-ahead goal counted in
+full until it was 5 minutes old, then vanished at once. Every big swing did this 5 minutes later.
+**Procedure.** `SB.tape.swingRange` (js/engine.js), used by the basketball, hockey and football engines: a play
+counts in full for 60% of the window, then fades to nothing at 140% (on average the same window); its distance from
+the current win probability is scaled down as it ages. Your call (an index setting, like I05 and I06), checked on
+replays of Nov 29–Dec 1 (24, 15 and 28 games), minute by minute, before and after.
+**Result.** MIN–ANA, 11:26–11:33: 50, 50, 49, 49, 49, 49, **39**, 39 before; 48, 48, 45, 45, 45, 44, 43, 38 after.
+The top spot changed in 37 of 1,514 minutes, nearly all between games within a point of each other (FLA–NYI 29 for
+MEM–PHI 29, CAR–TB 44 for LAL–HOU 44). Drops of 8+ points in a minute: 40 → 42, 28 → 26, 48 → 43 (most are real:
+a goal, a basket, a game being decided).
+**Status.** **Adopted.** **Re-run** after a few nights: a game that just had a big swing losing the top spot to a
+quiet one sooner than it should.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -1102,12 +1141,44 @@ season. Re-checked after the change: +0.0204 / +0.0367 against margin. Week 13's
 team starts a replacement (CIN @ CLE 15% → 13% for Cleveland, BUF @ NE 13% → 12%, HOU @ PIT 44% → 41%). **Re-run**
 at the season's end.
 
+### N08: Short weeks, long rest and byes (Dec 2)
+**Basis.** Week 13 opens on a Thursday (KC at LAR), and the NBA's rest test (T36) found little once availability was
+known; does the NFL stat (margin + quarterback, N04/N07) miss anything about rest?
+**Procedure.** Each team's days since its previous game, by sports day: short (5 or fewer: a Thursday after a
+Sunday), normal (6–8), long (9–12: a Sunday after a Thursday), bye (13+). Against the adopted model's week-by-week
+predictions (both seasons as in N04: each week from the weeks before, scale fit on the other season): how teams did
+against the model's win chance by rest, then a points term for each rest difference (home minus away: bye, long,
+short, and either "rested" = bye or long), fit on one season and graded on the other.
+**Result.** Teams against the model (win %, actual minus expected, ±1 SE):
+
+| Rest | This season | Last season |
+|---|---|---|
+| Short | n24, 0.0 | n36, 0.0 |
+| Normal | n192, −3.4 ± 3.5 | n340, +0.5 ± 2.6 |
+| Long | n20, +15.3 ± 10.7 | n38, −2.9 ± 7.8 |
+| Bye | n24, +14.1 ± 9.8 | n32, −1.9 ± 8.5 |
+
+Short weeks come out at exactly zero because every Thursday game in both seasons had both teams on a short week
+(no game had one side short and the other not), so it can't be measured here. Games with a rest difference: bye 24 /
+26, long 18 / 36, rested 40 / 54. Out of sample (log-loss a game against margin + QB):
+
+| Term | Fit on last season → this season | Fit on this season → last season |
+|---|---|---|
+| Bye | −0.5 pts: −0.0016 [−0.0030, −0.0001] | +4.5 pts: −0.0073 [−0.0212, +0.0065] |
+| Long rest | −1 pt: −0.0030 [−0.0063, +0.0001] | +5.5 pts: −0.0152 [−0.0363, +0.0045] |
+| Rested (bye or long) | −1 pt: −0.0063 [−0.0107, −0.0021] | +5.25 pts: −0.0212 [−0.0431, +0.0006] |
+
+**Status.** **Rejected:** the seasons disagree on the sign (this one's rested teams beat the model by 14–15 points of
+win chance on 20–24 games; last season's fell short by 2–3), and every term hurts the season it wasn't fit on. No
+change for week 13 (Thursday's KC at LAR: both teams on a short week, which cancels anyway). **Re-run** at the
+season's end, or with a third season; a short week against a rested team needs flexed or international games to test.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
 |---|---|---|
 | T17 | Mid-December (with T18, T32) | Team or defender repeatability climbing well past .2, and the backtest stops getting worse |
-| T21 | 25+ games with a team missing 3+ | A confidence scale fit on one half improves the other |
+| T21 | Season's end (this season had 16 games with 3+ out on Dec 2) | A confidence scale by players out, fit on one season, improving the other |
 | T20 | Mid-December | The 70% target falls behind 100% (undo it) |
 | T16 | When specialists log real minutes with 0–2 spacers | Their offensive-rebound rate drops sharply with fewer spacers |
 | T03 | A couple more weeks of games | A blend weight that holds steady from one stretch to the next |
@@ -1123,9 +1194,11 @@ at the season's end.
 | T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
 | I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
 | I06 | A few nights | A comeback from 5–10% losing the top spot to a duller game while it happened |
+| I07 | A few nights | A game fresh off a big swing losing the top spot to a quiet one too soon |
 | T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
 | N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |
 | N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
 | N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |
+| N08 | Season's end, or a third season | A rest term (bye, long rest) helping on the season it wasn't fit on, with the same sign on both |

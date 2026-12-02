@@ -651,6 +651,7 @@ change. The summary shows what the checks cost against the best unchecked plan. 
 it stood `delay` seconds ago. "Hold" freezes the board until you move the slider back.
 
 **Watchability** — `0.42·tension + 0.12·swings + alive·(0.16·matchup + 0.15·stars + 0.15·big nights)`.
+**Swings** (`SB.tape.swingRange`): how far win probability has travelled lately, over about the last 5 game minutes (football 7). Since Dec 2 (TESTS.md I07) a play counts in full for 60% of that window and fades to nothing at 140%, so a big swing leaves the measure gradually instead of dropping out of it at once.
 **Alive** (`DEAD` in `js/watch.js`) is 1 until a live game is all but over, then fades on crunch time's doubt curve to
 0.4 (the trailing side at 1% or less), so a decided game stops scoring for who's playing in it (Nov 15: PIT–CIN, 18–38 in
 the 4th at 99.9%, held the top for 40 minutes at 46 over a one-goal 3rd period; decided NFL games averaged 36, more than

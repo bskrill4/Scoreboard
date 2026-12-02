@@ -624,13 +624,7 @@
         else statusText = `${periodLabel(last.period)} ${last.clock}`.trim();
 
         // Same idea as the NBA: how far win probability has travelled recently.
-        let lo = 1;
-        let hi = 0;
-        for (let i = n - 1; i >= 0 && tape.plays[i].elapsed >= last.elapsed - 420; i--) {
-          lo = Math.min(lo, tape.plays[i].wp);
-          hi = Math.max(hi, tape.plays[i].wp);
-        }
-        vol = Math.max(0, hi - lo);
+        vol = SB.tape.swingRange(tape.plays, n, 420); // fading since Dec 2 (I07)
       }
 
       swings.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));

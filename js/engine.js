@@ -85,7 +85,35 @@
     }
   }
   const wallOf = (p) => (p.wallclock ? Date.parse(p.wallclock) : NaN);
-  SB.tape = { parseClock, lastName, upperBound, wallTimes, wallOf };
+  // How far win probability has travelled lately (the watch index's swings), for
+  // the plays before index n, `win` game seconds back. Until Dec 2 it was the
+  // high-to-low range over a hard window, so a big swing counted in full until it
+  // was `win` old and then vanished at once (Dec 1: MIN at ANA, 49 -> 39 in 30
+  // seconds with 4 minutes left and nothing happening, as the go-ahead goal aged
+  // out). Now a play counts in full for 60% of `win`, then fades to nothing at 140%
+  // (the same `win` on average): its distance from the current win probability is
+  // scaled down as it ages, so the range shrinks smoothly (TESTS.md I07).
+  const SWING_FADE = { full: 0.6, gone: 1.4 };
+  function swingRange(plays, n, win) {
+    if (!n) return 0;
+    const now = plays[n - 1].elapsed;
+    const wpNow = plays[n - 1].wp;
+    if (!Number.isFinite(wpNow)) return 0;
+    let lo = wpNow;
+    let hi = wpNow;
+    for (let i = n - 1; i >= 0; i--) {
+      const age = now - plays[i].elapsed;
+      if (age > win * SWING_FADE.gone) break;
+      const wp = plays[i].wp;
+      if (!Number.isFinite(wp)) continue;
+      const f = age <= win * SWING_FADE.full ? 1 : (win * SWING_FADE.gone - age) / (win * (SWING_FADE.gone - SWING_FADE.full));
+      const x = wpNow + (wp - wpNow) * f;
+      if (x < lo) lo = x;
+      if (x > hi) hi = x;
+    }
+    return Math.max(0, hi - lo);
+  }
+  SB.tape = { parseClock, lastName, upperBound, wallTimes, wallOf, swingRange };
 
   // ---- Impact (experimental): leverage-adjusted, play-credited WPA ----
   // Raw WPA lets the game decide how much value is on offer: a thriller hands
@@ -1211,13 +1239,7 @@
 
         // Volatility: how far win probability has travelled (high to low) over the
         // last 5 game minutes. Summing every tick would just measure feed noise.
-        let lo = 1;
-        let hi = 0;
-        for (let i = n - 1; i >= 0 && tape.plays[i].elapsed >= last.elapsed - 300; i--) {
-          lo = Math.min(lo, tape.plays[i].wp);
-          hi = Math.max(hi, tape.plays[i].wp);
-        }
-        vol = Math.max(0, hi - lo);
+        vol = SB.tape.swingRange(tape.plays, n, 300); // fading since Dec 2 (I07)
       }
 
       swings.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));
