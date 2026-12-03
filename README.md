@@ -86,7 +86,7 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/ui.js` | Cards, hero layout, win-probability chart, in-place patching and slide animations. |
 | `js/season.js` | Rankings › NBA season (`#season`): season standings, Impact chart and Movers from our own replay of every regular-season game (`makeSeason(cfg)`). |
 | `js/nflstat.js` | The NFL predictive stat: season loader, expected points, team ratings and the QB layer, backtests (N01–N06), live picks (Standings › NFL, under the bracket), each team's QB for the season projection (`teamQB`). |
-| `js/nflqb.js` | Rankings › NFL QBs (`#nfl-season`): quarterbacks ranked by the NFL stat. |
+| `js/nflqb.js` | Rankings › NFL (`#nfl-season`): quarterbacks ranked by the NFL stat, and since Dec 3 receivers by target share (N12), with a position switcher. |
 | `js/gameday.js` | Standings' game cards for the NBA and NHL (today's games) and the Premier League (the next 7 days, or a note when there are none), four across with the date on each day's first match, like the NFL's Week list: each team's chance going in and what a win, loss (or draw) would make it, from the sport's projection stakes; after a game, the change it made (pWPA) when the page saw it before it ended. Premier League clubs show whichever race their result moves more, a Champions League place or relegation (relegation became a stakes level in `js/standings-epl.js`, since Dec 1). |
 | `js/main.js` | Polling (play-by-play every 8s for the top 4 games and a pinned one, 30s for the rest; the full college football board once a minute), stream delay, ordering/pinning, replay mode. |
 
@@ -212,8 +212,8 @@ the column. After: Wembanyama +40.7, Adebayo +37.1, Giannis +36.6, Vassell +34.1
 the home prior, log-loss −0.638; second half −0.601, better than point differential's −0.616 there. The table sorts on
 any column and pages 25 at a time: GP, minutes and counting stats (per game or totals), Impact, **Impact per 36**
 (total ÷ minutes × 36), all under whichever of BONES or MOUSSA is on, with a search (name or team) and a minutes filter (default 100+).
-**NFL QBs** (Rankings › NFL QBs, `#nfl-season`, `js/nflqb.js`; since Nov 30): players ranked by the NFL predictive stat
-(`js/nflstat.js`), not BONES; quarterbacks only for now, other positions joining as the stat grows a layer for them.
+**NFL** (Rankings › NFL, `#nfl-season`, `js/nflqb.js`; since Nov 30): players ranked by the NFL predictive stat
+(`js/nflstat.js`), not BONES, one position at a time (Quarterbacks | Receivers; more as the stat grows a layer for them).
 Every passer this season: **Rating** (what the NFL picks use: EPA a dropback, 2025 at half weight, pulled toward a
 backup's level by 200 dropbacks, as points a game over a backup), starts, dropbacks, EPA a dropback and in total,
 success rate, turnovers, his last four starts and his 2025 EPA a dropback; sortable, filtered to starters (3+), 50+
@@ -224,6 +224,13 @@ for the game), and **Movers**: the biggest risers and fallers in Rating over the
 window, and 2+ games before it or 100+ dropbacks last season; the 2025 half weight counts as where a QB started). It
 shares the season's play-by-play with the NFL picks (memory only). The old BONES page for every NFL position is gone;
 BONES stays on the board and in the player drawer.
+**Receivers** (since Dec 3, TESTS.md N11–N12): every pass catcher, Pos from the team rosters, read from the play text
+(the target of every pass, yards on the ones caught). **Rating**: projected EPA a game from his targets with an average
+passer, mostly his target share (pulled toward 8% by 100 team targets) plus a little of his EPA a target beside his own
+teammates (pulled to zero by 200 targets): fit on 2024 to predict the rest of a season, graded on 2025–26. Columns:
+share, last four games' share, games, targets, catches, yards, EPA, EPA a target, vs Team; the same chart (EPA on his
+targets a game) and Movers. It doesn't feed the picks: teams missing their top targets have done what the margin and
+quarterback expect (N11).
 
 **Soccer** (`js/soccer.js`; Premier League and Champions League): from ESPN's scoreboard feed and, for the top card,
 the match summary's commentary; it stays outside the basketball BONES and MOUSSA (its own BONES and xBONES since Nov 25,

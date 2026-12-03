@@ -39,17 +39,34 @@
   // The passer on a dropback: "T.Lawrence pass …", "C.Ward sacked …", "J.Allen scrambles …"
   // (anywhere in the text: plays can open with "W.Milum reported in as eligible.").
   const PASSER = /([A-Z][A-Za-z'’-]*\.\s?[A-Z][A-Za-z'’.-]+(?:\s(?:Jr|Sr|II|III|IV)\.?)?)\s+(?:pass|sacked|scrambles)\b/;
+  // The target of a pass (N11, Dec 3): "pass short right to P.Nacua …", "pass incomplete
+  // deep left to …", "pass … intended for …" (a throwaway names none).
+  // A second initial ("A.J. Brown") and a two-word last name ("A.St. Brown", also
+  // written "A.St.Brown") are read whole (N12).
+  const TARGET = /pass (?:incomplete )?(?:(?:short|deep) )?(?:(?:left|right|middle) )?(?:to|intended for) ([A-Z][A-Za-z'’-]*\.\s?(?:[A-Z]\.\s?)?(?:St\.\s?|(?:Van|De|Du|Le)\s)?[A-Z][A-Za-z'’.-]+(?:\s(?:Jr|Sr|II|III|IV)\.?)?)/;
+  // A caught target's yards (N12): "… to P.Nacua to LAR 40 for 12 yards", "for no gain".
+  const caughtYards = (t) => {
+    if (!TARGET.test(t) || /incomplete|intercepted/i.test(t)) return null;
+    if (/for no gain/i.test(t)) return 0;
+    const m = /for (-?\d+) yards?/i.exec(t);
+    return m ? Number(m[1]) : null;
+  };
   // One spelling for a passer, whichever feed: first initial, a dot, last name
   // ("J.J. McCarthy", "J.McCarthy" -> "J.McCarthy"; "M. Penix Jr." -> "M.Penix").
   const norm = (n) => {
     if (!n) return null;
-    const s = n.replace(/\s+(?:Jr|Sr|II|III|IV)\.?$/, '').trim();
+    // A sentence's last word keeps its period ("…incomplete short right to A.St. Brown.").
+    const s = n.replace(/\.+$/, '').replace(/\s+(?:Jr|Sr|II|III|IV)\.?$/, '').trim();
+    // ("St." with or without the space; Van/De/Du/Le only as their own word, so DeVito stays one.)
+    const particle = /(?:^|[.\s])(?:(St\.)\s*|(Van|De|Du|Le)\s+)([A-Z][A-Za-z'’-]+)$/.exec(s);
+    if (particle) return `${s[0]}.${particle[1] || particle[2]} ${particle[3]}`;
     const last = s.split(/[.\s]+/).filter(Boolean).pop();
     return last ? `${s[0]}.${last}` : null;
   };
 
   // A compact play: [offense, down, dist, ytg, period, secLeftInHalf, kind, homeScore, awayScore, wpHome,
-  // pass, turnover, passer, special (1 punt, 2 field goal attempt, 0 else; Dec 2, N10)]
+  // pass, turnover, passer, special (1 punt, 2 field goal attempt, 0 else; Dec 2, N10), target (N11),
+  // receiving yards on a caught target (N12; null if not caught)]
   // kind: 1 run/pass (counts for ratings), 2 other snap with a down (penalty, punt,
   // field goal, kneel: an EP state only).
   function compact(sum) {
@@ -81,7 +98,7 @@
         const left = per === 1 || per === 3 ? clk + 900 : clk; // seconds left in the half (OT: in the period)
         const run = SCRIMMAGE.test(type) && !SPECIAL.test(type) && !NOT_A_SNAP.test(p.text || '');
         const off = String(s.team?.id ?? d.team?.id ?? '');
-        out.push([off, s.down, s.distance || 10, ytgOf(s, off), per, left, run ? 1 : 2, p.homeScore, p.awayScore, wp.has(String(p.id)) ? wp.get(String(p.id)) : null, /pass|sack|interception|scramble/i.test(type) ? 1 : 0, p.isTurnover ? 1 : 0, run ? norm(PASSER.exec(p.text || '')?.[1]) : null, /punt/i.test(type) ? 1 : /field goal/i.test(type) ? 2 : 0]);
+        out.push([off, s.down, s.distance || 10, ytgOf(s, off), per, left, run ? 1 : 2, p.homeScore, p.awayScore, wp.has(String(p.id)) ? wp.get(String(p.id)) : null, /pass|sack|interception|scramble/i.test(type) ? 1 : 0, p.isTurnover ? 1 : 0, run ? norm(PASSER.exec(p.text || '')?.[1]) : null, /punt/i.test(type) ? 1 : /field goal/i.test(type) ? 2 : 0, run ? norm(TARGET.exec(p.text || '')?.[1]) : null, run ? caughtYards(p.text || '') : null]);
       }
     }
     return out;
@@ -245,7 +262,7 @@
       if (ev[i]) after = side(g, p[0], ev[i]);
       else if (nx && nx[6] && half(nx[4]) === half(p[4])) after = nx[0] === p[0] ? ep(nx[1], nx[2], nx[3]) : -ep(nx[1], nx[2], nx[3]);
       const wpH = p[9];
-      out.push({ off: p[0], epa: after - before, wp: wpH == null ? null : p[0] === g.home ? wpH : 1 - wpH, left: p[5], per: p[4], pass: p[10] || (p[12] ? 1 : 0), to: p[11], qb: p[12] });
+      out.push({ off: p[0], epa: after - before, wp: wpH == null ? null : p[0] === g.home ? wpH : 1 - wpH, left: p[5], per: p[4], pass: p[10] || (p[12] ? 1 : 0), to: p[11], qb: p[12], tgt: p[14] || null, yds: p[15] ?? null });
     }
     return out;
   }
@@ -1529,5 +1546,104 @@
     return { rows, games: games.length, league, base, lastWeek, at: Date.now() };
   }
 
-  SB.nflStat = { loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, runWP, fitWP, wpRows, wpOf, fit4th, fourth, runPre, qbSeason, live: { refresh, tick, ensure, teamQB, liveEPA, liveFourth, qbNow, wpFn, fourth, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
+  // ---------- Rankings › NFL receivers (N12, Dec 3) ----------
+  // A receiver's rating is his projected EPA a game from his targets with an average
+  // passer: production (his EPA ÷ his team's targets in the games he played) predicted
+  // from his target share (pulled toward 8% by 100 team targets) and his efficiency
+  // beside his own teammates (EPA a target above theirs, pulled to 0 by 200 targets),
+  // fit on 2024 (odd weeks predicting even and back), graded on 2025 and 2026: r .376 /
+  // .329 against .369 / .317 for share alone (TESTS.md N12). Times the league's team
+  // targets a game.
+  const WR_FIT = { a: -0.028, b: 0.483, c: 0.706, ks: 100, s0: 0.08, ke: 200 };
+  const wrValue = (n, T, rel) => {
+    const sh = (n + WR_FIT.ks * WR_FIT.s0) / (T + WR_FIT.ks);
+    const e = rel / (n + WR_FIT.ke);
+    return WR_FIT.a + WR_FIT.b * sh + WR_FIT.c * sh * e;
+  };
+  async function receiverSeason(year) {
+    const games = (await loadSeason(year)).slice().sort((a, b) => a.t - b.t);
+    const P = new Map(); // `${name}|${team}` -> receiver
+    let teamTargets = 0;
+    let teamGames = 0;
+    for (const g of games) {
+      if (!g._epa || g._ep !== epLive) {
+        g._epa = epaOf(g, epLive);
+        g._ep = epLive;
+      }
+      const byTeam = new Map();
+      for (const r of g._epa) {
+        if (!r.tgt) continue;
+        if (!byTeam.has(r.off)) byTeam.set(r.off, []);
+        byTeam.get(r.off).push(r);
+      }
+      for (const [team, list] of byTeam) {
+        teamTargets += list.length;
+        teamGames++;
+        const T = list.length;
+        const sumE = list.reduce((a, r) => a + r.epa, 0);
+        const mine = new Map();
+        for (const r of list) {
+          const x = mine.get(r.tgt) || { n: 0, e: 0, rec: 0, yds: 0 };
+          x.n++;
+          x.e += r.epa;
+          if (r.yds != null) (x.rec++, (x.yds += r.yds));
+          mine.set(r.tgt, x);
+        }
+        const home = team === g.home;
+        for (const [name, x] of mine) {
+          const key = `${name}|${team}`;
+          const w = P.get(key) || { name, team, abbr: home ? g.abbrH : g.abbrA, g: 0, n: 0, T: 0, e: 0, rel: 0, rec: 0, yds: 0, games: [] };
+          const others = T - x.n ? (sumE - x.e) / (T - x.n) : 0;
+          const rel = x.e - x.n * others;
+          Object.assign(w, { g: w.g + 1, n: w.n + x.n, T: w.T + T, e: w.e + x.e, rel: w.rel + rel, rec: w.rec + x.rec, yds: w.yds + x.yds });
+          w.games.push({ t: g.t, week: g.week, n: x.n, T, e: x.e, rel, rec: x.rec, yds: x.yds, opp: home ? g.abbrA : g.abbrH });
+          P.set(key, w);
+        }
+      }
+    }
+    const perGame = teamGames ? teamTargets / teamGames : 33;
+    const rows = [...P.values()].map((w) => {
+      let n = 0;
+      let T = 0;
+      let rel = 0;
+      const path = [wrValue(0, 0, 0) * perGame];
+      for (const gm of w.games) {
+        n += gm.n;
+        T += gm.T;
+        rel += gm.rel;
+        path.push(wrValue(n, T, rel) * perGame);
+      }
+      const last4 = w.games.slice(-4);
+      const l4n = last4.reduce((a, x) => a + x.n, 0);
+      const l4T = last4.reduce((a, x) => a + x.T, 0);
+      return {
+        ...w,
+        share: w.T ? w.n / w.T : 0,
+        epaTgt: w.n ? w.e / w.n : 0,
+        relTgt: w.n ? w.rel / w.n : 0,
+        last4: l4T ? l4n / l4T : null,
+        rating: wrValue(w.n, w.T, w.rel) * perGame,
+        path,
+        perGame: w.games.map((gm) => ({ t: gm.t, week: gm.week, v: gm.e, n: gm.n, share: gm.T ? gm.n / gm.T : 0, opp: gm.opp, start: true })),
+      };
+    });
+    // Positions from each team's roster (WR, TE, RB), matched on the play text's spelling.
+    const teams = [...new Set(rows.map((r) => r.team))];
+    const pos = new Map();
+    await Promise.all(
+      teams.map((t) =>
+        SB.api
+          .teamRoster(t, 'nfl')
+          .then((list) => list.forEach((a) => pos.set(`${norm(a.shortName || a.displayName || '')}|${t}`, a.position?.abbreviation || '')))
+          .catch(() => {})
+      )
+    );
+    for (const r of rows) r.pos = pos.get(`${r.name}|${r.team}`) || '';
+    // A misread name (penalty text, "to The …") matches no roster and has a target or two.
+    for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].pos && rows[i].n < 5) rows.splice(i, 1);
+    const lastWeek = Math.max(0, ...games.map((g) => g.week));
+    return { rows, games: games.length, perGame, lastWeek, at: Date.now() };
+  }
+
+  SB.nflStat = { loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, runWP, fitWP, wpRows, wpOf, fit4th, fourth, runPre, qbSeason, receiverSeason, wrValue, live: { refresh, tick, ensure, teamQB, liveEPA, liveFourth, qbNow, wpFn, fourth, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
 })();

@@ -66,6 +66,9 @@ range for the change; when it includes 0, the change is within noise.
 | N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Built; first graded after week 13 | **Built**; grade Dec 8 |
 | N07 | Dec 1 | QB rating: garbage-time dropbacks at partial weight; a planned starter's own prior instead of a backup's | Garbage time: no gain (0.000 / −0.001 at half weight). Planned starter at league −0.1: +0.0038 / +0.0035 a game over N04, both seasons, within noise | Garbage time rejected; planned prior **Adopted** (−0.1); **Re-run** |
 | N08 | Dec 2 | NFL rest: short weeks, long rest and byes on top of margin + QB | Short weeks untestable (every Thursday game had both teams short); bye and long rest flip sign between seasons and hurt the other season | Rejected; **Re-run** |
+| N11 | Dec 3 | Receivers: who's targeted, what a target is worth, and teams missing their top targets | Target share repeats (r .55–.86), value a target barely (r .08–.27); teams missing 20%+ of their targets do what margin + QB expects; no term helps the other season | Rejected (as a pick term); target parsing **built**; **Re-run** |
+| N12 | Dec 3 | A receiver rating on target share (plus a little efficiency beside teammates) | Fit on 2024, r .376 / .329 for next-half production on 2025 / 2026 (share alone .369 / .317) | **Built** (Rankings › NFL › Receivers); **Re-run** |
+| N13 | Dec 3 | Receiving corps from N12's ratings in the picks: its level, today's corps, the change from usual | No version helps the season it wasn't fit on (−0.0019 to 0.0000); teams 2+ points under their usual corps do what margin + QB expects | Rejected; **Re-run** |
 | N09 | Dec 2 | Our own live NFL win chance: lead + the ball's expected points + the pre-game line (margin + QB) fading with the clock | Beats ESPN's on both seasons, every snap (+0.003 / +0.018 log-loss, the second just short of noise); without our line it's worse early; the betting spread as the line does worse than ours | **Adopted** (engine, where a game has a pick); **Re-run** |
 | N10 | Dec 2 | Fourth downs: go, kick or punt priced in expected points | Conversion, field-goal and punt fits agree across seasons within a few points (1,426 tries, 1,678 kicks, 3,237 punts) | **Built** (Focus mode; descriptive) |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
@@ -1241,6 +1244,121 @@ goals: 30 yards 95%, 50 yards 75%. Punting from your 40 leaves the other side ab
 points given away on fourth downs. The 4th quarter's last 5 minutes within 8 (and overtime) are shown but not
 judged: there the clock and the score matter more than expected points.
 
+### N11: Receivers, the second position (Dec 3)
+**Basis.** The user, before KC at LAR (Rams 45%, Davante Adams on IR, Puka Nacua out weeks 10 and 12 and off
+Thursday's report): the NFL stat's next layer after the quarterback, wide receivers: who is expected to get
+targets, and how their targets move EPA. Box scores only see targets, not routes or separation; the question is
+whether that's enough.
+**Procedure.** (1) The target of every pass from the play text ("pass short right to P.Nacua", "pass incomplete
+deep left to …", "intended for"; throwaways name none): 77 of 79 passes in a sample game, the other two throwaways.
+(2) Each target's EPA as league average + quarterback + receiver + defense, ridge-fit (100 / 60 / 200 targets of
+pull) on 2024, 2025 and 2026 (EP from another season), separately on odd and even weeks; repeatability between the
+halves for receivers with 30+ (and 50+) targets in each, beside raw EPA a target and target share (his targets ÷ his
+team's). (3) Absences: a receiver with 10%+ of his team's targets over its last six games (3+ of them) and none
+today counts as missing, his share summed; teams against N07's model (margin + QB) by share missing, then a points
+term (per full share, and weighted by each missing receiver's value the season before × 33 targets a game) fit on
+one season and graded on the other.
+**Result.** Repeatability between halves of a season (r):
+
+| | 2024 (17,634 targets) | 2025 (16,871) | 2026 (11,226) |
+|---|---|---|---|
+| Receiver value a target (QB, defense held apart), 30+ each half | .27 (95) | .08 (76) | .25 (32) |
+| Raw EPA a target | .34 | .10 | .23 |
+| **Target share** | **.80** | **.82** | **.55** |
+| Quarterback value (100+ each half) | .34 (37) | .17 (32) | .52 (25) |
+
+Who gets targets is a steady trait; what a target is worth, once the passer is set apart, mostly isn't (box scores
+can't see whether he got open). Teams against the model (win %, actual minus expected, ±1 SE):
+
+| Targets missing | This season | Last season |
+|---|---|---|
+| None | n166, +0.2 ± 3.7 | n264, −0.9 ± 3.0 |
+| 10–20% | n58, +0.5 ± 6.3 | n118, +1.7 ± 4.4 |
+| 20%+ | n36, −1.5 ± 8.0 | n64, +0.7 ± 6.0 |
+
+Points per full share missing: both seasons fit −1 (the wrong way, about zero): +0.0000 / +0.0002 out of sample; a
+textbook 4 points a share: −0.0005 / −0.0018. Value-weighted (the missing receivers' 2025 or 2024 value × share ×
+33 targets): about 0.6 points a game on average (sd), fits +1.5 / −1 by season, −0.0041 / −0.0031 out of sample.
+**Status.** **Rejected** as a pick term: with two seasons, a missing receiver costs less than the model's noise can
+show, and per-target value can't be read from targets alone. The target parse stays in the season data (index 14,
+`tgt` on each snap's EPA) for later. The user's direction: target share is the steady part, so the open question is
+what makes a share worth something; candidates for a re-run: a receiver's air yards or yards after the catch (if the
+feed's text has them), the quarterback's EPA with and without him (on/off), a third season. **Re-run** at the
+season's end.
+**Addendum (Dec 3): share as the basis.** The user asked whether target share should be how receivers are judged.
+Receivers with 20+ targets in each half (150 / 138 / 84), odd weeks against even:
+
+| | 2024 | 2025 | 2026 |
+|---|---|---|---|
+| Target share, repeatability | .86 | .85 | .59 |
+| His EPA ÷ his team's targets (production), repeatability | .42 | .33 | .32 |
+| Efficiency against his own teammates (EPA a target minus theirs) | .14 | .05 | .27 |
+| Next half's production from this half's **share** | **.54** | **.40** | .22 |
+| Next half's production from this half's production | .42 | .33 | .32 |
+
+On the two full seasons a receiver's share predicts his next half's production better than his production does;
+his efficiency beside his own teammates hardly repeats. Share is the steady signal, efficiency a small adjustment
+to shrink hard. Caveats: share is relative (a second receiver's share rises when the first is out), and the feed
+has no routes or snaps, so a part-time receiver's share understates him per route.
+
+### N12: A receiver rating built on target share (Dec 3)
+**Basis.** N11's addendum: a receiver's target share predicts his next half-season's production better than his
+production does, and his efficiency beside his teammates hardly repeats. The user: build the receiver rating on
+share, for a Receivers tab beside the quarterbacks.
+**Procedure.** Production: a receiver's EPA on his targets ÷ his team's targets in the games he was targeted
+(the passer's throws included). Predictors from one half of a season (odd or even weeks): share = (his targets +
+ks × 8%) ÷ (team targets + ks), and efficiency = his EPA a target above his teammates' in the same games, summed and
+divided by (targets + ke). Least squares, production ≈ a + b·share + c·share·efficiency, fit on 2024 (odd predicting
+even and back; receivers with 10+ targets in both halves) over a grid of ks (0, 20, 50, 100) and ke (0–400), graded
+by correlation with the other half on 2025 and 2026.
+**Result.**
+
+| | 2025 | 2026 |
+|---|---|---|
+| Share alone (no pull) | .360 | .303 |
+| Share pulled toward 8% by 100 team targets | .369 | .317 |
+| **+ efficiency pulled to 0 by 200 targets (adopted)** | **.376** | **.329** |
+| No pulls at all | .366 | .304 |
+
+Fit (ks 100, ke 200): production = −0.028 + 0.483·share + 0.706·share·efficiency (ke 400 is the same within .001).
+Efficiency adds about .01, share's pull another .01; share does the work.
+**Built.** `SB.nflStat.receiverSeason` and Rankings › NFL › Receivers (`js/nflqb.js`, the position switcher beside
+Quarterbacks): every pass catcher with Pos from the team rosters; Rating = that production × 31.4 team targets a game
+(projected EPA a game from his targets with an average passer), share, last four games' share, games, targets,
+catches and yards (from the play text), EPA, EPA a target, and vs Team; the chart (EPA on his targets a game,
+cumulative, tiers by Rating) and Movers (a target in the window, 20+ targets before it). Week 12 leaders: J.
+Smith-Njigba 36% / +5.43, P. Nacua 36% / +3.73, D. London, T. McBride (TE), C. Olave, C. Lamb, J. Jefferson, D. Smith,
+A. St. Brown, Z. Flowers.
+**Name fixes found building it** (the target parse, so N11's numbers carry them): a second initial ("A.J. Brown" had
+been cut to "A.J"), a two-word last name ("A.St. Brown", also "A.St.Brown"), and a sentence's period on an
+incompletion ("…to A.St. Brown." had split St. Brown into an "A.Brown" with 16 targets); misread one-offs ("to The
+…", penalty text) are dropped when they match no roster and have fewer than 5 targets.
+**Status.** **Built** for the rankings; not a pick term (N11). **Re-run** the fit with a full 2026 season.
+
+### N13: The receiver rankings in the picks (Dec 3)
+**Basis.** The user, on N12's rankings ("a good ranking of top WRs"): can they help predict games? N11 tried
+absences weighted by share or by last season's per-target value; N13 tries the new rating itself, as a level and as
+a change.
+**Procedure.** Before each game, from that season's earlier games only: each receiver's N12 rating (projected EPA a
+game, his share and efficiency to date). A team's regulars: 3+ of its last six games, 8%+ of its targets. **Usual
+corps**: their ratings summed; **today's corps**: the regulars targeted today (the backtest knows who played, as the
+QB layer does); **change**: today minus usual. Each as a points term on N07's margin + QB (home minus away; spread of
+the difference 1.1–1.9 EPA points a game), fit on one season and graded on the other, and at 1 point a point.
+**Result.** Log-loss a game against margin + QB (90% ranges):
+
+| Term | Fit on last season → this season | Fit on this season → last season | At 1 |
+|---|---|---|---|
+| Usual corps | 0.8: −0.0009 [−0.0076, +0.0058] | 0: 0.0000 | −0.0015 / +0.0010 |
+| Today's corps | 0.5: −0.0019 [−0.0080, +0.0040] | −0.2: −0.0014 [−0.0042, +0.0017] | −0.0059 / −0.0034 |
+| Change from usual | 0.2: −0.0005 [−0.0024, +0.0014] | −0.3: −0.0003 [−0.0035, +0.0031] | −0.0052 / −0.0046 |
+
+Teams against the model by corps change (win %, actual minus expected): about usual −0.6 ± 4.0 / −0.4 ± 3.1; down
+0.5–2 points +1.6 ± 5.3 / +0.4 ± 3.9; down 2+ −1.5 ± 8.8 / +0.7 ± 6.0.
+**Status.** **Rejected:** the corps' level is already in the team's margin, and when receivers are missing the
+targets go to the next man with the same quarterback, and the team plays about as well as before. The rankings stay
+descriptive. Where they should predict is the receivers' own numbers (next game's targets and yards from share),
+not who wins. **Re-run** at the season's end, with N11.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1270,5 +1388,8 @@ judged: there the clock and the score matter more than expected points.
 | N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
 | N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |
 | N08 | Season's end, or a third season | A rest term (bye, long rest) helping on the season it wasn't fit on, with the same sign on both |
+| N11 | Season's end, or with a share value (air yards, on/off) | A receiver term helping margin + QB on the season it wasn't fit on, the same sign on both |
+| N12 | A full 2026 season | The share + efficiency fit moving far from (ks 100, ke 200), or efficiency adding more than share's pull |
+| N13 | Season's end, with N11 | A corps term (level or change) helping margin + QB on the season it wasn't fit on |
 | N09 | Season's end | Our live chance falling behind ESPN's on either season, or timeouts left helping it |
 | I08 | Season's end | Records catching the pick on time in doubt |
