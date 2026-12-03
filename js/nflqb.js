@@ -80,7 +80,7 @@
       size: (r) => r.n,
       cols: [
         ['rating', 'Rating', (r) => r.rating, (r) => sgn(r.rating, 2), 'Projected EPA a game from his targets with an average passer: his target share (pulled toward 8% by 100 team targets) and his EPA a target beside his own teammates (pulled to zero by 200 targets), weighted as they best predicted the rest of a season in 2024 and on 2025–26 (TESTS.md N12), × the league’s team targets a game.'],
-        ['share', 'Share', (r) => r.share, (r) => pctc(r.share), 'Target share: his targets ÷ his team’s targets in the games he was targeted in. The steadiest receiver number: it predicts his next half-season better than his production does (N11).'],
+        ['share', 'Share', (r) => r.share, (r) => pctc(r.share), 'Target share: his targets ÷ his team’s targets in the games he was targeted in (a game he played without a target isn't seen, which flatters a part-timer: the feed has no snap counts, and counting every game since his first target mostly adds injuries and predicted no better, N14). The steadiest receiver number: it predicts his next half-season better than his production does (N11).'],
         ['last4', 'Last 4', (r) => r.last4 ?? -1, (r) => (r.last4 == null ? '—' : pctc(r.last4)), 'Target share over his last four games'],
         ['g', 'G', (r) => r.g, (r) => r.g, 'Games with a target'],
         ['n', 'Tgt', (r) => r.n, (r) => r.n, 'Targets'],

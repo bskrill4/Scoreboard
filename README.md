@@ -518,7 +518,9 @@ rebounding (the five on the other side charged what a rebound gains) was part of
 better without it on both seasons; it stays a switch (`V3.on.reb`, split by position: `V3.rebBlame`,
 `V3.rebTable`, how often each position gets each kind of miss) for later tests. Ratings are per weighted possession on the floor (row [10]), not per minute (only the rating's
 denominator: since Nov 27 every grouping, such as 250+ minutes or the top-injury cutoff, uses real minutes), and the backtest fits a
-back-to-back term (`predict(..., ctx)`; it fits to about zero). Rows carry [8] [9] [10] since cache version 33.
+back-to-back term (`predict(..., ctx)`; it fits to about zero). A possession that ends twice on the same clock (an
+offensive foul's two rows, an and-one's make and free throw) is marked `possDup` on the tape; `V3.possOnce` ('fouls'
+or 'all') counts it once: 'all' since Dec 3 (TESTS.md T38: better last season, worse this one within noise; cache version 36). Rows carry [8] [9] [10] since cache version 33.
 It has its own picks store (`sb.moussa2Picks`), Bone Zone check and best bet, a column in the drawers, and the
 first xW column on Standings while it's on. `SB.bones.pastSeason(2025)` reads last season's games into memory
 (nothing saved) for backtests. Last season it beat MOUSSA beyond noise; this season it trails within noise. The **Models** page reads last

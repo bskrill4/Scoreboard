@@ -282,6 +282,10 @@
     toRe: /offensive foul|offensive charge|charge/i,
     toNotRe: /3 second|three second|double dribble|backcourt|travel|kicked|lane|discontinue|palming|carry|goaltending/i,
     toTeamRe: /shot clock|8 second|eight second|5 second|five second/i,
+    // A possession that ends twice on the same clock counts once (T38, Dec 3):
+    // 'all' (offensive fouls' two rows and and-ones), 'fouls' (offensive fouls
+    // only) or false (both rows counted, as before). 'all' since Dec 3 (the user's call).
+    possOnce: 'all',
     // Zero-sum rebounding's split, when on.reb is switched on (T35): 'equal' |
     // 'shooter' | 'position'. 'position' was the best split last season.
     rebBlame: 'position',
@@ -654,6 +658,7 @@
       // Time into the possession, standing in for the shot clock (see js/xpts.js).
       let possStart = 0;
       let possPeriod = 0;
+      let lastEnd = null; // the last possession end: { elapsed, foul } (possDup)
       for (let i = 0; i < rows.length; i++) {
         const p = rows[i];
         const homeScore = useSums ? sums[i][0] : p.homeScore;
@@ -811,6 +816,14 @@
         if ((fga && play.scoring) || /defensive (team )?rebound/i.test(what) || /turnover|traveling|offensive foul|steal/i.test(what) || (/free throw/i.test(text) && /(\d+) of \1\b/.test(text) && play.scoring)) {
           possStart = elapsed;
           play.possChange = true; // a possession ended here (MOUSSA V2's per-possession ratings)
+          // One possession ending twice on the same clock (Dec 3, T38): ESPN logs an
+          // offensive foul as two rows ("X offensive foul", then "X offensive foul
+          // turnover"), and an and-one ends on the make and again on its free throw
+          // (made, or rebounded by the defense). possDup marks the second: 'foul' or
+          // 'other'. MOUSSA V2 skips it (SB.impact.V3.possOnce).
+          const foulRow = /offensive foul/i.test(what);
+          if (lastEnd && lastEnd.elapsed === elapsed) play.possDup = foulRow && lastEnd.foul ? 'foul' : 'other';
+          lastEnd = { elapsed, foul: foulRow };
         }
         else if (/offensive (team )?rebound/i.test(what)) possStart = elapsed - 10;
         ts.push(t);
@@ -1098,7 +1111,8 @@
               return v ?? C.rebTable[`${side}|${zone}|F`] ?? 1;
             });
           };
-          if (p.possChange || i === 0) {
+          const dup = p.possDup && (C.possOnce === 'all' || (C.possOnce === 'fouls' && p.possDup === 'foul'));
+          if ((p.possChange && !dup) || i === 0) {
             const w = Math.abs(pvAt(p.home - p.away)) * wN;
             for (const tid of [homeId, awayId]) for (const id of five(tid)) players.get(id).wPoss3 += w;
           }

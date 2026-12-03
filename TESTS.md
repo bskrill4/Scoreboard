@@ -60,6 +60,7 @@ range for the change; when it includes 0, the change is within noise.
 | T35 | Nov 28 | Who pays for a lost rebound in V2's zero-sum rebounding | By position: +0.0028 last season, −0.0016 this one; dropping zero-sum entirely is better on both | **Zero-sum dropped from V2** (kept as an option); **Re-run** |
 | T36 | Nov 29 | Back-to-backs by travel (home/away yesterday and today), 3 games in 4 nights, days of rest | No split helps out of sample on either season or either MOUSSA; second-night teams win about what the model expects | Rejected; **Re-run** |
 | T37 | Nov 29 | Do teams fall apart without their lead guard by more than the model predicts? | No: teams without a lead guard land within 1 point of the model's win chance (±2.9); creators of any position −3 ± 2.6, within noise | Rejected (informational); **Re-run** |
+| T38 | Dec 3 | One possession ending twice on the same clock (an offensive foul's two rows, and-ones) counted once in MOUSSA V2 | Last season +0.0005 / +0.0006 a game, beyond noise; this season −0.0019 (fouls, beyond noise) / −0.0013 (all); players move 0.2 per 36 at most; MOUSSA and BONES untouched | **Adopted** ('all', the user's call); **Re-run** |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -69,6 +70,7 @@ range for the change; when it includes 0, the change is within noise.
 | N11 | Dec 3 | Receivers: who's targeted, what a target is worth, and teams missing their top targets | Target share repeats (r .55–.86), value a target barely (r .08–.27); teams missing 20%+ of their targets do what margin + QB expects; no term helps the other season | Rejected (as a pick term); target parsing **built**; **Re-run** |
 | N12 | Dec 3 | A receiver rating on target share (plus a little efficiency beside teammates) | Fit on 2024, r .376 / .329 for next-half production on 2025 / 2026 (share alone .369 / .317) | **Built** (Rankings › NFL › Receivers); **Re-run** |
 | N13 | Dec 3 | Receiving corps from N12's ratings in the picks: its level, today's corps, the change from usual | No version helps the season it wasn't fit on (−0.0019 to 0.0000); teams 2+ points under their usual corps do what margin + QB expects | Rejected; **Re-run** |
+| N14 | Dec 3 | Receiver share counting every team game from his first target to his last (zero-target games), not only the games he was targeted | Mixed: .370 / .337 against .379 / .329 (N12's target), .447 / .391 against .450 / .376 (per team game); the added games are mostly injuries | Rejected; caveat in the Share column |
 | N09 | Dec 2 | Our own live NFL win chance: lead + the ball's expected points + the pre-game line (margin + QB) fading with the clock | Beats ESPN's on both seasons, every snap (+0.003 / +0.018 log-loss, the second just short of noise); without our line it's worse early; the betting spread as the line does worse than ours | **Adopted** (engine, where a game has a pick); **Re-run** |
 | N10 | Dec 2 | Fourth downs: go, kick or punt priced in expected points | Conversion, field-goal and punt fits agree across seasons within a few points (1,426 tries, 1,678 kicks, 3,237 punts) | **Built** (Focus mode; descriptive) |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
@@ -1359,6 +1361,65 @@ targets go to the next man with the same quarterback, and the team plays about a
 descriptive. Where they should predict is the receivers' own numbers (next game's targets and yards from share),
 not who wins. **Re-run** at the season's end, with N11.
 
+### T38: One possession, counted once (Dec 3)
+**Basis.** A second outside review (Gemini, "MOUSSA V2 and the NFL Stat: A Second Review") said an offensive foul
+is counted as two possessions in MOUSSA V2's per-possession ratings. Checked on four of this week's games first:
+ESPN logs a plain offensive foul as two rows on the same clock ("X offensive foul", then "X offensive foul
+turnover"), 12 of 13 that night, and both match the possession-end rule, so all ten on the floor get two
+possessions (a charge's first row, "offensive charge", doesn't match, so charges counted once). The same check found a
+second case: an and-one ends a possession on the make and again on its free throw (made, or rebounded by the
+defense). The user asked for the fixes, the biggest player changes, and MOUSSA and BONES checked for the same issue.
+**Procedure.** The tape marks a possession end on the same clock as the last one (`possDup`: 'foul' when both rows
+are offensive-foul rows, else 'other'); `SB.impact.V3.possOnce` skips them in V2's weighted possessions
+(`wPoss3`): false (as before), 'fouls', 'all'. Every game of both seasons replayed three ways from ESPN's summaries
+(this season 322 games, 244 graded; last season 1,213, 1,130 graded), V2's backtest each way, paired bootstrap of
+log-loss per game (90%). Player ratings: the model's per-36 rate (`buildModel`, 250+ minutes).
+**Result.** Possession ends marked twice: offensive fouls 1.1% (last season, 2,826 of 248,126) and 1.6% (this
+season, 1,054 of 65,478); and-ones 2.4% / 2.5%.
+
+| Count once | Last season (1,130) | This season (244) |
+|---|---|---|
+| Offensive fouls | +0.0005 [+0.0001, +0.0008] | −0.0019 [−0.0033, −0.0005] |
+| All (fouls and and-ones) | +0.0006 [+0.0003, +0.0011] | −0.0013 [−0.0031, +0.0002] |
+
+V2's record: last season 775 → 777 of 1,130 right; this season 167 → 166 of 244. MOUSSA and BONES are unchanged to
+the last digit (rows [0]–[9] identical all three ways; MOUSSA's log-loss −0.6091 / −0.5881 each way): only V2 counts
+possessions. Their other uses of the same rows were checked: the ball changes hands on one of the two rows only (a
+plain foul on the first, a charge on the second), so a turnover's swing is credited once; the breakdown, focus and
+standouts turnover counts read only the "turnover" row; possession time for expected points restarts at the same
+second either way.
+Biggest player changes (V2 per 36, offensive fouls once). This season: Wembanyama 27.86 → 27.74, Isaiah Jackson
++0.13, Queta +0.12, Franz Wagner +0.12 (#62 → #59), Kalkbrenner +0.12 (#13 → #12), Giannis −0.11, Gafford −0.10; the
+top 25 move a place at most (Reed 11 → 10, Adebayo 17 → 18). Average change 0.03 per 36, largest rank move 6. With
+and-ones too: Curry −0.19, Ausar Thompson −0.15, Kalkbrenner +0.15 (#13 → #10), Mobley −0.13, Gobert −0.12 (#96 →
+#101); average 0.04, largest rank move 7. Last season (fouls): Edey +0.17, Garza +0.13 (#15 → #13), Hartenstein +0.11
+(#22 → #19), Mark Williams +0.11, Clingan +0.11; (all): Bitadze +0.17 (#23 → #19), Vucevic −0.14, Steven Adams
++0.13, Giddey −0.13. Bigs who set screens gain a little (fewer of their possessions were doubled); the rest is
+noise-sized.
+**Status.** **Adopted, 'all'** (the user's call, Dec 3: the fix is right by construction; last season better beyond
+noise, this season worse within noise). `V3.possOnce: false` restores the old count. CACHE_VERSION 36 re-reads this
+season. **Re-run** with T33 in mid-December.
+
+### N14: Receivers' zero-target games (Dec 3)
+**Basis.** The same review: a receiver's share counts team targets only in games he was targeted, so a game he
+played without a target is invisible and a part-timer's share is flattered. The feed has no snap counts or
+inactives (the summary's injury list is short and current, not as of the game).
+**Procedure.** The nearest proxy: every team game from his first target in a half to his last (span), against the
+games he was targeted (now). N12's grid: one half (odd or even weeks) predicting the other, refit on 2024, graded on
+2025 and 2026 (receivers with 10+ targets in both halves), for two targets: N12's (EPA on his targets ÷ team targets
+in games he was targeted) and per team game (÷ all the team's targets in the half).
+**Result.** Correlation with the other half:
+
+| Share's games | N12 target, 2025 / 2026 | Per team game, 2025 / 2026 |
+|---|---|---|
+| Targeted games (now) | .379 / .329 | .450 / .376 |
+| First to last target | .370 / .337 | .447 / .391 |
+
+91 of this season's 193 receivers with 20+ targets have a gap, and the biggest are injuries, not quiet games (D.
+Smith targeted in 6 of 11 games in his span, A. Brown 4 of 10, O. Cooper 4 of 9, Nacua 7 of 9).
+**Status.** **Rejected:** worse on 2025, better on 2026. Without snaps, counting the gaps mostly counts injuries.
+The Share column now says what it can't see.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1382,6 +1443,7 @@ not who wins. **Re-run** at the season's end, with N11.
 | I06 | A few nights | A comeback from 5–10% losing the top spot to a duller game while it happened |
 | I07 | A few nights | A game fresh off a big swing losing the top spot to a quiet one too soon |
 | T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
+| T38 | Mid-December, with T33 | This season's loss from counting each possession once holding beyond noise as games add up (switch back to false) |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
 | N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |
