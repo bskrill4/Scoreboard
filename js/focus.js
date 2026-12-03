@@ -191,6 +191,7 @@
       SB.nflStat.live.ensure?.(); // the season, for the quarterbacks' ratings
       try {
         ctx.ep = SB.nflStat.live.liveEPA(g, plays);
+        ctx.fourth = SB.nflStat.live.liveFourth?.(g, plays) || null;
       } catch (e) {}
     }
     for (const s of sides) {
@@ -397,7 +398,24 @@
 
   // ---------- Play by play ----------
   const epTag = (x) => (x ? `<span class="pb-ep${x.epa >= 0 ? ' up' : ''}" title="Expected points added: the offense's expected points after the snap minus before it">${x.epa >= 0 ? '+' : '−'}${Math.abs(x.epa).toFixed(1)}</span>` : '');
-  function pbp({ g, plays, ep }) {
+  // A fourth down's call (N10, js/nflstat.js): the three choices in expected points,
+  // and whether the one made was the best.
+  const NAME4 = { go: 'go for it', fg: 'kick', punt: 'punt' };
+  function fourthTag(x) {
+    if (!x) return '';
+    const r = x.r;
+    const f = (v) => (v == null ? '–' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`);
+    const tip = `Expected points for the offense: go ${f(r.go)} (${Math.round(r.conv * 100)}% to convert) · field goal ${r.fg == null ? 'out of range' : `${f(r.fg)} (${Math.round(r.make * 100)}%)`} · punt ${r.punt == null ? 'too close to punt' : f(r.punt)}.${x.late ? ' Late and close: the clock and score matter more than this knows.' : ''}`;
+    const [cls, text] = x.late
+      ? ['even', `4th: ${NAME4[x.choice]} (late, close)`]
+      : x.lost == null
+      ? ['even', `4th: ${NAME4[x.choice]}`]
+      : x.lost < 0.15
+      ? ['ok', x.choice === r.best ? '4th: right call' : '4th: close call']
+      : ['bad', `4th: should ${NAME4[r.best]} (−${x.lost.toFixed(1)})`];
+    return `<span class="pb-4th ${cls}" title="${esc(tip)}">${text}</span>`;
+  }
+  function pbp({ g, plays, ep, fourth }) {
     const bb = setOf(g.league) === 'basketball';
     const list = plays.filter((p) => !p.isSub && !p.admin && p.text && !/^On-Ice Official|^Official/i.test(p.text)).slice(bb ? -14 : -7).reverse(); // as many as fit
     if (!list.length) return empty('Plays appear at tip-off');
@@ -407,7 +425,7 @@
         const swing = Math.abs(p.delta || 0) >= 0.04 && s ? `<span class="pb-sw" style="--tc:${g[p.delta > 0 ? 'home' : 'away'].css}">${p.delta > 0 ? g.home.abbr : g.away.abbr} +${Math.round(Math.abs(p.delta) * 100)}%</span>` : '';
         return `<li class="${p.scoring ? 'sc' : ''}" style="--tc:${s ? g[s].css : 'var(--line)'}">
           <span class="pb-when">${esc(when(g, p))}</span>
-          <span class="pb-text">${bb ? esc(p.text) : clip(p.text)}${swing}${ep ? epTag(ep.get(p)) : ''}</span>
+          <span class="pb-text">${bb ? esc(p.text) : clip(p.text)}${swing}${ep ? epTag(ep.get(p)) : ''}${fourth ? fourthTag(fourth.get(p)) : ''}</span>
           ${p.scoring ? `<b class="pb-score">${p.away}–${p.home}</b>` : ''}
         </li>`;
       })
@@ -610,7 +628,7 @@
     [/blocked/i, 'Blocked', (t) => /punt|field goal|kick/i.test(t)],
     [/safety/i, 'Safety'],
   ];
-  function turnovers({ g, plays }) {
+  function turnovers({ g, plays, fourth }) {
     const list = [];
     for (const p of plays) {
       if (p.admin || !p.text) continue;
@@ -630,7 +648,22 @@
         const s = sideOf(g, p.off);
         return `<li style="--tc:${s ? g[s].css : 'var(--line)'}"><span class="pb-when">${esc(when(g, p))}</span><span class="pb-text">${s ? `<b>${esc(g[s].abbr)}</b> ` : ''}<b class="pb-tag">${tag}</b> · ${clip(p.text, 80)}</span></li>`;
       })
-      .join('')}</ol>${vs(g, 'Giveaways', count.away, count.home, count.away, count.home, true)}`;
+      .join('')}</ol>${vs(g, 'Giveaways', count.away, count.home, count.away, count.home, true)}${fourthRow(g, fourth)}`;
+  }
+  // Each side's expected points given away on fourth-down calls (late and close ones left out).
+  function fourthRow(g, fourth) {
+    if (!fourth?.size) return '';
+    const lost = { away: 0, home: 0 };
+    const n = { away: 0, home: 0 };
+    for (const [p, x] of fourth) {
+      const s = sideOf(g, p.off);
+      if (!s || x.late || x.lost == null) continue;
+      lost[s] += x.lost;
+      n[s]++;
+    }
+    if (!n.away && !n.home) return '';
+    const f = (v, k) => `${v.toFixed(1)} <small>(${k})</small>`;
+    return vs(g, '4th-down points given away', lost.away, lost.home, f(lost.away, n.away), f(lost.home, n.home), true);
   }
 
   // ---------- Football: explosive plays ----------

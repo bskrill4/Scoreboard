@@ -122,6 +122,8 @@
   // index's job); a game with nothing riding on it loses nothing.
   // Nov 29: Raiders-Browns, 40 points of playoff swing, +10; Patriots-Chargers 25, +6.
   const STAKES = { perPoint: 0.25 };
+  // The NFL's pre-game closeness from the pick (I08): |pick − 50%| / span.
+  const PRE_PICK = { span: 0.4 };
   function stakesBonus(g) {
     const w = SB.stakes?.weight(g);
     return w ? STAKES.perPoint * 100 * w.value : 0;
@@ -133,6 +135,11 @@
   function tension(g) {
     const cfg = SPORT[g.league];
     if (g.state === 'pre') {
+      // NFL (Dec 2, TESTS.md I08): the NFL stat's pick (js/nflstat.js) instead of
+      // records: a 50% pick is the likeliest close game. Its distance from 50% on
+      // the same 0.4 scale as the records gap. It tracked how long games stayed in
+      // doubt at r .42 / .35 (this season / last) against the records' .25 / .25.
+      if (g.nflPred) return clamp01((1 - clamp01(Math.abs(g.nflPred.pHome - 0.5) / PRE_PICK.span)) * 0.4);
       // Before kickoff, similar records are the best guess at a close game.
       const gap = Math.abs(strength(g, 'away') - strength(g, 'home'));
       return clamp01((1 - clamp01(gap / 0.4)) * 0.4);
@@ -564,6 +571,9 @@
     if (cup.chip) reasons.push({ text: cup.chip, tone: 'info' });
     if (ranked.chip) reasons.push({ text: ranked.chip, tone: 'info' });
     else if (q >= 0.7) reasons.push({ text: 'Heavyweight matchup', tone: 'info' });
+    // NFL before kickoff: the NFL stat calls it close to even (I08).
+    if (g.state === 'pre' && g.nflPred && Math.abs(g.nflPred.pHome - 0.5) < 0.06)
+      reasons.push({ text: 'Toss-up', tone: 'hot', title: `The NFL stat has it ${Math.round(Math.max(g.nflPred.pHome, 1 - g.nflPred.pHome) * 100)}-${Math.round(Math.min(g.nflPred.pHome, 1 - g.nflPred.pHome) * 100)}: the likeliest kind of close game` });
     // What a result is worth to the season (js/stakes.js; since Nov 29).
     const stake = SB.stakes?.chip(g);
     if (stake) reasons.push(stake);
@@ -575,5 +585,5 @@
     };
   }
 
-  SB.watch = { STAKES, stakesBonus, FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET };
+  SB.watch = { STAKES, PRE_PICK, stakesBonus, FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET };
 })();

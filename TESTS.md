@@ -66,6 +66,8 @@ range for the change; when it includes 0, the change is within noise.
 | N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Built; first graded after week 13 | **Built**; grade Dec 8 |
 | N07 | Dec 1 | QB rating: garbage-time dropbacks at partial weight; a planned starter's own prior instead of a backup's | Garbage time: no gain (0.000 / −0.001 at half weight). Planned starter at league −0.1: +0.0038 / +0.0035 a game over N04, both seasons, within noise | Garbage time rejected; planned prior **Adopted** (−0.1); **Re-run** |
 | N08 | Dec 2 | NFL rest: short weeks, long rest and byes on top of margin + QB | Short weeks untestable (every Thursday game had both teams short); bye and long rest flip sign between seasons and hurt the other season | Rejected; **Re-run** |
+| N09 | Dec 2 | Our own live NFL win chance: lead + the ball's expected points + the pre-game line (margin + QB) fading with the clock | Beats ESPN's on both seasons, every snap (+0.003 / +0.018 log-loss, the second just short of noise); without our line it's worse early; the betting spread as the line does worse than ours | **Adopted** (engine, where a game has a pick); **Re-run** |
+| N10 | Dec 2 | Fourth downs: go, kick or punt priced in expected points | Conversion, field-goal and punt fits agree across seasons within a few points (1,426 tries, 1,678 kicks, 3,237 punts) | **Built** (Focus mode; descriptive) |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -853,6 +855,27 @@ a goal, a basket, a game being decided).
 **Status.** **Adopted.** **Re-run** after a few nights: a game that just had a big swing losing the top spot to a
 quiet one sooner than it should.
 
+### I08: The NFL's pre-game closeness from the pick (Dec 2)
+**Basis.** Before kickoff the index's tension (up to 0.4 of its 0.42 weight) is a guess at a close game, from how
+similar the two records are. The NFL stat's pick says it directly: a 50% game is the likeliest close one. The Plan
+page builds Sunday around these pre-game numbers.
+**Procedure.** `SB.nflStat.runPre()`: every game from week 4 on, both seasons. Records as of that morning, scored the
+index's way (wins plus 2 of each as a prior, the NFL's `recordPrior`); the pick from the weeks before (margin + QB,
+N04/N07). Graded on how close the game turned out: its average leverage (1 − |2 × ESPN's win chance − 1| over every
+snap: how long it stayed in doubt) and whether it ended within 8. Correlation of each guess's closeness (−gap) with
+each, and the difference bootstrapped by game.
+**Result.**
+
+| Target | This season (130 games) | Last season (223 games) |
+|---|---|---|
+| Time in doubt: records / pick | .25 / **.42**, +0.16 [+0.04, +0.29] | .25 / **.35**, +0.11 [+0.01, +0.21] |
+| Within 8 at the end: records / pick | .03 / .15, +0.12 [−0.02, +0.27] | .08 / .17, +0.08 [−0.02, +0.19] |
+
+**Status.** **Adopted** (js/watch.js `PRE_PICK`): an NFL game with a pick takes its pre-game closeness from
+|pick − 50%| on the records' 0.4 scale; others keep records. A "Toss-up" chip when the pick is within 6 points of
+50%. Sunday Dec 6 at noon: JAX–CHI (50%) 37, ahead of SF–NYG 33; the Plan builds the day on JAX–CHI, CAR–MIN,
+HOU–PIT. **Re-run** at the season's end.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -1173,6 +1196,51 @@ win chance on 20–24 games; last season's fell short by 2–3), and every term 
 change for week 13 (Thursday's KC at LAR: both teams on a short week, which cancels anyway). **Re-run** at the
 season's end, or with a third season; a short week against a rested team needs flexed or international games to test.
 
+### N09: Our own live win chance (Dec 2)
+**Basis.** The NFL's live win chance was ESPN's feed: the chart, the watch index's tension, swings and crunch time,
+and every BONES credit in football. The NFL stat has two pieces the feed doesn't share with us: the expected points
+of the ball (N01) and a pre-game line with the quarterbacks (N04/N07).
+**Procedure.** `SB.nflStat.runWP()`. The final margin (home side) expected as lead + a × the ball's expected points +
+b × the pre-game line × the share of the game left, with spread σ × √(share left + c); the home side's chance is
+Φ(mean / spread). Four numbers fit on one season's snaps and graded on the other's (each season's EP surface from
+the other), against ESPN's chance at the same moment (the row before the snap: ESPN's number is after its play),
+bootstrapped by game. Every snap with a down from week 4 on (19,052 / 31,738). Variants: the pick's line (ours), the
+closing spread as the line, no line; and a fade of the ball's value as its half runs out.
+**Result.** Log-loss a snap against ESPN's (ESPN −0.469 / −0.487):
+
+| Line | This season | Last season | By quarter (this / last) |
+|---|---|---|---|
+| **Ours (adopted)** | **+0.0029** [−0.0192, +0.0244] | **+0.0181** [−0.0013, +0.0371] | Q1 −0.001 / +0.025, Q4 +0.003 / +0.015 |
+| Closing spread | −0.0023 | −0.0059 | |
+| None | −0.0384 [−0.0701, −0.0056] | −0.0097 | Q1 −0.087 / −0.028 |
+| Ours + late fade | +0.0026 | +0.0177 | the fit wants it gone within 4–8 seconds |
+
+Each half's last five minutes: +0.001 / +0.014 (ahead of ESPN there too, so no fade). Fit on both seasons pooled
+(50,790 snaps): a 0.865, b 1.60 (the pick's line is shrunk; the live game wants more of it), σ 19.5, c 0.0053.
+**Status.** **Adopted** in js/engine-nfl.js for every NFL game with a pick (`SB.nflStat.live.wpFn`; the picks' chance
+before kickoff, locked or not, turned back into its line); a game without one keeps ESPN's (no line is worse early),
+and college keeps ESPN's. Timeouts and quarter ends keep the chance (a timeout row has no ball: −72 then +77 on
+CHI–DET before), and the state after a play is the next real snap's. What changes with it: the chart, the index's
+tension, swings and crunch time, and football BONES credits (each play's swing in the new chance). On CHI–DET the
+biggest swings are now Odunze's winning touchdown (−31), Goff's interception (−26), Odunze's 41-yard touchdown (−22).
+**Re-run** at the season's end (with timeouts left, which the feed has and this doesn't use).
+
+### N10: Fourth downs (Dec 2)
+**Basis.** Focus mode's expected points can price the one call a coach makes on every drive.
+**Procedure.** `SB.nflStat.fit4th()` and `fourth()`: go (converts with conv(distance) → 1st & 10 at the line to gain,
+or 7 at the goal line; fails → the other side's ball at the spot), field goal (makes with fg(yards to go + 17) → 3;
+misses → their ball at the spot of the kick, or the 20), punt (where punts from there leave the other side, a line
+in the yards to go; none from the 40 in), all in the offense's expected points on the 2025 surface. conv logistic in
+log distance, fg logistic in kick length, fit on every fourth down of 2025 and this season pooled (punts and kicks
+marked in the season loader).
+**Result.** Each season alone within a few points of the pooled fit. Conversion: 4th & 1 67%, & 4 48%, & 10 34%. Field
+goals: 30 yards 95%, 50 yards 75%. Punting from your 40 leaves the other side about +0.85. Calls: 4th & 1 at your own
+34, go (−0.1 against −1.1 for a punt); 4th & 4 at their 35, kick (+1.5 against +1.0); 4th & 10 at midfield, punt.
+**Status.** **Built** (descriptive, Focus mode): each fourth down in Play by play tagged "right call", "close call"
+(within 0.15) or "should go for it (−0.8)", the three values on hover; Turnovers & misses ends with each side's
+points given away on fourth downs. The 4th quarter's last 5 minutes within 8 (and overtime) are shown but not
+judged: there the clock and the score matter more than expected points.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1202,3 +1270,5 @@ season's end, or with a third season; a short week against a rested team needs f
 | N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
 | N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |
 | N08 | Season's end, or a third season | A rest term (bye, long rest) helping on the season it wasn't fit on, with the same sign on both |
+| N09 | Season's end | Our live chance falling behind ESPN's on either season, or timeouts left helping it |
+| I08 | Season's end | Records catching the pick on time in doubt |

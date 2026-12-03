@@ -2729,3 +2729,7 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 .nw-pick b { color: var(--text); }
 .nw-pick.ok { color: var(--yellow); }
 .nw-pick.bad { opacity: 0.7; }
+/* Focus mode, NFL: fourth-down calls (N10) */
+.pb-4th { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); font-size: 10px; font-weight: 800; white-space: nowrap; color: var(--dim); }
+.pb-4th.ok { color: var(--yellow); border-color: var(--yellow); }
+.pb-4th.bad { color: var(--text); border-color: var(--text); }
