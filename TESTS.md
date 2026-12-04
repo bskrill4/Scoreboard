@@ -52,7 +52,7 @@ range for the change; when it includes 0, the change is within noise.
 | T27 | Nov 25 | Both metrics against the betting market, and best bets by size of edge | MOUSSA level with the market; the biggest edges lose | Informational; led to proposals |
 | T28 | Nov 25 | Best-bet rules: cap the edge, or pull toward the market (earlier nights only) | Cap at 50% better in 90%, within noise; BONES has no edge over the market | **Adopted** (cap at $50, tracked); **Re-run** |
 | T29 | Nov 25 | Recency weighting (older games count less) | No half-life helps; the recent slump gets worse | Rejected |
-| T30 | Nov 25 | Day-to-day guess, and minutes averaged over games played | Played-only better for both, within noise; day-to-day needs forward data | **Adopted** (played-only, both); injury log started; **Re-run** |
+| T30 | Nov 25 | Day-to-day guess, and minutes averaged over games played | Played-only better for both, within noise; day-to-day needs forward data. Dec 4 re-run: day-to-day players lost 30.1% of their usual minutes (n 50), the guess is 30% | **Adopted** (played-only, both); day-to-day 30% confirmed; **Re-run** |
 | T31 | Nov 26 | Does MOUSSA favor teams that win close over teams that win big? | Team MOUSSA follows Diff (r .98); the pick model under-rates defense-first teams (Boston), but that doesn't predict misses yet | Informational |
 | T32 | Nov 26 | Team defense: players share their opponents' MOUSSA kept below average | Neutral at 10%, worse beyond; second half worse at every share | Rejected; **Re-run** with T17/T18 |
 | T33 | Nov 26 | MOUSSA V2: an outside review's ledger fixes, as a third metric | Last season +0.014 a game beyond noise; this season −0.023 within noise | **Built** beside MOUSSA; **Re-run** |
@@ -515,6 +515,18 @@ numbers (MOUSSA 127/183, −0.5791; BONES 119/183, −0.6269). Tonight Wembanyam
 MOUSSA has Portland 63%. Day-to-day guess: the injury log started (`SB.bones.injuryLog`, each pregame report as the
 picks lock); grade it with `SB.bones.injuryLog.grade(15)` (players who usually play 15+ minutes) in about two weeks.
 **Re-run** mid-December with T20: undo played-only if counting zeros pulls ahead.
+**Re-run, Dec 4 (the injury log).** `SB.bones.injuryLog.grade(15)`: 56 games logged Nov 25 – Dec 4, players who
+usually play 15+ minutes, graded on the minutes they played.
+
+| Listed | Players | Played | Usual minutes lost | Guess |
+|---|---|---|---|---|
+| Day-to-day | 50 | 34 (68%) | 30.1% | 30% |
+| Out | 94 | 8 (8.5%) | 91.6% | 100% |
+
+Day-to-day is right on the guess. Eight listed Out played real minutes (Reaves 36, Hart 35, G. Allen 26, Harper
+24, Edey 22, D. Robinson 21, M. Robinson 20, Watford 18): the report changed after it was logged, or ESPN's list
+lagged. **Status.** Day-to-day stays 30%. Out stays 100% for now (an Out guess of ~0.92 is the user's call; 8 cases
+in 94). **Re-run** mid-December with more games.
 
 ### T31: Does MOUSSA prefer teams that win close to teams that win big? (Nov 26)
 **Basis.** The user's theory after MOUSSA's 8-1 night: MOUSSA rewards teams that play hard and fast and don't blow
@@ -1432,7 +1444,7 @@ The Share column now says what it can't see.
 | T23 | Mid-season (shooters at 300+ shots) | Removing the non-skill part of shooting stops hurting the backtest |
 | I04 | A few soccer weekends | Live soccer readings run well above the other sports' live readings at equal stakes |
 | T33 | Mid-December (both seasons) | This season's half agrees with last season's on MOUSSA V2 against MOUSSA |
-| T30 | Early December (two weeks of injury logs) | Day-to-day players lose a share of their minutes far from 30%: set `OUT_SHARE` from the log. Mid-December: played-only minutes still ahead of counting zeros |
+| T30 | Mid-December (Dec 4: day-to-day 30.1% lost, on the guess) | Day-to-day moving far from 30%, or Out players still playing ~8% of the time: set `OUT_SHARE` from the log. Played-only minutes still ahead of counting zeros |
 | T28 | 15 more nights (from Nov 26) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too |
 | T26 | Mid-December, with T24 | The measured recovery rate (uniform or by cell) beats the flat 27% on log-loss beyond noise |
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |

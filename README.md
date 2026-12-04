@@ -724,7 +724,9 @@ The NFL's comes from the projection run from today's records, so Sunday night's 
 (the Week list on Standings still measures from the week's start). Nov 29: Raiders–Browns, 45 points of swing, +11
 (20 → 31); Patriots–Chargers 27, +7; NBA games in November +0.3 to +2.5. No projection covers the playoffs yet, so
 title swings wait for a postseason model.
-**College football** (NCAAF, Top 25 only): a game shows if either team is ranked, by the **College Football Playoff
+**College football** (NCAAF, Top 25 only): a game shows if either team is ranked, or (since Dec 4) if it's a conference
+championship, a bowl or a playoff game, ranked or not (ESPN's "Conference Championship" type or a "… Championship" /
+"… Bowl" note, or the postseason). Rankings are the **College Football Playoff
 rankings** once the committee has released them and the **AP poll** before that (`SB.api.rankings` reads ESPN's rankings
 feed, cached an hour; ESPN's own scoreboard rank if that feed is down). The day's scoreboard asks for all of FBS so no
 ranked team's game is missed. Index tilts (`SPORT.ncaaf`, `RANKED` in `js/watch.js`): **ranked vs ranked** adds +5 to +10

@@ -848,9 +848,16 @@
           // College: only games with a Top 25 team (ESPN's default slate, made explicit).
           // A pinned game (opened from a player's week) stays even if neither team is ranked,
           // and so does a starred team's game (js/myteams.js).
+          // Since Dec 4: college football's conference championships, bowls and playoff
+          // games stay too, ranked or not (ESPN: type "Conference Championship" or a
+          // "... Championship" note, and the postseason, season type 3).
           const college = league === 'ncaam' || league === 'ncaaf';
           const cs = ev.competitions[0].competitors;
-          if (college && ev.id !== pinnedId && !cs.some((c) => c.curatedRank?.current <= 25 || SB.myTeams.has(league, c.team?.id ?? c.id))) continue;
+          const comp0 = ev.competitions[0];
+          const bigGame =
+            league === 'ncaaf' &&
+            (ev.season?.type === 3 || /championship/i.test(comp0.type?.abbreviation || '') || (comp0.notes || []).some((n) => /championship|bowl|playoff/i.test(n.headline || '')));
+          if (college && !bigGame && ev.id !== pinnedId && !cs.some((c) => c.curatedRank?.current <= 25 || SB.myTeams.has(league, c.team?.id ?? c.id))) continue;
           recordScoreboard(ev);
           next.push(ev);
         }
