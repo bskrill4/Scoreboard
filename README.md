@@ -399,7 +399,8 @@ football | Premier League | Champions League** (NFL and Champions League since N
   **Title games** (since Nov 29): the conference title games as cards; click a team to make it the champion (again
   to undo, or Clear picks) and the bracket, the races and the Top 25's odds re-run with it. Each side shows its chance
   before kickoff and its chance of the playoff with a win and with a loss. The rankings stay as they are today, so
-  only the automatic bids move. The Top 25 gains **Playoff** and **Title**: in each run the field is rebuilt from
+  only the automatic bids move. The five best-ranked champions get the automatic bids; a champion outside the Top 25
+  is placed by our rating, our guess at the committee's order (noted on the card and under the bracket). The Top 25 gains **Playoff** and **Title**: in each run the field is rebuilt from
   that run's champions (today's rankings) and the bracket's chances are computed exactly.
 - **Premier League** (`js/standings-epl.js`, columns added to soccer's table): **Proj** (projected points), **Title**,
   **Top 4** (as many Champions League places as the table's zones mark) and **Down** (the bottom 3): the fixtures
@@ -520,7 +521,10 @@ better without it on both seasons; it stays a switch (`V3.on.reb`, split by posi
 denominator: since Nov 27 every grouping, such as 250+ minutes or the top-injury cutoff, uses real minutes), and the backtest fits a
 back-to-back term (`predict(..., ctx)`; it fits to about zero). A possession that ends twice on the same clock (an
 offensive foul's two rows, an and-one's make and free throw) is marked `possDup` on the tape; `V3.possOnce` ('fouls'
-or 'all') counts it once: 'all' since Dec 3 (TESTS.md T38: better last season, worse this one within noise; cache version 36). Rows carry [8] [9] [10] since cache version 33.
+or 'all') counts it once: 'all' since Dec 3 (TESTS.md T38: better last season, worse this one within noise).
+`V3.toKind` picks which offensive fouls credit the defense: 'fouls' (every one, T34), 'charges' (the tape marks
+`play.charge` on a charge's two rows) or 'none'. 'charges' since Dec 4 (T39: this season better beyond noise, last
+season worse; the user's call, as push-offs are called differently this season; cache version 37). Rows carry [8] [9] [10] since cache version 33.
 It has its own picks store (`sb.moussa2Picks`), Bone Zone check and best bet, a column in the drawers, and the
 first xW column on Standings while it's on. `SB.bones.pastSeason(2025)` reads last season's games into memory
 (nothing saved) for backtests. Last season it beat MOUSSA beyond noise; this season it trails within noise. The **Models** page reads last
@@ -800,7 +804,7 @@ differential's −0.616); no defense credit 67.7% / 65.4% / 70.3%. Better than m
 BONES a minute (shrunk toward league average over his first 150 minutes) times his average minutes over the team's last 10
 games, counting only the games he played (since Nov 25, TESTS.md T30: a game missed injured counted as a zero and
 under-projected him on his return; log-loss better for both metrics, within noise). Players listed out or doubtful are
-removed, questionable players count at half and day-to-day at 30%. Since Nov 25 each pregame report is logged as the
+removed (out counts as 92% gone since Dec 4, T30's log: 8 of 94 listed out played), questionable players count at half and day-to-day at 30%. Since Nov 25 each pregame report is logged as the
 picks lock (`SB.bones.injuryLog`, `sb.injuryLog`: status and usual minutes per listed player, until tip-off), and
 `SB.bones.injuryLog.grade(minUsual)` compares each status's guess with who played and how much, to set the
 day-to-day share from data once a couple of weeks are in. Their
@@ -890,6 +894,8 @@ starts from expected points:
   a season run 0.09–0.22 below; since Dec 1, N07, a team's planned starter, the one who started its first game,
   toward league − 0.1 instead), and the team's margin rating moved by today's starter minus its earlier
   starters' average, × 35 dropbacks. Better than margin on both seasons and level with the closing spread.
+  `SB.nflStat.tune.qbRuns` (off; N15, rejected Dec 4) also counts a quarterback's runs, read from the rusher on run
+  plays (`rush`, row index 16) when he passed for that offense in the same game.
 - **Live win chance** (N09, since Dec 2; `runWP`, `wpOf`, `live.wpFn`): lead + 0.865 × the ball's expected points + 1.6 ×
   the pre-game line (margin + QB, from the pick) × the share of the game left, over a spread of 19.5 × √(share left +
   0.0053). It beats ESPN's feed on every snap of both seasons (+0.003 / +0.018 log-loss), so js/engine-nfl.js uses it

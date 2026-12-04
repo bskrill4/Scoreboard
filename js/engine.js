@@ -282,6 +282,12 @@
     toRe: /offensive foul|offensive charge|charge/i,
     toNotRe: /3 second|three second|double dribble|backcourt|travel|kicked|lane|discontinue|palming|carry|goaltending/i,
     toTeamRe: /shot clock|8 second|eight second|5 second|five second/i,
+    // Which offensive fouls the defense is credited for (T39): 'fouls' (every offensive
+    // foul and charge, T34), 'charges' (drawn charges only) or 'none' (shot-clock and
+    // 8/5-second team turnovers only, toTeamRe). 'charges' since Dec 4, the user's call:
+    // this season's half was better beyond noise, last season's worse (officiating of
+    // push-offs changed); re-run mid-December and set back to 'fouls' if this season turns.
+    toKind: 'charges',
     // A possession that ends twice on the same clock counts once (T38, Dec 3):
     // 'all' (offensive fouls' two rows and and-ones), 'fouls' (offensive fouls
     // only) or false (both rows counted, as before). 'all' since Dec 3 (the user's call).
@@ -659,6 +665,7 @@
       let possStart = 0;
       let possPeriod = 0;
       let lastEnd = null; // the last possession end: { elapsed, foul } (possDup)
+      let chargeAt = null; // the clock of the last "offensive charge" row (play.charge)
       for (let i = 0; i < rows.length; i++) {
         const p = rows[i];
         const homeScore = useSums ? sums[i][0] : p.homeScore;
@@ -813,6 +820,11 @@
         // Possession changes: a make, a defensive rebound, a turnover, the last
         // free throw made. An offensive rebound is the 14-second reset.
         const what = `${type} ${text}`;
+        // A charge (T39, Dec 4): ESPN logs "X offensive charge", then "X offensive foul
+        // turnover" on the same clock, and the ball changes hands (the swing) on the
+        // second row, which reads like any offensive foul's. play.charge marks both.
+        if (/offensive charge/i.test(what)) (chargeAt = elapsed), (play.charge = true);
+        else if (chargeAt === elapsed && /turnover/i.test(what)) play.charge = true;
         if ((fga && play.scoring) || /defensive (team )?rebound/i.test(what) || /turnover|traveling|offensive foul|steal/i.test(what) || (/free throw/i.test(text) && /(\d+) of \1\b/.test(text) && play.scoring)) {
           possStart = elapsed;
           play.possChange = true; // a possession ended here (MOUSSA V2's per-possession ratings)
@@ -1129,7 +1141,7 @@
             const offReb = p.isRebound && !defReb && /offensive/i.test(tt);
             const forced =
               on.to && !p.fga && !p.stealBy && /turnover|offensive foul|offensive charge|shot clock|second violation|bad pass|lost ball/i.test(tt) &&
-              C.toRe.test(tt) && !C.toNotRe.test(tt);
+              C.toRe.test(tt) && !C.toNotRe.test(tt) && (C.toKind === 'charges' ? !!p.charge : C.toKind !== 'none');
             const blocked = p.blockBy && p.blockBy !== p.p0;
             const lateMiss = on.late && p.fga && !p.scoring && !blocked && p.shot?.clk === 'late';
             const assisted = on.assist && p.fga && p.scoring && p.isAssist && p.p1 && players.get(p.p1);

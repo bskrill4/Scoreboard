@@ -44,6 +44,9 @@
   // A second initial ("A.J. Brown") and a two-word last name ("A.St. Brown", also
   // written "A.St.Brown") are read whole (N12).
   const TARGET = /pass (?:incomplete )?(?:(?:short|deep) )?(?:(?:left|right|middle) )?(?:to|intended for) ([A-Z][A-Za-z'’-]*\.\s?(?:[A-Z]\.\s?)?(?:St\.\s?|(?:Van|De|Du|Le)\s)?[A-Z][A-Za-z'’.-]+(?:\s(?:Jr|Sr|II|III|IV)\.?)?)/;
+  // The ball carrier on a run (N15, Dec 4): "K.Walker left tackle …", "J.Hurts up the middle …",
+  // "L.Jackson right end pushed ob …" (scrambles and kneels are read elsewhere).
+  const RUSHER = /([A-Z][A-Za-z'’-]*\.\s?[A-Z][A-Za-z'’.-]+(?:\s(?:Jr|Sr|II|III|IV)\.?)?)\s+(?:up the middle|(?:left|right) (?:end|tackle|guard)|rushe[sd]|for (?:-?\d+ yards?|no gain))/;
   // A caught target's yards (N12): "… to P.Nacua to LAR 40 for 12 yards", "for no gain".
   const caughtYards = (t) => {
     if (!TARGET.test(t) || /incomplete|intercepted/i.test(t)) return null;
@@ -66,7 +69,7 @@
 
   // A compact play: [offense, down, dist, ytg, period, secLeftInHalf, kind, homeScore, awayScore, wpHome,
   // pass, turnover, passer, special (1 punt, 2 field goal attempt, 0 else; Dec 2, N10), target (N11),
-  // receiving yards on a caught target (N12; null if not caught)]
+  // receiving yards on a caught target (N12; null if not caught), ball carrier on a run (N15)]
   // kind: 1 run/pass (counts for ratings), 2 other snap with a down (penalty, punt,
   // field goal, kneel: an EP state only).
   function compact(sum) {
@@ -98,7 +101,7 @@
         const left = per === 1 || per === 3 ? clk + 900 : clk; // seconds left in the half (OT: in the period)
         const run = SCRIMMAGE.test(type) && !SPECIAL.test(type) && !NOT_A_SNAP.test(p.text || '');
         const off = String(s.team?.id ?? d.team?.id ?? '');
-        out.push([off, s.down, s.distance || 10, ytgOf(s, off), per, left, run ? 1 : 2, p.homeScore, p.awayScore, wp.has(String(p.id)) ? wp.get(String(p.id)) : null, /pass|sack|interception|scramble/i.test(type) ? 1 : 0, p.isTurnover ? 1 : 0, run ? norm(PASSER.exec(p.text || '')?.[1]) : null, /punt/i.test(type) ? 1 : /field goal/i.test(type) ? 2 : 0, run ? norm(TARGET.exec(p.text || '')?.[1]) : null, run ? caughtYards(p.text || '') : null]);
+        out.push([off, s.down, s.distance || 10, ytgOf(s, off), per, left, run ? 1 : 2, p.homeScore, p.awayScore, wp.has(String(p.id)) ? wp.get(String(p.id)) : null, /pass|sack|interception|scramble/i.test(type) ? 1 : 0, p.isTurnover ? 1 : 0, run ? norm(PASSER.exec(p.text || '')?.[1]) : null, /punt/i.test(type) ? 1 : /field goal/i.test(type) ? 2 : 0, run ? norm(TARGET.exec(p.text || '')?.[1]) : null, run ? caughtYards(p.text || '') : null, run && !/pass|sack|interception|scramble/i.test(type) ? norm(RUSHER.exec(p.text || '')?.[1]) : null]);
       }
     }
     return out;
@@ -262,7 +265,7 @@
       if (ev[i]) after = side(g, p[0], ev[i]);
       else if (nx && nx[6] && half(nx[4]) === half(p[4])) after = nx[0] === p[0] ? ep(nx[1], nx[2], nx[3]) : -ep(nx[1], nx[2], nx[3]);
       const wpH = p[9];
-      out.push({ off: p[0], epa: after - before, wp: wpH == null ? null : p[0] === g.home ? wpH : 1 - wpH, left: p[5], per: p[4], pass: p[10] || (p[12] ? 1 : 0), to: p[11], qb: p[12], tgt: p[14] || null, yds: p[15] ?? null });
+      out.push({ off: p[0], epa: after - before, wp: wpH == null ? null : p[0] === g.home ? wpH : 1 - wpH, left: p[5], per: p[4], pass: p[10] || (p[12] ? 1 : 0), to: p[11], qb: p[12], tgt: p[14] || null, yds: p[15] ?? null, rush: p[16] || null });
     }
     return out;
   }
@@ -374,17 +377,24 @@
   // ---------- N04: the quarterback layer ----------
   // Per game: each side's starter (the passer with the most dropbacks) and every
   // passer's dropbacks (passes, sacks, scrambles) and EPA on them.
+  // tune.qbRuns (N15, test setting): a quarterback's own runs (a ball carrier who also
+  // dropped back for that offense in the game: designed runs, sneaks, read-option keepers)
+  // count as his plays too.
+  const tune = { qbRuns: false };
   function qbOf(g, ep) {
-    if (g._qb && g._qbEp === ep) return g._qb;
+    if (g._qb && g._qbEp === ep && g._qbRuns === tune.qbRuns) return g._qb;
     if (!g._epa || g._ep !== ep) {
       g._epa = epaOf(g, ep);
       g._ep = ep;
     }
     const per = new Map();
+    const passers = new Set(g._epa.filter((r) => r.qb).map((r) => `${r.qb}|${r.off}`));
     for (const r of g._epa) {
-      if (!r.qb) continue;
-      const k = `${r.qb}|${r.off}`;
-      const x = per.get(k) || { name: r.qb, team: r.off, e: 0, n: 0, eG: 0, nG: 0 };
+      const name = r.qb || (tune.qbRuns && r.rush && passers.has(`${r.rush}|${r.off}`) ? r.rush : null);
+      if (!name) continue;
+      const k = `${name}|${r.off}`;
+      const x = per.get(k) || { name, team: r.off, e: 0, n: 0, eG: 0, nG: 0, runs: 0 };
+      if (!r.qb) x.runs++;
       x.e += r.epa;
       x.n++;
       // Garbage time (N07): the offense's win chance under 10% or over 90%.
@@ -394,6 +404,7 @@
     const lead = (team) => [...per.values()].filter((x) => x.team === team).sort((a, b) => b.n - a.n)[0]?.name || null;
     g._qb = { per: [...per.values()], home: lead(g.home), away: lead(g.away) };
     g._qbEp = ep;
+    g._qbRuns = tune.qbRuns;
     return g._qb;
   }
   const GARBAGE = 0.1;
@@ -1645,5 +1656,5 @@
     return { rows, games: games.length, perGame, lastWeek, at: Date.now() };
   }
 
-  SB.nflStat = { loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, runWP, fitWP, wpRows, wpOf, fit4th, fourth, runPre, qbSeason, receiverSeason, wrValue, live: { refresh, tick, ensure, teamQB, liveEPA, liveFourth, qbNow, wpFn, fourth, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
+  SB.nflStat = { tune, loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, runWP, fitWP, wpRows, wpOf, fit4th, fourth, runPre, qbSeason, receiverSeason, wrValue, live: { refresh, tick, ensure, teamQB, liveEPA, liveFourth, qbNow, wpFn, fourth, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
 })();

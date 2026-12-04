@@ -419,7 +419,7 @@
       <div class="bracket cfb-bracket"><section class="br-conf"><div class="br-grid">
         ${col('First round', fr)}${col('Quarterfinals', qf)}${col('Semifinals', sf)}${col('Final', [fin])}
       </div></section></div>
-      <p class="st-note">★ conference champion (${mode === 'projected' ? 'projected' : 'today’s leader'}). Seeds by ${src}; the five best-ranked champions are in, then the best-ranked teams left. ${out.length ? `First ones out: ${out.map((t) => `${rankOf(t.id)} ${esc(t.short)}`).join(', ')}. ` : ''}Each game's chance is from the ratings below; first-round games are on the higher seed's campus, the rest neutral, and the favorite moves on. The committee re-ranks every week, so a loss this week moves a team more than this shows.</p>`;
+      <p class="st-note">★ conference champion (${mode === 'projected' ? 'projected' : 'today’s leader'}). Seeds by ${src}; the five best-ranked champions are in (a champion outside the Top 25 placed by our rating: our guess at the committee’s order), then the best-ranked teams left. ${out.length ? `First ones out: ${out.map((t) => `${rankOf(t.id)} ${esc(t.short)}`).join(', ')}. ` : ''}Each game's chance is from the ratings below; first-round games are on the higher seed's campus, the rest neutral, and the favorite moves on. The committee re-ranks every week, so a loss this week moves a team more than this shows.</p>`;
   }
 
   // ---------- drawing ----------

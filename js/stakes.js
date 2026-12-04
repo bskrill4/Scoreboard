@@ -30,7 +30,7 @@
     // now: the projection from today's records (this week's games already played count), for the watch index.
     nfl: { ensure: () => SB.nflStandings?.ensure?.(), X: () => SB.nflStandings?.weekly?.(), now: () => SB.nflStandings?.projected?.(), po: 'Playoffs', ti: 'Super Bowl', poLong: 'making the playoffs', tiLong: 'winning the Super Bowl' },
     nhl: { ensure: () => SB.nhlStandings?.ensure?.(), X: () => SB.nhlStandings?.projected?.(), po: 'Playoffs', ti: 'Cup', poLong: 'making the playoffs', tiLong: 'winning the Stanley Cup' },
-    ncaaf: { ensure: () => SB.cfbStandings?.ensure?.(), X: () => SB.cfbStandings?.projected?.(), po: 'Playoff', ti: 'Title', poLong: 'making the College Football Playoff (today’s rankings, the champions’ automatic bids)', tiLong: 'winning the national title' },
+    ncaaf: { ensure: () => SB.cfbStandings?.ensure?.(), X: () => SB.cfbStandings?.projected?.(), po: 'Playoff', ti: 'Title', poLong: 'making the College Football Playoff (today’s rankings, the champions’ automatic bids; a champion outside the Top 25 is placed by our rating, our guess at the committee’s order)', tiLong: 'winning the national title' },
     'eng.1': { ensure: () => SB.eplProj?.ensure?.(), X: () => SB.eplProj?.projected?.(), po: 'Top 4', ti: 'Title', poLong: 'a Champions League place', tiLong: 'winning the league' },
     'uefa.champions': { ensure: () => SB.uclProj?.ensure?.(), X: () => SB.uclProj?.projected?.(), po: 'Top 24', ti: 'Trophy', poLong: 'a top-24 finish (on to the knockouts)', tiLong: 'winning the Champions League' },
   };

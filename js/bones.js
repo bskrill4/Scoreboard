@@ -39,8 +39,12 @@
     return logit((wins + HOME_PRIOR_GAMES * prior) / (n + HOME_PRIOR_GAMES));
   }
   const MODEL_TTL = 3 * 36e5; // rebuild after a few hours, so last night's games count
-  // Share of a player's minutes lost, by injury-report status.
-  const OUT_SHARE = { out: 1, doubtful: 1, questionable: 0.5, 'day-to-day': 0.3 };
+  // Share of a player's minutes lost, by injury-report status. Out: 0.92 since Dec 4
+  // (T30's injury log: players listed Out lost 91.6% of their usual minutes, 8 of 94
+  // played; day-to-day lost 30.1%, the guess). A player counts as ruled out (left off
+  // lineups, named as missing) at OUT_FULL or more.
+  const OUT_SHARE = { out: 0.92, doubtful: 1, questionable: 0.5, 'day-to-day': 0.3 };
+  const OUT_FULL = OUT_SHARE.out;
 
   // ---------- the season's finished games, with each game's player rows ----------
   let seasonP = null;
@@ -293,7 +297,7 @@
       if (withX.length < 2 || without.length < 2) continue;
       const gains = [];
       for (const id of proj.keys()) {
-        if (id === x || (out.get(id) || 0) >= 1) continue;
+        if (id === x || (out.get(id) || 0) >= OUT_FULL) continue;
         const gain = mean(without, id) - mean(withX, id);
         if (gain > 0) gains.push([id, gain]);
       }
@@ -339,7 +343,7 @@
     const missing = [];
     for (const [pid, share] of out) {
       const p = m.players.get(pid);
-      if (p && p.team === teamId && share >= 1) missing.push(p.name);
+      if (p && p.team === teamId && share >= OUT_FULL) missing.push(p.name);
     }
     return { bones, missing };
   }
@@ -361,7 +365,7 @@
     const lineup = rotation(m, teamId, out);
     if (!lineup) return [];
     return lineup
-      .filter((x) => x.avg >= minMin && (out.get(x.id) || 0) < 1)
+      .filter((x) => x.avg >= minMin && (out.get(x.id) || 0) < OUT_FULL)
       .map((x) => ({ id: x.id, name: x.p.name, per36: x.p.rate * 36, mpg: x.avg }))
       .sort((a, b) => b.per36 - a.per36)
       .slice(0, n);
@@ -379,7 +383,7 @@
         const share = OUT_SHARE[status.toLowerCase()];
         const id = String(i.athlete?.id || '');
         if (share && id) out.set(id, share);
-        list.push({ id, name: i.athlete?.displayName || '', short: i.athlete?.shortName || i.athlete?.displayName || '', status, out: (share || 0) >= 1 });
+        list.push({ id, name: i.athlete?.displayName || '', short: i.athlete?.shortName || i.athlete?.displayName || '', status, out: (share || 0) >= OUT_FULL });
       }
     }
     return { out, byTeam };
