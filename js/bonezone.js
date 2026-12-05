@@ -392,15 +392,18 @@
     saveTracked();
   }
   // The board calls this on its pregame refresh, so the bets keep up with the lines
-  // until the first tip even when the Bone Zone isn't open: in the 6 hours before a
-  // night's first tip, every 30 minutes, then every 10 in the last hour (each read
-  // fetches the night's game summaries, so not more often than that).
+  // until the first tip even when the Bone Zone isn't open: from 18 hours before a
+  // night's first tip, hourly, then every 30 minutes in the last 6 hours and every 10
+  // in the last hour (each read fetches the night's game summaries, so not more often
+  // than that). Until Dec 5 the window was 6 hours, so a morning visit logged the
+  // night's picks but not its best bets.
   let betsAt = 0;
   let betsBusy = false;
   async function refreshBets(nextTip) {
     const now = Date.now();
-    const every = nextTip - now <= 36e5 ? 10 * 60e3 : 30 * 60e3;
-    if (betsBusy || now - betsAt < every || !(nextTip > now) || nextTip - now > 6 * 36e5) return;
+    const left = nextTip - now;
+    const every = left <= 36e5 ? 10 * 60e3 : left <= 6 * 36e5 ? 30 * 60e3 : 60 * 60e3;
+    if (betsBusy || now - betsAt < every || !(left > 0) || left > 18 * 36e5) return;
     betsBusy = true;
     betsAt = now;
     try {

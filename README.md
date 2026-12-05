@@ -17,7 +17,15 @@ browser's localStorage, and a browser that loses its site data loses them. Serve
 page keeps a copy in `data/ledger.json` (out of git): read at load, before the stores, and merged entry by entry (an
 entry is never dropped; when both copies have it, the one that knows more wins: settled, then closing price), then
 written back within a minute of any change and when the page is hidden. Opened from a file or a static server, it
-does nothing. The two machines keep separate copies (the folder isn't in git).
+does nothing. The two machines keep separate copies (the folder isn't in git). Since Dec 5 it also backs up the
+**stakes log** (`sb.stakesLog`, `js/stakes.js`): each game's stakes (the watch index's playoff or title swing) as last
+priced before it ended, which the index falls back on when the projection no longer prices the game, so a replay shows
+a title game at its real weight (the projection only prices today's unplayed games).
+**Slate logger** (`tools/log-slate.ps1`, since Dec 5): the ledgers only fill while a page is open before tip-off, and
+days went unlogged. The script opens the board in a headless Edge (its own profile) for a few minutes, starting
+`server.py` if it isn't running, so the picks, best bets, injury reports and stakes are read and written to
+`data/ledger.json`; run hourly (Windows Task Scheduler) through the afternoon and evening, each game is logged close
+to its tip. Each run adds a line to `data/logger.log`.
 
 - `?replay` replays last night's slate from its play-by-play (handy when nothing is live).
 - `?replay=20261108&speed=30&skip=120` picks the date, the speed, and how many minutes to skip ahead.
@@ -460,8 +468,9 @@ price, the biggest edges lost money for both metrics, and the cap did better on 
 ones (within noise). The card names the bigger edge it left out, and (until BONES left the zone on Nov 26) BONES's card noted it hadn't beaten the
 closing line this season. Each night's capped and uncapped bets per metric are tracked in this browser
 (`sb.bestBets`): saved each time the skull's forecast is read, and since Nov 28 also by the board while it's open
-(`SB.boneZone.bets.refresh`, every 30 minutes in the 6 hours before the night's first tip, every 10 in the last
-hour), so they follow the lines. A night's bets all **lock together at its first tip-off** (the card says when);
+(`SB.boneZone.bets.refresh`: since Dec 5 from 18 hours before the night's first tip, hourly, then every 30 minutes
+in the last 6 hours and every 10 in the last hour; until then only the last 6 hours, so a morning visit logged the
+picks but not the bets), so they follow the lines. A night's bets all **lock together at its first tip-off** (the card says when);
 a night first read after that isn't recorded. Settled at the final, with the record under each card; settling also
 saves the side's **closing moneyline** (`close`), and the Models page's ledger shows **closing line value** (the
 closing price's implied chance minus ours, in points: positive means we beat the close).

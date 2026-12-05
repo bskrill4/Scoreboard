@@ -62,11 +62,53 @@
   // 200 in all). { level, value (0-2), L } or null.
   function weight(g) {
     const s = of(g, true);
-    if (!s) return null;
+    if (!s) return logged(g);
     const level = g.postseason ? 'ti' : 'po';
     const W = swing(s.S);
     const value = Math.abs(W.home[level]) + Math.abs(W.away[level]);
-    return Number.isFinite(value) ? { level, value, L: s.L } : null;
+    if (!Number.isFinite(value)) return logged(g);
+    log(g, level, value);
+    return { level, value, L: s.L };
+  }
+
+  // The stakes log (since Dec 5, 'sb.stakesLog', backed up by js/ledger.js): each
+  // game's stakes as last priced before it ended, so a replay (whose projection
+  // only prices today's unplayed games) and the morning review see a title game
+  // at its real weight. { id: { t, lg, level, value } }; kept 60 days.
+  const LOG_KEY = 'sb.stakesLog';
+  const KEEP_DAYS = 60;
+  // Read on first use, not at load: js/ledger.js (loaded after this file) merges the
+  // server's copy into localStorage first.
+  let stakesLog = null;
+  const book = () => {
+    if (!stakesLog)
+      try {
+        stakesLog = JSON.parse(localStorage.getItem(LOG_KEY) || '{}') || {};
+      } catch (e) {
+        stakesLog = {};
+      }
+    return stakesLog;
+  };
+  let logTimer = null;
+  function log(g, level, value) {
+    if (g.state === 'final' || /[?&]replay/.test(location.search)) return;
+    const id = espnId(g);
+    const v = +value.toFixed(4);
+    const cur = book()[id];
+    if (cur && cur.value === v && cur.level === level) return;
+    stakesLog[id] = { t: g.start || Date.now(), lg: keyOf(g), level, value: v };
+    clearTimeout(logTimer);
+    logTimer = setTimeout(() => {
+      const cutoff = Date.now() - KEEP_DAYS * 864e5;
+      for (const [k, e] of Object.entries(stakesLog)) if (e.t < cutoff) delete stakesLog[k];
+      try {
+        localStorage.setItem(LOG_KEY, JSON.stringify(stakesLog));
+      } catch (e) {}
+    }, 1000);
+  }
+  function logged(g) {
+    const e = book()[espnId(g)];
+    return e && Number.isFinite(e.value) ? { level: e.level, value: e.value, L: LEAGUES[keyOf(g)], logged: true } : null;
   }
 
   // Each team's chance of each level given win chances w = { h, a, d }.
@@ -185,5 +227,5 @@
     return `<div class="sk-soccer"><em>At stake</em>${team('home', 0)}${team('away', 1)}</div>`;
   }
 
-  SB.stakes = { of, at, swing, weight, chip, panel, soccerLine, LEAGUES };
+  SB.stakes = { of, at, swing, weight, chip, panel, soccerLine, LEAGUES, log: book };
 })();

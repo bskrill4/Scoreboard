@@ -8,7 +8,7 @@
 // On a host without the endpoint (a static server) it does nothing.
 (function () {
   const SB = (window.SB = window.SB || {});
-  const KEYS = ['sb.bestBets', 'sb.moussaPicks', 'sb.moussa2Picks', 'sb.bonesPicks', 'sb.nflPicks', 'sb.injuryLog'];
+  const KEYS = ['sb.bestBets', 'sb.moussaPicks', 'sb.moussa2Picks', 'sb.bonesPicks', 'sb.nflPicks', 'sb.injuryLog', 'sb.stakesLog'];
   const URL = 'ledger';
   const read = (k) => {
     try {

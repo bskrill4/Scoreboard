@@ -62,6 +62,8 @@ range for the change; when it includes 0, the change is within noise.
 | T37 | Nov 29 | Do teams fall apart without their lead guard by more than the model predicts? | No: teams without a lead guard land within 1 point of the model's win chance (±2.9); creators of any position −3 ± 2.6, within noise | Rejected (informational); **Re-run** |
 | T38 | Dec 3 | One possession ending twice on the same clock (an offensive foul's two rows, and-ones) counted once in MOUSSA V2 | Last season +0.0005 / +0.0006 a game, beyond noise; this season −0.0019 (fouls, beyond noise) / −0.0013 (all); players move 0.2 per 36 at most; MOUSSA and BONES untouched | **Adopted** ('all', the user's call); **Re-run** |
 | T39 | Dec 4 | MOUSSA V2 crediting the defense for drawn charges only, not every offensive foul | Last season −0.0026 (beyond noise, worse), this season +0.0073 (beyond noise, better); the T34 split again | **Adopted** (charges only, the user's call, Dec 4: push-offs are called differently this season); **Re-run** |
+| T42 | Dec 4 | MOUSSA V2's guard tilt: its assist-by-difficulty and late-clock-miss parts re-run, each switched off | Assist: last season +0.0016 (helps, beyond noise), this season −0.0028 (hurts, beyond noise). Late misses: +0.0020 (beyond noise) / −0.0002 (noise) | Both kept (assist: the user's call, Dec 4); **Re-run** |
+| T43 | Dec 5 | Do MOUSSA's low-minute bigs (R. Williams, Bamba, Kalkbrenner, Sharpe) rate high because they face bench units? | Opponent fives barely differ (sd 1.7 on a 60 sum a 36); a player's rating vs his opponents' r .10 (better players face better fives); Kalkbrenner/Sharpe −0.7 sd, worth ~0.2 of a 23 rating | No bias found; no change |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -1467,6 +1469,55 @@ loses 31.2, a 300-minute player 0.09 at the median. Lost most: Isaiah Jackson �
 (top 150, losing least): D. Jones Jr. #84 → #76, Curry #62 → #55, Hyland #90 → #81, VanVleet #87 → #80, Ty Jerome
 #76 → #70, Caruso #112 → #106. The top 4 (Wembanyama, Sengun, Giannis, Dončić) don't move.
 
+### T42: MOUSSA V2's guard tilt (Dec 4)
+**Basis.** The ten biggest MOUSSA / V2 disagreements (Rankings, per minute: Mitchell Robinson #95 / #188, Fox
+#206 / #114, Murphy #98 / #189, Trae Young #191 / #122, ...). Splitting both models' credit by play type, this
+season, 279 players with 250+ minutes, V2 less MOUSSA a 36 minutes:
+
+| | Late misses, teammates' share | Own misses | Assists | Own makes | Net |
+|---|---|---|---|---|---|
+| Guards (137) | −0.011 | +0.013 | +0.005 | −0.001 | **+0.009** |
+| Forwards (103) | −0.012 | +0.011 | +0.003 | −0.005 | −0.001 |
+| Centers (39) | −0.013 | +0.008 | +0.001 | −0.010 | **−0.010** |
+
+(Player-to-player spread of the net: 0.013.) Two of V2's parts (T33) do it: a late-clock miss (21s+ into the
+possession, 17% of misses) is split half to the shooter, half to the other four, and everyone pays the share while
+mostly guards get the relief; the passer's share of a make grows with how easy the shot was (up to 50% of a dunk),
+so lob finishers lose (Robinson's twos 0.080 → 0.062) and playmakers gain (Young's assists 0.061 → 0.077). The rest
+of the ten is the per-possession denominator (T37): Murphy, Jones Jr. and Oubre play unusually high-leverage minutes
+(0.129 / 0.122 / 0.115 weighted possessions a minute, median 0.109), which MOUSSA's per-minute rating rewards and
+V2's doesn't (Murphy #130 per minute, #192 per possession in V2). Robinson has the smallest sample (16 games, 283
+minutes). No bug found. T33 tested these parts on 192 games of this season; re-run on 325.
+**Procedure.** V2 as it stands (charges only, T39) against V2 with `V3.on.assist` false (MOUSSA's own split) and
+with `V3.on.late` false (the shooter keeps the whole miss), each season replayed, V2's backtest, paired bootstrap
+(90%). + means the part helps.
+**Result.**
+
+| Part | Last season (1,130) | This season (247) |
+|---|---|---|
+| Assist by difficulty | +0.0016 [+0.0002, +0.0028] | **−0.0028 [−0.0054, −0.0005]** |
+| Late-clock miss sharing | +0.0020 [+0.0006, +0.0033] | −0.0002 [−0.0036, +0.0028] |
+
+This season without the assist part: 171/247 winners against 168, log-loss −0.5877 against −0.5905.
+**Status.** Late-miss sharing stays (better last season beyond noise, even this season). Assist by difficulty
+splits beyond noise both ways, like T34/T39; **kept** by the user's call (Dec 4): the rule is right in principle, and
+this season's gain without it likely reflects a season that rewards rating centers high (`V3.on.assist` switches it). **Re-run**
+mid-December with T33. The late-clock bucket is estimated (no shot clock in the feed; a non-shooting foul's
+14-second reset isn't modeled), a known soft spot.
+
+### T43: Opponent strength behind the low-minute bigs (Dec 5)
+**Basis.** MOUSSA's per-minute top 12 has four bigs under 21 minutes a game (Robert Williams III 27.1 a 36, Mo
+Bamba 25.5, Ryan Kalkbrenner 23.4, Day'Ron Sharpe 22.7). If backups rate high by playing against backups, the
+pick model (rate × minutes) would over-value deep benches.
+**Procedure.** Every lineup stint this season (`_lineups`): each player's opponents on the floor, the five's
+season MOUSSA a 36 (shrunk by 150 minutes) summed, weighted by time. 279 players with 250+ minutes.
+**Result.** Opponent fives average 60.1 a 36, sd 1.7 across players. Minutes a game against opponent strength r
+.45 (starters face starters), but rating against opponent strength r .10, the wrong sign for the worry. Kalkbrenner
+and Sharpe face fives 1.1 weaker (−0.7 sd; a fifth of it, ~0.2, is his share), Bamba 5.0 stronger (+2.9 sd),
+Williams +0.5; Bones Hyland is the softest schedule in the group (−2.9, −1.7 sd).
+**Status.** No bias worth a term: opponent strength moves a rating by a few tenths. The bigs' standing is their
+play this season (T42's reading).
+
 ### N15: The quarterback's runs (Dec 4)
 **Basis.** The second outside review (Gemini, its "N14"): the QB layer rates a quarterback on dropbacks only
 (passes, sacks, scrambles ESPN logs as passes), so a dual threat's designed runs are invisible.
@@ -1514,6 +1565,7 @@ QBs log under 15 runs; the ranking barely changes.
 | T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
 | T38 | Mid-December, with T33 | This season's loss from counting each possession once holding beyond noise as games add up (switch back to false) |
 | T39 | Mid-December, with T33/T34 | Charges only (adopted Dec 4 on this season's sign) losing its gain this season: back to 'fouls' |
+| T42 | Mid-December, with T33 | The assist part's split between seasons settling one way; late-miss sharing falling behind on this season |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
 | N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |
