@@ -371,6 +371,7 @@
   try {
     tracked = JSON.parse(localStorage.getItem(BETS_KEY) || '{}') || {};
   } catch (e) {}
+  (SB.ledgerHooks = SB.ledgerHooks || {})[BETS_KEY] = { get: () => tracked, set: (v) => ((tracked = v), saveTracked()) };
   const saveTracked = () => {
     try {
       localStorage.setItem(BETS_KEY, JSON.stringify(tracked));
@@ -942,6 +943,6 @@
 
   // The best-bet tracker, read by the Models page (js/models.js): every tracked
   // bet by its key (night|metric|c or u), and settling the ones whose games are over.
-  const bets = { all: () => ({ ...tracked }), settle: settleBets, refresh: refreshBets, trackNfl, profit, implied, EDGE_CAP };
+  const bets = { all: () => ({ ...tracked }), settle: settleBets, refresh: refreshBets, status: () => ({ at: betsAt, busy: betsBusy }), trackNfl, profit, implied, EDGE_CAP };
   SB.boneZone = { render, refresh, favoredHome, UPSET_MIN, bets };
 })();

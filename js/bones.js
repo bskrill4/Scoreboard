@@ -802,6 +802,8 @@
       picks = JSON.parse(localStorage.getItem(key) || '{}') || {};
     } catch (e) {}
     let saveTimer = null;
+    // The shared ledger merges into the store when it arrives (js/ledger.js).
+    (SB.ledgerHooks = SB.ledgerHooks || {})[key] = { get: () => picks, set: (v) => ((picks = v), savePicks()) };
     function savePicks() {
       clearTimeout(saveTimer);
       saveTimer = setTimeout(() => {
@@ -867,6 +869,7 @@
     injLog = JSON.parse(localStorage.getItem(INJ_KEY) || '{}') || {};
   } catch (e) {}
   let injTimer = null;
+  (SB.ledgerHooks = SB.ledgerHooks || {})[INJ_KEY] = { get: () => injLog, set: (v) => (injLog = v) };
   const injuryLog = {
     record(eventId, t, inj, m, teamIds) {
       if (!inj || !(t > Date.now())) return;
@@ -876,7 +879,7 @@
         const usual = new Map((rot || []).map((x) => [x.id, x.avg]));
         for (const x of inj.byTeam[String(team)] || []) if (x.id) players[x.id] = { name: x.name, team: String(team), status: x.status, usual: +(usual.get(x.id) || 0).toFixed(1) };
       }
-      injLog[eventId] = { t, players };
+      injLog[eventId] = { t, players, at: Date.now() }; // at: when read (since Dec 6), for merging copies
       clearTimeout(injTimer);
       injTimer = setTimeout(() => {
         const cutoff = Date.now() - KEEP_DAYS * 864e5;
