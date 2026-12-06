@@ -15,7 +15,10 @@
 //          expected points), Game flow (the margin over time, largest leads,
 //          lead changes, ties, biggest runs), By quarter (line score and team
 //          stats).
-//   right: Play by play (the latest plays), Defense (BONES on defense, with
+//          What's riding on it (since Nov 29: the game's WPA, pWPA and cWPA,
+//          what it's worth toward the playoffs and the title; js/stakes.js).
+//   right: What stands out (only what's statistically unusual: js/standouts.js;
+//          since Nov 28), Play by play (the latest plays), Defense (BONES on defense, with
 //          steals and blocks), Rotation (who's been on longest, who's resting,
 //          minutes).
 // Hockey and football get their own sets (SETS below), built the same way
@@ -98,10 +101,12 @@
     basketball: {
       left: [
         ['shots', 'Shot chart', 'every attempt · filled = made'],
-        ['flow', 'Game flow', 'margin over time'],
+        ['flow', 'Game flow', 'leads, runs, ties'],
         ['quarters', 'By quarter', ''],
+        ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
       ],
       right: [
+        ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
         ['pbp', 'Play by play', 'latest first'],
         ['defense', 'Defense', () => `${SB.impact.name()} on defense`],
         ['rotation', 'Rotation', 'minutes · current stretch'],
@@ -109,11 +114,13 @@
     },
     hockey: {
       left: [
-        ['flow', 'Game flow', 'margin over time'],
+        ['flow', 'Game flow', 'leads, runs, ties'],
         ['periods', 'By period', 'goals and shots on goal'],
         ['scoring', 'Scoring summary', ''],
+        ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
       ],
       right: [
+        ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
         ['pbp', 'Play by play', 'latest first'],
         ['skaters', 'Skaters', 'points · shots · hits'],
         ['penalties', 'Penalties', 'latest first'],
@@ -121,18 +128,23 @@
     },
     football: {
       left: [
-        ['flow', 'Game flow', 'margin over time'],
+        ['flow', 'Game flow', 'leads, runs, ties'],
         ['fbquarters', 'By quarter', 'line score and team totals'],
         ['scoring', 'Scoring summary', ''],
+        ['stakes', 'What’s riding on it', 'WPA · pWPA · cWPA'],
       ],
       right: [
+        ['notable', 'What stands out', 'about 1 game in 40 or rarer'],
         ['pbp', 'Play by play', 'latest first'],
         ['turnovers', 'Turnovers & misses', 'drives that ended empty'],
         ['explosive', 'Explosive plays', '20+ yards'],
       ],
     },
   };
-  const setOf = (league) => (league === 'nhl' ? 'hockey' : SB.league.football(league) ? 'football' : 'basketball');
+  // The NFL's set: college football's, with expected points (js/nflstat.js) where
+  // college has yards: Biggest plays for Explosive plays.
+  SETS.nfl = { left: SETS.football.left, right: SETS.football.right.map((x) => (x[0] === 'explosive' ? ['big', 'Biggest plays', 'by expected points added'] : x)) };
+  const setOf = (league) => (league === 'nhl' ? 'hockey' : league === 'nfl' ? 'nfl' : SB.league.football(league) ? 'football' : 'basketball');
   let builtSet = null;
   function build() {
     const mk = (cls, list) => {
@@ -174,6 +186,14 @@
   function draw(g) {
     const plays = (g.plays || []).slice(0, g.playN ?? (g.plays || []).length);
     const ctx = { g, plays, events: scoreEvents(plays) };
+    // NFL: each run or pass snap's expected points added (the NFL stat's 2025 surface).
+    if (g.league === 'nfl' && SB.nflStat?.live?.liveEPA) {
+      SB.nflStat.live.ensure?.(); // the season, for the quarterbacks' ratings
+      try {
+        ctx.ep = SB.nflStat.live.liveEPA(g, plays);
+        ctx.fourth = SB.nflStat.live.liveFourth?.(g, plays) || null;
+      } catch (e) {}
+    }
     for (const s of sides) {
       for (const sec of s.querySelectorAll('.fw')) {
         const body = sec.querySelector('.fw-body');
@@ -288,28 +308,6 @@
   // ---------- Game flow ----------
   function flow({ g, events }) {
     if (!events.length) return empty('The flow fills in as the game goes');
-    const total = Math.max(g.reg, g.elapsed);
-    const big = Math.max(5, ...events.map((e) => Math.abs(e.h - e.a)));
-    const X = (t) => ((t / total) * 100).toFixed(2);
-    const Y = (m) => (20 - (m / big) * 18).toFixed(2);
-    // A line through every score (not steps: easier on the eye at this size).
-    let d = `M0 20`;
-    for (const e of events) d += `L${X(e.p.elapsed)} ${Y(e.h - e.a)}`;
-    const end = events[events.length - 1];
-    d += `L${X(g.elapsed)} ${Y(end.h - end.a)}`;
-    const area = `${d}V20Z`;
-    const qs = [];
-    for (let t = g.quarter; t < total - 1; t += g.quarter) qs.push(`<path class="fl-q" d="M${X(t)} 0V40"/>`);
-    const id = `fl${g.id}`;
-    const chart = `<svg class="fl-chart" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Score margin over the game">
-      <defs><clipPath id="${id}u"><rect x="0" y="0" width="100" height="20"/></clipPath><clipPath id="${id}d"><rect x="0" y="20" width="100" height="20"/></clipPath></defs>
-      ${qs.join('')}
-      <path d="M0 20H100" class="fl-zero"/>
-      <path d="${area}" fill="${g.home.css}" opacity=".35" clip-path="url(#${id}u)"/>
-      <path d="${area}" fill="${g.away.css}" opacity=".35" clip-path="url(#${id}d)"/>
-      <path d="${d}" class="fl-line"/>
-    </svg>
-    <div class="fl-keys"><span style="color:${g.home.css}">▲ ${esc(g.home.abbr)} ahead</span><span style="color:${g.away.css}">▼ ${esc(g.away.abbr)} ahead</span></div>`;
     // Largest leads, biggest unanswered runs.
     const lead = { home: { n: 0, p: null }, away: { n: 0, p: null } };
     const run = { home: { n: 0, p: null }, away: { n: 0, p: null } };
@@ -328,7 +326,8 @@
     const cell = (side, v, p) =>
       v ? `<span style="color:${g[side].css}">${esc(g[side].abbr)} <b>${v}</b>${p ? ` <em>${esc(when(g, p))}</em>` : ''}</span>` : `<span class="dim">${esc(g[side].abbr)} –</span>`;
     const runOf = (s) => (run[s].n >= 6 ? `${run[s].n}-0` : null);
-    return `${chart}<div class="fl-stats">
+    // The margin chart itself was dropped Dec 1: the card's win probability chart, right beside it, shows the same game.
+    return `<div class="fl-stats">
       <small>Largest lead</small>${cell('away', lead.away.n, lead.away.p)}${cell('home', lead.home.n, lead.home.p)}
       <small>Best run</small>${cell('away', runOf('away'), runOf('away') && run.away.p)}${cell('home', runOf('home'), runOf('home') && run.home.p)}
       <small>Lead changes</small><span><b>${g.leadChanges || 0}</b></span><span><small class="in">Times tied</small> <b>${ties}</b></span>
@@ -398,7 +397,25 @@
   }
 
   // ---------- Play by play ----------
-  function pbp({ g, plays }) {
+  const epTag = (x) => (x ? `<span class="pb-ep${x.epa >= 0 ? ' up' : ''}" title="Expected points added: the offense's expected points after the snap minus before it">${x.epa >= 0 ? '+' : '−'}${Math.abs(x.epa).toFixed(1)}</span>` : '');
+  // A fourth down's call (N10, js/nflstat.js): the three choices in expected points,
+  // and whether the one made was the best.
+  const NAME4 = { go: 'go for it', fg: 'kick', punt: 'punt' };
+  function fourthTag(x) {
+    if (!x) return '';
+    const r = x.r;
+    const f = (v) => (v == null ? '–' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`);
+    const tip = `Expected points for the offense: go ${f(r.go)} (${Math.round(r.conv * 100)}% to convert) · field goal ${r.fg == null ? 'out of range' : `${f(r.fg)} (${Math.round(r.make * 100)}%)`} · punt ${r.punt == null ? 'too close to punt' : f(r.punt)}.${x.late ? ' Late and close: the clock and score matter more than this knows.' : ''}`;
+    const [cls, text] = x.late
+      ? ['even', `4th: ${NAME4[x.choice]} (late, close)`]
+      : x.lost == null
+      ? ['even', `4th: ${NAME4[x.choice]}`]
+      : x.lost < 0.15
+      ? ['ok', x.choice === r.best ? '4th: right call' : '4th: close call']
+      : ['bad', `4th: should ${NAME4[r.best]} (−${x.lost.toFixed(1)})`];
+    return `<span class="pb-4th ${cls}" title="${esc(tip)}">${text}</span>`;
+  }
+  function pbp({ g, plays, ep, fourth }) {
     const bb = setOf(g.league) === 'basketball';
     const list = plays.filter((p) => !p.isSub && !p.admin && p.text && !/^On-Ice Official|^Official/i.test(p.text)).slice(bb ? -14 : -7).reverse(); // as many as fit
     if (!list.length) return empty('Plays appear at tip-off');
@@ -408,7 +425,7 @@
         const swing = Math.abs(p.delta || 0) >= 0.04 && s ? `<span class="pb-sw" style="--tc:${g[p.delta > 0 ? 'home' : 'away'].css}">${p.delta > 0 ? g.home.abbr : g.away.abbr} +${Math.round(Math.abs(p.delta) * 100)}%</span>` : '';
         return `<li class="${p.scoring ? 'sc' : ''}" style="--tc:${s ? g[s].css : 'var(--line)'}">
           <span class="pb-when">${esc(when(g, p))}</span>
-          <span class="pb-text">${bb ? esc(p.text) : clip(p.text)}${swing}</span>
+          <span class="pb-text">${bb ? esc(p.text) : clip(p.text)}${swing}${ep ? epTag(ep.get(p)) : ''}${fourth ? fourthTag(fourth.get(p)) : ''}</span>
           ${p.scoring ? `<b class="pb-score">${p.away}–${p.home}</b>` : ''}
         </li>`;
       })
@@ -570,7 +587,7 @@
   }
 
   // ---------- Football: by quarter ----------
-  function fbquarters({ g, events }) {
+  function fbquarters({ g, events, ep }) {
     if (!events.length && !(g.players || []).length) return empty('Fills in at kickoff');
     const ls = lineScore(g, events, 4);
     const st = { away: { pass: 0, rush: 0, td: 0, int: 0, sacks: 0, fg: 0 }, home: { pass: 0, rush: 0, td: 0, int: 0, sacks: 0, fg: 0 } };
@@ -596,7 +613,8 @@
       vs(g, 'Interceptions thrown', A.int, H.int, A.int, H.int, true),
       vs(g, 'Sacks', A.sacks, H.sacks),
     ].join('');
-    return `${ls.html}<div class="fw-stats">${rows}</div><p class="fw-note">Yards read from the play-by-play text, so they can differ slightly from the official box score.</p>`;
+    const qbs = ep ? qbLines(g, ep) : '';
+    return `${ls.html}<div class="fw-stats">${rows}</div>${qbs || '<p class="fw-note">Yards read from the play-by-play text, so they can differ slightly from the official box score.</p>'}`;
   }
 
   // ---------- Football: turnovers and stops ----------
@@ -610,7 +628,7 @@
     [/blocked/i, 'Blocked', (t) => /punt|field goal|kick/i.test(t)],
     [/safety/i, 'Safety'],
   ];
-  function turnovers({ g, plays }) {
+  function turnovers({ g, plays, fourth }) {
     const list = [];
     for (const p of plays) {
       if (p.admin || !p.text) continue;
@@ -630,7 +648,22 @@
         const s = sideOf(g, p.off);
         return `<li style="--tc:${s ? g[s].css : 'var(--line)'}"><span class="pb-when">${esc(when(g, p))}</span><span class="pb-text">${s ? `<b>${esc(g[s].abbr)}</b> ` : ''}<b class="pb-tag">${tag}</b> · ${clip(p.text, 80)}</span></li>`;
       })
-      .join('')}</ol>${vs(g, 'Giveaways', count.away, count.home, count.away, count.home, true)}`;
+      .join('')}</ol>${vs(g, 'Giveaways', count.away, count.home, count.away, count.home, true)}${fourthRow(g, fourth)}`;
+  }
+  // Each side's expected points given away on fourth-down calls (late and close ones left out).
+  function fourthRow(g, fourth) {
+    if (!fourth?.size) return '';
+    const lost = { away: 0, home: 0 };
+    const n = { away: 0, home: 0 };
+    for (const [p, x] of fourth) {
+      const s = sideOf(g, p.off);
+      if (!s || x.late || x.lost == null) continue;
+      lost[s] += x.lost;
+      n[s]++;
+    }
+    if (!n.away && !n.home) return '';
+    const f = (v, k) => `${v.toFixed(1)} <small>(${k})</small>`;
+    return vs(g, '4th-down points given away', lost.away, lost.home, f(lost.away, n.away), f(lost.home, n.home), true);
   }
 
   // ---------- Football: explosive plays ----------
@@ -652,7 +685,61 @@
       .join('')}</ol>${vs(g, '20+ yard plays', count.away, count.home)}`;
   }
 
-  const PANELS = { shots, flow, quarters, pbp, defense, rotation, scoring, periods, skaters, penalties, fbquarters, turnovers, explosive };
+  // ---------- NFL: biggest plays by expected points ----------
+  // Every run or pass snap's EPA (js/nflstat.js, as the NFL stat's backtests count
+  // it): the six that moved the expected score most, either way, a 3rd-and-14
+  // conversion above a 25-yard gain on 1st-and-10; and each offense's total.
+  function big({ g, ep }) {
+    if (!ep) return empty('Not available for this game');
+    if (!ep.size) return empty(g.state === 'pre' ? 'Fills in at kickoff' : 'No snaps yet');
+    const tot = { away: 0, home: 0 };
+    for (const [p, x] of ep) {
+      const s = sideOf(g, p.off);
+      if (s) tot[s] += x.epa;
+    }
+    const list = [...ep].sort((a, b) => Math.abs(b[1].epa) - Math.abs(a[1].epa)).slice(0, 6);
+    const f = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
+    return `<ol class="pb-list">${list
+      .map(([p, x]) => {
+        const s = sideOf(g, p.off);
+        const yds = p.stat ? ` · ${p.stat} yds` : '';
+        return `<li class="${p.scoring ? 'sc' : ''}" style="--tc:${s ? g[s].css : 'var(--line)'}"><span class="pb-when">${esc(when(g, p))}</span><span class="pb-text">${s ? `<b>${esc(g[s].abbr)}</b> ` : ''}<b class="pb-ep${x.epa >= 0 ? ' up' : ''}">${f(x.epa)}</b>${yds} · ${clip(p.text, 80)}</span></li>`;
+      })
+      .join('')}</ol>${vs(g, 'Expected points added', tot.away, tot.home, f(tot.away), f(tot.home))}`;
+  }
+  // The quarterbacks today: each side's passer with the most dropbacks, his EPA a
+  // dropback today against his season, and his Rating (Rankings › NFL QBs).
+  function qbLines(g, ep) {
+    const by = { away: new Map(), home: new Map() };
+    for (const [p, x] of ep) {
+      if (!x.qb || !x.pass) continue;
+      const s = sideOf(g, p.off);
+      if (!s) continue;
+      const q = by[s].get(x.qb) || { name: x.qb, e: 0, n: 0 };
+      q.e += x.epa;
+      q.n++;
+      by[s].set(x.qb, q);
+    }
+    const lead = (s) => [...by[s].values()].sort((a, b) => b.n - a.n)[0] || null;
+    const A = lead('away');
+    const H = lead('home');
+    if (!A && !H) return '';
+    const f2 = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}`;
+    const row = (s, q) => {
+      if (!q) return '';
+      const now = SB.nflStat.live.qbNow?.(q.name);
+      const season = now?.season != null ? ` · season ${f2(now.season)}` : '';
+      const rating = now ? ` · rating ${now.rating >= 0 ? '+' : '−'}${Math.abs(now.rating).toFixed(1)}` : '';
+      return `<li style="--tc:${g[s].css}"><b>${esc(g[s].abbr)}</b> ${esc(q.name)} <span>${q.n} db · <b class="pb-ep${q.e >= 0 ? ' up' : ''}">${f2(q.e / q.n)}</b> a dropback${season}${rating}</span></li>`;
+    };
+    return `<ul class="fw-qbs" title="EPA a dropback (passes, sacks, scrambles) today, against his season; rating: points a game over a backup (Rankings › NFL QBs)">${row('away', A)}${row('home', H)}</ul>`;
+  }
+
+  // What stands out: only the statistically unusual (js/standouts.js).
+  const notable = (ctx) => (SB.standouts ? SB.standouts.html(ctx) : empty('Not available for this game'));
+  // What's riding on it: the game's stakes for the season (js/stakes.js; since Nov 29).
+  const stakes = (ctx) => (SB.stakes ? SB.stakes.panel(ctx) : empty('Not available for this game'));
+  const PANELS = { notable, stakes, shots, flow, quarters, pbp, defense, rotation, scoring, periods, skaters, penalties, fbquarters, turnovers, explosive, big };
 
   SB.focus = {
     id: () => (phase === 'off' ? null : focusId),
@@ -663,6 +750,7 @@
     },
     exit,
     render,
+    game: () => lastGame, // the game in focus (for testing the panels in the console)
     onChange(fn) {
       onChange = fn;
     },

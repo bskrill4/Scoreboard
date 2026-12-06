@@ -1,0 +1,106 @@
+# The ledger logger (since Dec 6): opens the board headless (tools/logger/run.mjs)
+# through the day and commits the day's picks, best bets, injury reports and stakes
+# to the `ledger` branch's ledger.json, which every page reads (js/ledger.js). No
+# secrets: the job's own GITHUB_TOKEN pushes the branch.
+#
+# Scheduled runs only fire from the default branch's copy of this file. The board
+# it runs comes from the repository variable LEDGER_BOARD_REF (Settings > Secrets and
+# variables > Actions > Variables), else the default branch.
+name: Ledger
+
+on:
+  schedule:
+    # UTC. US Central is UTC-6 in winter (UTC-5 in summer). GitHub can start a
+    # scheduled run 5-30 minutes late, and best bets lock at the night's first tip,
+    # so the runs come often before the usual 6-7 PM Central tips.
+    - cron: '17 12-23 * * *' # 6 AM - 5 PM Central, hourly (noon and weekend tips, NFL kickoffs)
+    - cron: '47 21-23 * * *' # 3:47 - 5:47 PM Central, the half hours before the evening tips
+    - cron: '17,47 0-2 * * *' # 6 - 8:47 PM Central, every half hour (later tips, west coast)
+    - cron: '17 3-5 * * *' # 9 - 11 PM Central (late tips; settles finished games)
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Most minutes to wait for the page'
+        default: '25'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ledger
+  cancel-in-progress: false
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the board
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ vars.LEDGER_BOARD_REF || github.event.repository.default_branch }}
+
+      - name: Read the current ledger
+        run: |
+          mkdir -p "$RUNNER_TEMP/ledger"
+          if git fetch --depth=1 origin ledger:refs/remotes/origin/ledger 2>/dev/null && git cat-file -e origin/ledger:ledger.json 2>/dev/null; then
+            git show origin/ledger:ledger.json > "$RUNNER_TEMP/ledger/ledger.json"
+          else
+            echo '{}' > "$RUNNER_TEMP/ledger/ledger.json"
+          fi
+          wc -c "$RUNNER_TEMP/ledger/ledger.json"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        working-directory: tools/logger
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      # The browser profile carries the season's cached game rows from run to run, so
+      # the models build in a minute instead of reading ~325 summaries first.
+      - name: Restore the browser profile
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/profile
+          key: logger-profile-${{ github.run_id }}
+          restore-keys: logger-profile-
+
+      - name: Log the slate
+        working-directory: tools/logger
+        run: node run.mjs --ledger "$RUNNER_TEMP/ledger/ledger.json" --profile "$RUNNER_TEMP/profile" --minutes "${{ inputs.minutes || '25' }}"
+
+      # Only localStorage is worth keeping; the HTTP and code caches would bloat every saved copy.
+      - name: Trim the browser profile
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/profile/Default/Cache" "$RUNNER_TEMP/profile/Default/Code Cache" "$RUNNER_TEMP/profile/Default/GPUCache" "$RUNNER_TEMP/profile/Default/Service Worker" "$RUNNER_TEMP/profile/GrShaderCache" "$RUNNER_TEMP/profile/ShaderCache"; du -sh "$RUNNER_TEMP/profile" || true
+
+      - name: Save the browser profile
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/profile
+          key: logger-profile-${{ github.run_id }}
+
+      - name: Commit the ledger
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          dir="$RUNNER_TEMP/ledger-branch"
+          if git rev-parse -q --verify refs/remotes/origin/ledger >/dev/null; then
+            git worktree add -B ledger "$dir" origin/ledger
+          else
+            git worktree add --orphan -b ledger "$dir"
+          fi
+          cp "$RUNNER_TEMP/ledger/ledger.json" "$dir/ledger.json"
+          cd "$dir"
+          git add ledger.json
+          if git diff --cached --quiet; then
+            echo 'No change to the ledger.'
+          else
+            git commit -q -m "Ledger $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push origin ledger
+          fi

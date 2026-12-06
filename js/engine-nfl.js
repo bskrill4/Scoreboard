@@ -250,6 +250,9 @@
       const wpMap = new Map();
       for (const w of summary.winprobability || []) wpMap.set(String(w.playId), w.homeWinPercentage);
       const hasFeedWP = wpMap.size > 0;
+      // N09 (Dec 2): the NFL's win chance from the NFL stat (js/nflstat.js) when the
+      // game has a pre-game line from the picks; ESPN's otherwise (and in college).
+      const ours = college ? null : SB.nflStat?.live?.wpFn?.(summary?.header?.id, homeId, { [homeId]: homeC.team?.abbreviation, [awayId]: awayC.team?.abbreviation }) || null;
 
       // A live game's drive can appear in both `previous` and `current`.
       const driveList = [];
@@ -347,6 +350,24 @@
         const t = times[i];
 
         let wp = hasFeedWP ? wpMap.get(pid) : modelWP(home - away, elapsed, REG_GAME, OT); // football's 10-minute OT, not the NBA's 5
+        if (ours && !phantom[i] && ADMIN.test(p.type?.text || '') && prevWP != null) wp = prevWP; // a timeout or quarter's end moves nothing
+        else if (ours && !phantom[i]) {
+          // After the play: the next real row's ball and clock (past timeouts and
+          // quarter ends); the latest play of a live game, its own end; the last of a
+          // finished one, the result.
+          let j = i + 1;
+          while (rows[j] && ADMIN.test(rows[j].p.type?.text || '') && !/end of (game|half)/i.test(rows[j].p.type?.text || '')) j++;
+          const nx = rows[j]?.p;
+          if (!nx && comp.status?.type?.completed) wp = home > away ? 1 : home < away ? 0 : 0.5;
+          else {
+            const nEl = nx ? elapsedAt(nx.period?.number || period, parseClock(nx.clock?.displayValue)) : elapsed;
+            // Regulation's end (or an overtime period's) with someone ahead: nothing left.
+            const into = (nEl - REG_GAME) % OT;
+            const left = nEl < REG_GAME ? REG_GAME - nEl : into === 0 && home !== away ? 0 : OT - into;
+            const st = (nx ? nx.start : p.end) || {};
+            wp = ours({ lead: home - away, down: st.down, dist: st.distance, ytg: st.yardsToEndzone, pos: st.possessionText, off: st.team?.id != null ? String(st.team.id) : null, left });
+          }
+        }
         if (wp == null || phantom[i]) wp = prevWP == null ? 0.5 : prevWP;
         const delta = prevWP == null ? 0 : wp - prevWP;
         const weight = SB.impact.weight(prevWP, elapsed, REG_GAME, OT);
@@ -377,7 +398,7 @@
           off,
           endTeam,
           scoring: !!p.scoringPlay,
-          s: { down: p.start?.down, dist: p.start?.distance, ytg: p.start?.yardsToEndzone },
+          s: { down: p.start?.down, dist: p.start?.distance, ytg: p.start?.yardsToEndzone, pos: p.start?.possessionText || '' }, // pos: "SEA 49" (js/nflstat.js reads field position from it)
           e: {
             down: p.end?.down,
             dist: p.end?.distance,
@@ -624,13 +645,7 @@
         else statusText = `${periodLabel(last.period)} ${last.clock}`.trim();
 
         // Same idea as the NBA: how far win probability has travelled recently.
-        let lo = 1;
-        let hi = 0;
-        for (let i = n - 1; i >= 0 && tape.plays[i].elapsed >= last.elapsed - 420; i--) {
-          lo = Math.min(lo, tape.plays[i].wp);
-          hi = Math.max(hi, tape.plays[i].wp);
-        }
-        vol = Math.max(0, hi - lo);
+        vol = SB.tape.swingRange(tape.plays, n, 420); // fading since Dec 2 (I07)
       }
 
       swings.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));

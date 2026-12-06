@@ -6,7 +6,8 @@
 //
 // Every component is 0..1. To tune how one sport compares with another, start
 // with SPORT below. Add new factors (career milestones, debuts, returns from
-// injury, rivalry, playoff stakes…) as more components once there is a data source.
+// injury, rivalry…) as more components once there is a data source. Playoff and
+// title stakes (since Nov 29) are index points on top: see STAKES.
 (function () {
   const SB = (window.SB = window.SB || {});
 
@@ -74,7 +75,12 @@
   // in two minutes as the lead went 7 -> 4 -> 7). The fade was 5 -> 8 until
   // Nov 18: DET-SA still went 77 -> 58 -> 79 -> 57 in a minute as the lead
   // went 5 -> 7 -> 5 -> 7, about 20 points a basket.
-  const CRUNCH = { sec: 120, floor: 0.6, top: 0.95, full: 0.05, none: 0.01, fade: 1 };
+  // `full` was 5% until Dec 1: OKC at BKN went 30 -> 75 -> 22 in three minutes as
+  // the trailing side went 2% -> 5.4% -> 1.2% (down 8, a free throw to 5 with 53
+  // seconds left, down 8): just over 5% bought the whole crunch floor, so a game
+  // all but over outrated every close finish of the night for a possession. Now
+  // the floor fades from 10%, the same 1% bottom.
+  const CRUNCH = { sec: 120, floor: 0.6, top: 0.95, full: 0.1, none: 0.01, fade: 1 };
   // How much doubt is left: 1 while the trailing side is `full`+ to come back,
   // 0 at `none`. Hockey, one goal down in regulation: what makes the extra-
   // attacker minutes worth watching is the tying goal, and a tie is only a
@@ -108,6 +114,20 @@
   // so a team you follow edges out a close call but a blowout never takes the
   // top spot because of it.
   const MY_TEAM = { bonus: 8 };
+  // Stakes (since Nov 29, js/stakes.js): index points for what the result is
+  // worth to the two teams' seasons, both added: the playoff swing in the
+  // regular season, the title swing in the playoffs. perPoint index points a
+  // percentage point, no cap (a Super Bowl or a game 7, 200 points of title
+  // swing, is worth 50) and no fade (the game situation is the rest of the
+  // index's job); a game with nothing riding on it loses nothing.
+  // Nov 29: Raiders-Browns, 40 points of playoff swing, +10; Patriots-Chargers 25, +6.
+  const STAKES = { perPoint: 0.25 };
+  // The NFL's pre-game closeness from the pick (I08): |pick − 50%| / span.
+  const PRE_PICK = { span: 0.4 };
+  function stakesBonus(g) {
+    const w = SB.stakes?.weight(g);
+    return w ? STAKES.perPoint * 100 * w.value : 0;
+  }
   function aliveFactor(g) {
     if (g.state !== 'live' || g.wp == null) return 1;
     return DEAD.keep + (1 - DEAD.keep) * doubtOf(g);
@@ -115,6 +135,11 @@
   function tension(g) {
     const cfg = SPORT[g.league];
     if (g.state === 'pre') {
+      // NFL (Dec 2, TESTS.md I08): the NFL stat's pick (js/nflstat.js) instead of
+      // records: a 50% pick is the likeliest close game. Its distance from 50% on
+      // the same 0.4 scale as the records gap. It tracked how long games stayed in
+      // doubt at r .42 / .35 (this season / last) against the records' .25 / .25.
+      if (g.nflPred) return clamp01((1 - clamp01(Math.abs(g.nflPred.pHome - 0.5) / PRE_PICK.span)) * 0.4);
       // Before kickoff, similar records are the best guess at a close game.
       const gap = Math.abs(strength(g, 'away') - strength(g, 'home'));
       return clamp01((1 - clamp01(gap / 0.4)) * 0.4);
@@ -469,6 +494,7 @@
     const redZone = redZoneBump(g);
     const ranked = rankedBonus(g);
     const cup = cupBonus(g);
+    const stakes = stakesBonus(g);
 
     const alive = aliveFactor(g);
     // My teams (js/myteams.js): a small boost while a starred team's game is
@@ -480,7 +506,8 @@
       run +
       redZone +
       ranked.bonus +
-      cup.bonus -
+      cup.bonus +
+      stakes -
       B2B_PENALTY * b2bTeams.length +
       100 *
         (WEIGHTS.tension * t +
@@ -544,13 +571,19 @@
     if (cup.chip) reasons.push({ text: cup.chip, tone: 'info' });
     if (ranked.chip) reasons.push({ text: ranked.chip, tone: 'info' });
     else if (q >= 0.7) reasons.push({ text: 'Heavyweight matchup', tone: 'info' });
+    // NFL before kickoff: the NFL stat calls it close to even (I08).
+    if (g.state === 'pre' && g.nflPred && Math.abs(g.nflPred.pHome - 0.5) < 0.06)
+      reasons.push({ text: 'Toss-up', tone: 'hot', title: `The NFL stat has it ${Math.round(Math.max(g.nflPred.pHome, 1 - g.nflPred.pHome) * 100)}-${Math.round(Math.min(g.nflPred.pHome, 1 - g.nflPred.pHome) * 100)}: the likeliest kind of close game` });
+    // What a result is worth to the season (js/stakes.js; since Nov 29).
+    const stake = SB.stakes?.chip(g);
+    if (stake) reasons.push(stake);
 
     return {
       index: Math.max(0, Math.min(99, index)),
       reasons,
-      parts: { tension: t, volatility: vol, quality: q, stars: s.score, performance: perf.score, upset: up.score, run, redZone, ranked: ranked.bonus, cup: cup.bonus, alive, mine },
+      parts: { tension: t, volatility: vol, quality: q, stars: s.score, performance: perf.score, upset: up.score, run, redZone, ranked: ranked.bonus, cup: cup.bonus, stakes, alive, mine },
     };
   }
 
-  SB.watch = { FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET };
+  SB.watch = { STAKES, PRE_PICK, stakesBonus, FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET };
 })();

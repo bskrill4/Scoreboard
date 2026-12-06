@@ -28,6 +28,9 @@
 //    (100+ season minutes).
 //  - Proj: the projected record, the rest of the season played out 1,000 times
 //    with the pick model, as of this morning (see "projected records" below).
+//    Since Nov 29 each run also has its play-in and playoffs, computed exactly
+//    (P.knockout) at full strength: the hover's playoff and title chances, and
+//    today's games played both ways for the stakes (js/stakes.js).
 // The bracket seeds by ESPN's playoff seed (or, switched, by projected record), plays the play-in, and projects
 // every series with the toggle's pick model (higher seed at home in games 1,
 // 2, 5 and 7; players listed Out are left out).
@@ -43,12 +46,22 @@
   let root = null;
   let started = false;
   let view = 'conference';
-  // Which table: the NBA, or a soccer league (js/soccer.js; since Nov 23 its tables
-  // live here, not on a Soccer tab). More sports to come.
+  // Which table: the NBA, the NFL (js/standings-nfl.js; since Nov 29), the NHL (js/standings-nhl.js), college football's
+  // playoff picture (js/standings-cfb.js; both since Nov 28), or a soccer league
+  // (js/soccer.js; since Nov 23 its tables live here, not on a Soccer tab), with
+  // its projection (js/standings-epl.js).
   const SPORTS = [
     { id: 'nba', name: 'NBA' },
+    { id: 'nfl', name: 'NFL' },
+    { id: 'nhl', name: 'NHL' },
+    { id: 'ncaaf', name: 'College football' },
     { id: 'eng.1', name: 'Premier League' },
+    { id: 'uefa.champions', name: 'Champions League' },
   ];
+  const OTHER = { nfl: () => SB.nflStandings, nhl: () => SB.nhlStandings, ncaaf: () => SB.cfbStandings };
+  // Soccer tables with a projection: the Premier League's (js/standings-epl.js)
+  // and the Champions League's with its knockout bracket (js/standings-ucl.js; since Nov 29).
+  const SOCCER_PROJ = { 'eng.1': () => SB.eplProj, 'uefa.champions': () => SB.uclProj };
   let sport = 'nba';
   try {
     const s = localStorage.getItem('sb.standingsSport');
@@ -118,24 +131,26 @@
   // ---------- the season: expected wins and shooting ----------
   function seasonStats(games) {
     const T = {};
-    const get = (id) => (T[id] ??= { gp: 0, sg: 0, xp: 0, fgPts: 0, ftPts: 0, oXp: 0, oFgPts: 0, oFtPts: 0, d: { 1: [], 2: [] }, net1: 0, net2: 0 });
+    const get = (id) => (T[id] ??= { gp: 0, sg: 0, xp: 0, fgPts: 0, ftPts: 0, oXp: 0, oFgPts: 0, oFtPts: 0, d: { 1: [], 2: [], 3: [] }, net1: 0, net2: 0, net3: 0 });
     for (const g of games) {
       if (!g.rows || !g.home || !g.away) continue;
-      const val = { 1: {}, 2: {} };
+      const val = { 1: {}, 2: {}, 3: {} };
       for (const r of Object.values(g.rows)) {
         if (!r || !r[3]) continue;
         const tid = String(r[3][0]);
         val[1][tid] = (val[1][tid] || 0) + (r[0] || 0); // BONES, swing only
         val[2][tid] = (val[2][tid] || 0) + (r[6] ?? r[0] ?? 0); // MOUSSA
+        val[3][tid] = (val[3][tid] || 0) + (r[8] ?? r[6] ?? r[0] ?? 0); // MOUSSA V2
       }
       const tm = g.rows._teams?.ids ? Object.fromEntries(g.rows._teams.ids.map((id, i) => [String(id), g.rows._teams.s[i]])) : null;
       for (const [a, b] of [[g.home, g.away], [g.away, g.home]]) {
         const t = get(a);
         t.gp++;
         const win = g.score[a] > g.score[b] ? 1 : 0;
-        for (const v of [1, 2]) t.d[v].push([(val[v][a] || 0) - (val[v][b] || 0), win]);
+        for (const v of [1, 2, 3]) t.d[v].push([(val[v][a] || 0) - (val[v][b] || 0), win]);
         t.net1 += (val[1][a] || 0) - (val[1][b] || 0);
         t.net2 += (val[2][a] || 0) - (val[2][b] || 0);
+        t.net3 += (val[3][a] || 0) - (val[3][b] || 0);
         if (tm && tm[a] && tm[b]) {
           t.sg++;
           t.xp += tm[a][1];
@@ -149,7 +164,7 @@
     }
     // One logistic slope per metric: the game's result on the in-game gap.
     const k = {};
-    for (const v of [1, 2]) {
+    for (const v of [1, 2, 3]) {
       const all = Object.values(T).flatMap((t) => t.d[v]);
       let best = -Infinity;
       for (let kk = 0.2; kk <= 40; kk += 0.2) {
@@ -167,7 +182,7 @@
       const n = t.sg || NaN;
       const xPts = (t.xp + t.ftPts) / n;
       const xPa = (t.oXp + t.oFtPts) / n;
-      out[id] = { gp: t.gp, xw1: xw(1), xw2: xw(2), m1: (100 * t.net1) / t.gp, m2: (100 * t.net2) / t.gp, xPts, xPa, xNet: xPts - xPa, luck: (t.fgPts - t.xp - (t.oFgPts - t.oXp)) / n };
+      out[id] = { gp: t.gp, xw1: xw(1), xw2: xw(2), xw3: xw(3), m1: (100 * t.net1) / t.gp, m2: (100 * t.net2) / t.gp, m3: (100 * t.net3) / t.gp, xPts, xPa, xNet: xPts - xPa, luck: (t.fgPts - t.xp - (t.oFgPts - t.oXp)) / n };
     }
     return out;
   }
@@ -298,6 +313,7 @@
     return (day) => list.filter((o) => o.back > day);
   }
   function simulate(m, v) {
+    const P = SB.proj;
     const today = proj.day;
     const teams = state.confs.flatMap((c) => c.teams.map((t) => ({ t, conf: c.short })));
     const idx = new Map(teams.map((x, i) => [x.t.id, i]));
@@ -320,7 +336,7 @@
       const o = outs(g.day).map((x) => x.id);
       const key = `${g.home}|${g.away}|${o.join(',')}`;
       if (!memo.has(key)) memo.set(key, gameP(m, { id: g.home }, { id: g.away }, new Map(o.map((id) => [id, 1]))));
-      left.push([idx.get(g.home), idx.get(g.away), memo.get(key)]);
+      left.push([idx.get(g.home), idx.get(g.away), memo.get(key), g.id]);
     }
     // Games not on the schedule yet: every team plays 82, but the NBA Cup's
     // knockout and consolation games are listed against "TBD" until the group
@@ -339,29 +355,102 @@
     const wins = teams.map(() => new Uint8Array(RUNS));
     const top6 = new Float64Array(n);
     const top10 = new Float64Array(n);
+    const madeN = new Float64Array(n);
+    const titleN = new Float64Array(n);
     const byConf = ['East', 'West'].map((c) => teams.map((x, i) => (x.conf === c ? i : -1)).filter((i) => i >= 0));
+    // The playoffs (since Nov 29): every game at full strength (nobody Out),
+    // the better record at home, from the same pick model.
+    const pm = new Map();
+    const pHome = (h, a) => {
+      const k = h * 64 + a;
+      if (!pm.has(k)) pm.set(k, gameP(m, { id: teams[h].t.id }, { id: teams[a].t.id }, new Map()));
+      return pm.get(k);
+    };
     const w = new Float64Array(n);
+    const tb = new Float64Array(n);
+    const seedOrder = (list) => list.slice().sort((x, y) => w[y] + tb[y] * 0.5 - (w[x] + tb[x] * 0.5));
+    const better = (x, y) => (w[x] + tb[x] * 0.5 >= w[y] + tb[y] * 0.5 ? [x, y] : [y, x]);
+    // A series between two teams, the better record at home (memoized by the pair in that order).
+    const sm = new Map();
+    const seriesWin = (x, y) => {
+      const [hi, lo] = better(x, y);
+      const k = hi * 64 + lo;
+      if (!sm.has(k)) sm.set(k, P.seriesP(7, pHome(hi, lo), 1 - pHome(lo, hi)));
+      return x === hi ? sm.get(k) : 1 - sm.get(k);
+    };
+    // One game, the better seed at home: x's chance.
+    const gameWin = (x, y, xHome) => (xHome ? pHome(x, y) : 1 - pHome(y, x));
+    // One run's postseason from this run's wins, exactly (P.knockout):
+    // { po: chance of the 16 (through the play-in), ti: chance of the title }.
+    const res = { po: new Float64Array(n), ti: new Float64Array(n) };
+    function finish() {
+      res.po.fill(0);
+      res.ti.fill(0);
+      const champs = byConf.map((list) => {
+        const o = seedOrder(list);
+        // The play-in: 7 hosts 8 (the winner is 7th); 9 hosts 10; the 7/8 loser hosts the 9/10 winner for 8th.
+        const q = gameWin(o[6], o[7], true);
+        const r9 = gameWin(o[8], o[9], true);
+        const s7 = new Map([[o[6], q], [o[7], 1 - q]]);
+        const s8 = new Map();
+        for (const [loser, pl] of [[o[7], q], [o[6], 1 - q]])
+          for (const [w910, pw] of [[o[8], r9], [o[9], 1 - r9]]) {
+            const p = gameWin(loser, w910, true);
+            s8.set(loser, (s8.get(loser) || 0) + pl * pw * p);
+            s8.set(w910, (s8.get(w910) || 0) + pl * pw * (1 - p));
+          }
+        for (let k = 0; k < 6; k++) res.po[o[k]] = 1;
+        for (const d of [s7, s8]) for (const [i, p] of d) res.po[i] += p;
+        return P.knockout([[[o[0], s8], [o[3], o[4]]], [[o[1], s7], [o[2], o[5]]]], seriesWin);
+      });
+      const fin = P.knockout([champs[0], champs[1]], seriesWin);
+      for (const [i, p] of fin) res.ti[i] = p;
+      return res;
+    }
+    // Today's games (stakes): each played both ways in every run.
+    const slate = [];
+    proj.sched.games.forEach((g) => {
+      if (g.day === today && idx.has(g.home) && idx.has(g.away)) slate.push({ id: g.id, h: idx.get(g.home), a: idx.get(g.away), k: left.findIndex((x) => x[3] === g.id) });
+    });
+    const st = P.stakes(slate, ['h', 'a'], ['po', 'ti']);
+    const homeWon = new Uint8Array(left.length);
     for (let r = 0; r < RUNS; r++) {
-      for (let i = 0; i < n; i++) w[i] = baseW[i];
-      for (const [h, a, p] of left) w[rand() < p ? h : a]++;
+      for (let i = 0; i < n; i++) (w[i] = baseW[i]), (tb[i] = rand());
+      left.forEach(([h, a, p], k) => {
+        homeWon[k] = rand() < p ? 1 : 0;
+        w[homeWon[k] ? h : a]++;
+      });
       for (let i = 0; i < n; i++) for (let k = 0; k < extra[i].n; k++) if (rand() < extra[i].p) w[i]++;
       for (let i = 0; i < n; i++) wins[i][r] = w[i];
-      // Seeds this run: most wins, ties broken at random (a stand-in for the tiebreakers).
-      for (const list of byConf) {
-        const order = list.map((i) => [w[i] + rand() * 0.5, i]).sort((x, y) => y[0] - x[0]);
-        order.forEach(([, i], k) => {
+      for (const list of byConf)
+        seedOrder(list).forEach((i, k) => {
           if (k < 6) top6[i]++;
           if (k < 10) top10[i]++;
         });
-      }
+      const base = finish();
+      for (let i = 0; i < n; i++) (madeN[i] += base.po[i]), (titleN[i] += base.ti[i]);
+      slate.forEach((g, j) => {
+        const drawn = homeWon[g.k] ? 'h' : 'a';
+        st.add(j, drawn, base, true);
+      });
+      slate.forEach((g, j) => {
+        const flip = homeWon[g.k] ? 'a' : 'h';
+        const [win, lose] = flip === 'h' ? [g.h, g.a] : [g.a, g.h];
+        w[win]++;
+        w[lose]--;
+        st.add(j, flip, finish());
+        w[win]--;
+        w[lose]++;
+      });
     }
     const out = {};
     teams.forEach((x, i) => {
       const sorted = Array.from(wins[i]).sort((a, b) => a - b);
       const games = baseW[i] + baseL[i] + left.filter(([h, a]) => h === i || a === i).length + extra[i].n;
       const mean = sorted.reduce((s2, y) => s2 + y, 0) / RUNS;
-      out[x.t.id] = { w: mean, l: games - mean, games, lo: sorted[Math.floor(RUNS * 0.1)], hi: sorted[Math.floor(RUNS * 0.9)], top6: top6[i] / RUNS, top10: top10[i] / RUNS };
+      out[x.t.id] = { w: mean, l: games - mean, games, lo: sorted[Math.floor(RUNS * 0.1)], hi: sorted[Math.floor(RUNS * 0.9)], top6: top6[i] / RUNS, top10: top10[i] / RUNS, playoffs: madeN[i] / RUNS, title: titleN[i] / RUNS };
     });
+    Object.defineProperty(out, 'stakes', { value: st.result() });
     return out;
   }
   // The projection under the switch's metric (null until the schedule and model are in).
@@ -430,10 +519,12 @@
   function projCell(t) {
     const p = projected()?.[t.id];
     if (!p) return `<td class="num st-proj">${proj.error ? '–' : '…'}</td>`;
-    const tip = `${Math.round(p.w)}-${Math.round(p.l)} on average (${p.w.toFixed(1)} wins); 8 in 10 seasons between ${p.lo} and ${p.hi} wins. Top 6 in the conference: ${pct0(p.top6)}. Top 10 (play-in or better): ${pct0(p.top10)}.`;
+    const tip = `${Math.round(p.w)}-${Math.round(p.l)} on average (${p.w.toFixed(1)} wins); 8 in 10 seasons between ${p.lo} and ${p.hi} wins. Top 6 in the conference: ${pct0(p.top6)}. Top 10 (play-in or better): ${pct0(p.top10)}. The playoffs (through the play-in): ${SB.proj.pct(p.playoffs)}. The title: ${SB.proj.pct(p.title)}.`;
     return `<td class="num st-proj" title="${esc(tip)}">${Math.round(p.w)}-${Math.round(p.l)}</td>`;
   }
-  const mg = (s) => (SB.impact.version() === 2 ? s.m2 : s.m1);
+  const mg = (s) => s[`m${SB.impact.version()}`] ?? s.m1;
+  // The first xW column: MOUSSA's, or MOUSSA V2's while it's switched on (since Nov 26).
+  const xwM = (s) => (SB.impact.version() === 3 ? s.xw3 : s.xw2);
   // ---------- sorting (since Nov 26) ----------
   // Every column: [key, value from a team, ascending first?]. null key: the table's own order.
   const l10Wins = (t) => Number(String(t.l10 || '').split('-')[0]);
@@ -451,7 +542,7 @@
     strk: [streakNum],
     diff: [(t) => t.diff],
     mg: [(t) => state.stats?.[t.id] && mg(state.stats[t.id])],
-    xw2: [(t) => state.stats?.[t.id]?.xw2],
+    xw2: [(t) => state.stats?.[t.id] && xwM(state.stats[t.id])],
     xw1: [(t) => state.stats?.[t.id]?.xw1],
     xpts: [(t) => state.stats?.[t.id]?.xPts],
     xpa: [(t) => state.stats?.[t.id]?.xPa, true],
@@ -498,7 +589,7 @@
       <td class="num">${esc(t.streak)}</td>
       <td class="num ${tone(t.diff)}">${sign1(t.diff)}</td>
       <td class="num ${s ? tone(mg(s)) : ''}">${s ? sign1(mg(s)) : '…'}</td>
-      <td class="num"${cur(2)}>${s ? fix1(s.xw2) : '…'}</td>
+      <td class="num"${SB.impact.version() === 3 ? cur(3) : cur(2)}>${s ? fix1(xwM(s)) : '…'}</td>
       <td class="num"${cur(1)}>${s ? fix1(s.xw1) : '…'}</td>
       <td class="num">${s ? fix1(s.xPts) : '…'}</td>
       <td class="num">${s ? fix1(s.xPa) : '…'}</td>
@@ -526,7 +617,7 @@
           ${h('#', opts.seeds ? 'Playoff seed (ESPN, with tiebreakers). Click to return to this order' : 'Rank. Click to return to this order', '', 'rank')}${h('Team', 'Sort by name', '', 'team')}${h('W-L', 'Record', '', 'wl')}${h('Pct', 'Win percentage', '', 'pct')}${h('Proj', `Projected record: the rest of the season played out ${RUNS.toLocaleString()} times with ${N}'s pick model, as of this morning`, 'st-proj', 'proj')}${h('GB', 'Games behind the leader of this table', '', 'gb')}${h('L10', 'Last ten games', '', 'l10')}${h('Strk', 'Current streak', '', 'strk')}
           ${h('Diff', 'Point differential per game', '', 'diff')}
           ${h(`${N}/g`, `Team ${N} a game minus its opponents’: like Diff, in ${N}${N === 'MOUSSA' ? ' (it follows Diff closely, r .98)' : ''}. Switch metrics in settings`, '', 'mg')}
-          ${h('xW MOUSSA', 'Wins MOUSSA says the team earned: each game’s MOUSSA gap between the teams, turned into a win chance and added up', cur(2), 'xw2')}
+          ${SB.impact.version() === 3 ? h('xW MOUSSA V2', 'Wins MOUSSA V2 says the team earned: each game’s MOUSSA V2 gap between the teams, turned into a win chance and added up (switch to MOUSSA in settings for its column)', cur(3), 'xw2') : h('xW MOUSSA', 'Wins MOUSSA says the team earned: each game’s MOUSSA gap between the teams, turned into a win chance and added up', cur(2), 'xw2')}
           ${h('xW BONES', 'Wins BONES says the team earned (swing only, no game floor)', cur(1), 'xw1')}
           ${h('xPts', 'Expected points a game: the expected points of every shot taken (from where and how), plus free throws made', '', 'xpts')}
           ${h('xPts allowed', 'Expected points a game from the shots the team allows, plus opponents’ free throws made (fewest first)', '', 'xpa')}
@@ -615,16 +706,27 @@
     const sportSeg = `<div class="seg st-sports" role="group" aria-label="Sport">${SPORTS.map(
       (x) => `<button type="button" data-stsport="${x.id}" class="${x.id === sport ? 'on' : ''}" aria-pressed="${x.id === sport}">${esc(x.name)}</button>`
     ).join('')}</div>`;
+    if (OTHER[sport]) {
+      const html = OTHER[sport]()?.html(sportSeg) || '';
+      if (html !== root._html) {
+        root._html = html;
+        root.innerHTML = html;
+      }
+      return;
+    }
     if (sport !== 'nba') {
       // A soccer league table: soccer's own (rank, played, W-D-L, goals, points, zones).
       const name = SPORTS.find((x) => x.id === sport)?.name || '';
+      const sp = SOCCER_PROJ[sport]?.();
       SB.soccer?.loadTable(sport); // kept 10 minutes; redraws through the board's tick when it lands
       const html = `<div class="players-head st-head">
           <div><h2>Standings</h2><p>${esc(name)}</p></div>
           ${sportSeg}
         </div>
-        <div class="st-soccer">${SB.soccer ? SB.soccer.tableHTML(sport) : ''}</div>
-        <p class="players-note st-note">From ESPN's standings feed. Click a column to sort; the colored edge marks each team's zone (Champions League places, relegation and the rest).</p>`;
+        ${sport === 'eng.1' && SB.gameday ? SB.gameday.html(sport) : ''}
+        <div class="st-soccer">${SB.soccer ? SB.soccer.tableHTML(sport, sp ? sp.extra() : null) : ''}</div>
+        <p class="players-note st-note">From ESPN's standings feed. Click a column to sort; the colored edge marks each team's zone (${sport === 'uefa.champions' ? 'straight to the round of 16, the knockout playoff, out' : 'Champions League places, relegation and the rest'}).${sp ? ` ${sp.note()}` : ''}</p>
+        ${sp?.bracketHTML ? sp.bracketHTML() : ''}`;
       if (html !== root._html) {
         root._html = html;
         root.innerHTML = html;
@@ -636,7 +738,7 @@
         ${sportSeg}
         <div class="seg" role="group" aria-label="Group by">${seg}</div>
       </div>
-      ${loading}${body}
+      ${loading}${SB.gameday && state.confs ? SB.gameday.html('nba') : ''}${body}
       <p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). <b>${SB.impact.name()}/g</b>: the team's ${SB.impact.name()} a game minus its opponents', the metric's own point differential (switch metrics in settings). <b>xW</b>: the wins each metric says a team earned, from its game-by-game gap with the opponent (BONES without its game floor). <b>xPts</b>: expected points from the shots a team takes, plus free throws made; <b>xPts allowed</b>, the same for its opponents. <b>Proj</b>: the projected record, the rest of the season played out ${RUNS.toLocaleString()} times with ${SB.impact.name()}'s pick model from this morning's records (hover for the range and playoff odds). <b>Shot luck</b>: points a game from making, and opponents missing, more than those shots' expected points (we've found it's mostly luck so far: <a href="#faq">FAQ</a>). The highlighted xW is the metric switched on in settings, which also sets the top injury and the bracket.</p>
       ${bracketHTML()}`;
     if (html !== root._html) {
@@ -659,6 +761,8 @@
           } catch (err) {}
           return draw();
         }
+        if (OTHER[sport]?.()?.click(e)) return draw();
+        if (SOCCER_PROJ[sport]?.()?.click?.(e)) return draw();
         const ts = e.target.closest('[data-mtsort]');
         if (ts && SB.soccer) {
           SB.soccer.sortTable(ts.dataset.mtsort);
@@ -710,5 +814,12 @@
     return { t, teams, all, stats: state.stats?.[t.id] || null, injuries: state.injuries.get(t.id) || [], model: state.models?.[SB.impact.version()] || null, games: state.games || [] };
   }
 
-  SB.standings = { render, ensure, team: teamData, error: () => state.error };
+  // For the stakes (js/stakes.js): load without the page open, and today's games' stakes.
+  function warm() {
+    const p = ensure();
+    if (state.models && proj.day !== SB.days.today()) loadProjection();
+    return p;
+  }
+
+  SB.standings = { render, ensure, warm, projected, team: teamData, error: () => state.error, redraw: () => draw() };
 })();

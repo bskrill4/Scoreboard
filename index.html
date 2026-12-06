@@ -26,6 +26,7 @@
       <a href="#players" data-view="players">Rankings</a>
       <a href="#standings" data-view="standings">Standings</a>
       <a href="#plan" data-view="plan">Plan</a>
+      <a href="#models" data-view="models">Models</a>
       <a href="#bonezone" data-view="bonezone">Bone Zone</a>
       <div class="settings">
         <button type="button" class="cog" id="settingsBtn" aria-label="Settings" aria-haspopup="true" aria-expanded="false" aria-controls="settingsPanel" title="Settings">
@@ -95,6 +96,7 @@
             <div class="seg value-toggle" id="valueToggle" role="radiogroup" aria-label="Player value">
               <button type="button" data-bver="1" role="radio" aria-checked="true" title="Credit on ESPN's win probability">BONES</button>
               <button type="button" data-bver="2" role="radio" aria-checked="false" title="Credit on a score-only win probability">MOUSSA</button>
+              <button type="button" data-bver="3" role="radio" aria-checked="false" title="MOUSSA with the credit rules a review proposed: zero-sum rebounding, forced-turnover and shot-quality defense, assist split by shot difficulty, ratings per possession">MOUSSA V2</button>
             </div>
             <p class="set-note"><b>BONES</b>: each play's swing in ESPN's win probability, credited to the players responsible. ESPN opens every game with team strength priced in, so a favorite earns credit only for beating expectations. <b>MOUSSA</b>: the same idea on our own win probability from the score, the clock and who has the ball, 50% at tip for everyone (basketball; football and hockey use BONES). Pregame picks are locked for both. <a href="#faq">How they work</a></p>
             <button type="button" class="blur-switch" id="floorSwitch" role="switch" aria-checked="true"
@@ -141,9 +143,10 @@
   <section id="players" class="players" hidden aria-label="Rankings"></section>
   <section id="plan" class="players plan" hidden aria-label="Viewing plan"></section>
   <section id="season" class="players season" hidden aria-label="NBA season standings"></section>
-  <section id="nflseason" class="players season" hidden aria-label="NFL season standings"></section>
+  <section id="nflseason" class="players season" hidden aria-label="NFL quarterback rankings"></section>
   <section id="bonezone" class="bonezone" hidden aria-label="The Bone Zone: how reliable BONES is"></section>
   <section id="standings" class="players standings" hidden aria-label="NBA standings"></section>
+  <section id="models" class="players models" hidden aria-label="Models: BONES, MOUSSA and MOUSSA V2 graded side by side"></section>
   <section id="faq" class="faq" hidden aria-label="How BONES and MOUSSA work"></section>
   <footer class="foot">
     Scores, play-by-play and win probability from ESPN's public feed. BONES credits each play's swing in ESPN's win probability to the players responsible; MOUSSA does the same on our own score-only win probability (basketball). NHL win probability is our own model; ESPN doesn't publish one. <a href="#faq">How they work</a>.
@@ -166,19 +169,34 @@
   <script src="js/clutch.js"></script>
   <script src="js/bignight.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/standouts.js"></script>
+  <script src="js/stakes.js"></script>
   <script src="js/focus.js"></script>
   <script src="js/player.js"></script>
   <script src="js/team.js"></script>
+  <script src="js/breakdown.js"></script>
   <script src="js/drawers.js"></script>
   <script src="js/plan.js"></script>
   <script src="js/season.js"></script>
+  <script src="js/ledger.js"></script>
   <script src="js/bones.js"></script>
   <script src="js/bonezone.js"></script>
   <script src="js/recap.js"></script>
   <script src="js/myteams.js"></script>
   <script src="js/filter.js"></script>
   <script src="js/faq.js"></script>
+  <script src="js/projections.js"></script>
   <script src="js/standings.js"></script>
+  <script src="js/standings-nfl.js"></script>
+  <script src="js/standings-nhl.js"></script>
+  <script src="js/standings-cfb.js"></script>
+  <script src="js/standings-epl.js"></script>
+  <script src="js/standings-ucl.js"></script>
+  <script src="js/projtest.js"></script>
+  <script src="js/nflstat.js"></script>
+  <script src="js/nflqb.js"></script>
+  <script src="js/gameday.js"></script>
+  <script src="js/models.js"></script>
   <script src="js/soccerwp.js"></script>
   <script src="js/soccer.js"></script>
   <script src="js/main.js"></script>

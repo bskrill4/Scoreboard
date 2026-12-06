@@ -65,7 +65,7 @@
   // A single play's swing: MOUSSA's own in basketball when it's on (engine
   // impPlaysN); football and hockey have only BONES's.
   const hasMoussa = (g) => !!g && (g.league === 'nba' || g.league === 'ncaam');
-  const swingLabel = (g) => (SB.impact.version() === 2 && hasMoussa(g) ? 'MOUSSA' : 'BONES');
+  const swingLabel = (g) => (SB.impact.scoreOnly() && hasMoussa(g) ? SB.impact.name() : 'BONES');
   const setMetric = () => {};
 
   // ---------- formatting ----------
@@ -125,7 +125,7 @@
         .map((r) => {
           const sh = shortChip(r.text);
           const body = sh && sh !== r.text ? `<b class="cf">${esc(r.text)}</b><b class="cs">${esc(sh)}</b>` : esc(r.text);
-          return `<span class="chip ${r.tone}" title="${esc(r.text)}">${body}</span>`;
+          return `<span class="chip ${r.tone}" title="${esc(r.title || r.text)}">${body}</span>`;
         })
         .join('') + (reasons.length > 1 ? '<span class="chip more" hidden></span>' : '')
     );
@@ -146,10 +146,12 @@
 
   // Pre-game NBA: the BONES pick drawn in the win-probability bar's place
   // (hatched, so it never reads as a live win probability).
-  const bonesP = (g) => (g.state === 'pre' && g.pre?.bones ? g.pre.bones.pHome : null);
+  const bonesP = (g) => (g.state !== 'pre' ? null : g.pre?.bones ? g.pre.bones.pHome : g.nflPred ? g.nflPred.pHome : null);
+  // Whose pick: BONES or MOUSSA (the NBA), the NFL stat (g.pickBy, js/main.js).
+  const LBL = (g) => g.pickBy || N();
   function bonesBar(g) {
     const a = (1 - bonesP(g)) * 100;
-    return `<div class="wpbar bones" title="${N()} prediction"><i style="width:${a.toFixed(1)}%;background:${g.away.css}"></i><i style="width:${(100 - a).toFixed(
+    return `<div class="wpbar bones" title="${LBL(g)} prediction"><i style="width:${a.toFixed(1)}%;background:${g.away.css}"></i><i style="width:${(100 - a).toFixed(
       1
     )}%;background:${g.home.css}"></i></div>`;
   }
@@ -170,7 +172,13 @@
     const w = p.side === 'home' ? g.wp : 1 - g.wp;
     return w >= 0.6 ? { team, text: 'on track', cls: 'ok' } : w <= 0.4 ? { team, text: 'in trouble', cls: 'bad' } : { team, text: 'neck and neck', cls: 'even' };
   }
-  const pickTitle = (g) => `${N()} picked ${g.bonesPick[g.bonesPick.side]} at ${Math.round(g.bonesPick.conf * 100)}%${g.bonesPick.late ? ' (made after tip-off)' : ' before tip-off'}`;
+  // Since Nov 28 a pick carries when its injury report was read (injAt).
+  const reportAge = (p) => {
+    if (!p.injAt || !p.t) return '';
+    const m = Math.round((p.t - p.injAt) / 60e3);
+    return m <= 0 ? ', on the report read at tip-off' : `, on the injury report read ${m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`} before tip-off`;
+  };
+  const pickTitle = (g) => `${LBL(g)} picked ${g.bonesPick[g.bonesPick.side]} at ${Math.round(g.bonesPick.conf * 100)}%${g.bonesPick.late ? ' (made after tip-off)' : ' before tip-off'}${reportAge(g.bonesPick)}`;
 
   // ---------- tile (the rows of four) ----------
   function teamRow(g, side) {
@@ -199,7 +207,7 @@
       ${headshot(top, 'sm')}
       <span class="who tlink" ${playerAttrs(g, top, topTeam)}>${esc(top.last)}</span>
       <span class="line">${esc(shortStat(top))}</span>
-      <span class="wpa ${val(top) >= 0 ? 'pos' : 'neg'}">${fmtWPA(val(top))}<small>${metricShort()}</small></span>
+      <span class="wpa ${val(top) >= 0 ? 'pos' : 'neg'}">${fmtWPA(val(top))}<small>${swingLabel(g)}</small></span>
     </div>`;
   }
 
@@ -211,7 +219,7 @@
         : `<div class="wplabels"><span>${pct(1 - g.wp)}</span><span>${esc(g.downText || 'win prob')}</span><span>${pct(g.wp)}</span></div>`;
     const p = bonesP(g);
     const ps = pickStatus(g);
-    const pickLabel = ps ? `<span class="pick-tag ${ps.cls}" title="${esc(pickTitle(g))}">${N()}: ${esc(ps.team.abbr)} · ${ps.text}</span>` : '';
+    const pickLabel = ps ? `<span class="pick-tag ${ps.cls}" title="${esc(pickTitle(g))}">${LBL(g)}: ${esc(ps.team.abbr)} · ${ps.text}</span>` : '';
     const wp =
       p == null
         ? ps && g.state === 'final'
@@ -219,7 +227,7 @@
           : ps && g.wp != null
           ? `${wpBar(g)}<div class="wplabels"><span>${pct(1 - g.wp)}</span>${pickLabel}<span>${pct(g.wp)}</span></div>`
           : `${wpBar(g)}${wpLabels}`
-        : `${bonesBar(g)}<div class="wplabels"><span>${pct(1 - p)}</span><span>${N()}: ${Math.abs(p - 0.5) < 0.03 ? 'toss-up' : esc(bonesPick(g).abbr)}</span><span>${pct(p)}</span></div>`;
+        : `${bonesBar(g)}<div class="wplabels"><span>${pct(1 - p)}</span><span>${LBL(g)}: ${Math.abs(p - 0.5) < 0.03 ? 'toss-up' : esc(bonesPick(g).abbr)}</span><span>${pct(p)}</span></div>`;
     return `
       <div class="g-top">
         ${statusPill(g)}
@@ -318,7 +326,7 @@
       .map((m) => {
         const size = (5 + (Math.abs(momentVal(m)) / big) * 9).toFixed(1);
         // On MOUSSA's dashed score-only line when MOUSSA is on (basketball).
-        const wp = SB.impact.version() === 2 && m.play?.wpN != null ? m.play.wpN : m.wp;
+        const wp = SB.impact.scoreOnly() && m.play?.wpN != null ? m.play.wpN : m.wp;
         return `<i class="mom ${cls(momentVal(m))}" style="left:${pct(m.t).toFixed(2)}%;top:${wpTop(wp)}%;--s:${size}px"></i>`;
       })
       .join('');
@@ -328,7 +336,7 @@
       under: `<g class="mom-ticks">${ticks}</g>`,
       over: '',
       html: dots,
-      cap: `<span class="focus-cap"><b>${name}</b> ${plays} · <em class="${cls(val(p))}">${fmtWPA(val(p))} ${metricShort()}</em></span>`,
+      cap: `<span class="focus-cap"><b>${name}</b> ${plays} · <em class="${cls(val(p))}">${fmtWPA(val(p))} ${swingLabel(g)}</em></span>`,
     };
   }
 
@@ -621,7 +629,7 @@
         .slice(0, slots);
       const rows = top.map(
         (m) => `<div class="swing ${m[key] >= 0 ? 'pos' : 'neg'}">
-            <b>${fmtWPA(m[key])} ${N()}</b>
+            <b>${fmtWPA(m[key])} ${swingLabel(g)}</b>
             <span>${esc(playWhen(g, m.play))} · <em class="sc">${esc(scoreAt(g, m.play))}</em> · ${esc(m.play.text)}</span>
           </div>`
       );
@@ -771,6 +779,25 @@
     </div>`;
   }
 
+  // Pre-game NFL: the NFL stat's pick (js/nflstat.js: margin + each side's starting
+  // quarterback), with the predicted margin and both starters.
+  function nflPredHTML(g) {
+    const b = g.nflPred;
+    const pick = bonesPick(g);
+    const conf = Math.max(b.pHome, 1 - b.pHome);
+    const call = conf < 0.53 ? 'Toss-up' : conf >= 0.62 ? 'Strong lean' : 'Lean';
+    const side = (t, p) => `<div class="bp-team tlink${t === pick ? ' pick' : ''}"${teamAttrs(g, t)}><img src="${esc(t.logo)}" alt=""><b>${pct(p)}</b><small>${esc(t.abbr)}</small></div>`;
+    const by = Math.abs(b.gap);
+    const qb = (name, isNew) => (name ? `${esc(name)}${isNew ? ' <small>(new)</small>' : ''}` : '?');
+    const qbNote = Math.abs(b.qbPts) >= 0.5 ? ` The quarterbacks move it ${b.qbPts >= 0 ? '+' : '−'}${Math.abs(b.qbPts).toFixed(1)} points toward ${esc((b.qbPts >= 0 ? g.home : g.away).abbr)}.` : '';
+    return `<div class="bones-pred">
+      <div class="bp-row">${side(g.away, 1 - b.pHome)}
+        <div class="bp-call"><small>NFL stat picks</small><b>${conf < 0.53 ? 'Toss-up' : esc(pick.name)}</b><small>${call === 'Toss-up' ? 'too close to call' : `${call.toLowerCase()} · ${pct(conf)} · by ${by.toFixed(1)}`}</small></div>
+        ${side(g.home, b.pHome)}</div>
+      <p class="bp-note">QBs: ${qb(b.qbA, b.newA)} at ${qb(b.qbH, b.newH)} (the depth chart and injury report). This season's point margins plus each starter against his team's earlier ones.${qbNote} Locks at kickoff.</p>
+    </div>`;
+  }
+
   // Pre-game NBA: each team's top three by BONES per 36 (season), tonight's rotation.
   function bonesTopHTML(g) {
     const top = g.pre?.bones?.top;
@@ -814,7 +841,7 @@
 
   function heroPickTag(g) {
     const ps = pickStatus(g);
-    return ps ? ` <small class="pick-tag ${ps.cls}" title="${esc(pickTitle(g))}">${N()} picked ${esc(ps.team.abbr)} · ${ps.text}</small>` : '';
+    return ps ? ` <small class="pick-tag ${ps.cls}" title="${esc(pickTitle(g))}">${LBL(g)} picked ${esc(ps.team.abbr)} · ${ps.text}</small>` : '';
   }
 
   // In-game NBA: the two fives on the floor, each player's season BONES per 36
@@ -867,14 +894,16 @@
         ? `<b class="hidden">${g.state === 'final' ? 'Final' : 'Live'}</b><small>Score hidden</small>`
         : `<b>${esc(g.statusText)}</b><small class="lastplay">${esc(SB.league.football(g.league) ? g.downText : g.lastPlay)}</small>`;
     const preBones = g.state === 'pre' && g.league === 'nba' && g.pre;
-    const chart = preBones ? bonesPredHTML(g) : chartHTML(g); // first: it sets g._cap for the heading
+    const preNfl = g.state === 'pre' && g.nflPred;
+    const chart = preBones ? bonesPredHTML(g) : preNfl ? nflPredHTML(g) : chartHTML(g); // first: it sets g._cap for the heading
+    if (preNfl) g._cap = '';
     if (preBones) g._cap = '';
     const topBones = preBones && g.pre.bones && (g.pre.bones.top.away.length || g.pre.bones.top.home.length);
     const leadersTitle = topBones
       ? `Top ${N()} per 36 <small>this season · tonight's rotation</small>`
       : !g.players.length
       ? 'Players to watch'
-      : `${bonesLabel()} leaders <small>${SB.impact.version() === 2 && hasMoussa(g) ? 'on a score-only win probability, 50% at tip · beta' : SB.impact.version() === 2 ? 'BONES numbers here: MOUSSA is basketball only · beta' : 'credit for their own plays, leverage-adjusted · beta'}</small>`;
+      : `${bonesLabel()} leaders <small>${SB.impact.scoreOnly() && hasMoussa(g) ? 'on a score-only win probability, 50% at tip · beta' : SB.impact.scoreOnly() ? `BONES numbers here: ${SB.impact.name()} is basketball only · beta` : 'credit for their own plays, leverage-adjusted · beta'}</small>`;
     const courtTitle = g.state === 'final' ? 'Starting lineup' : 'On court';
     const middle =
       SB.league.football(g.league)
@@ -905,7 +934,7 @@
       <div class="g-wp">${bonesP(g) == null ? wpBar(g) : bonesBar(g)}</div>
       <div class="h-body">
         <section class="h-col">
-          <h3 class="wp-h">${preBones ? `${N()} prediction` : 'Win probability'}${chart && g.seriesN?.length && !g._cap ? '<small class="wp-key"><i class="k-espn"></i>ESPN <i class="k-score"></i>Score only</small>' : ''}${chart && g._cap ? g._cap : ''}${heroPickTag(g)}</h3>
+          <h3 class="wp-h">${preBones ? `${N()} prediction` : preNfl ? 'NFL stat prediction' : 'Win probability'}${chart && g.seriesN?.length && !g._cap ? '<small class="wp-key"><i class="k-espn"></i>ESPN <i class="k-score"></i>Score only</small>' : ''}${chart && g._cap ? g._cap : ''}${heroPickTag(g)}</h3>
           ${chart}
           ${hide ? '' : swingsHTML(g)}
           ${partsHTML(g)}
@@ -945,6 +974,7 @@
         ${heroTeam(view, 'home', false)}
       </div>
       <div class="g-wp">${S.barHTML(g)}</div>
+      ${SB.stakes ? SB.stakes.soccerLine(g) : ''}
       <div class="h-body ms-body">
         <section class="h-col ms-evcol"><h3 class="wp-h">Win probability <small class="wp-key">home · draw · away</small></h3>${S.wpChartHTML(g)}${S.eventsHTML(g)}</section>
         <section class="h-col ms-pitchcol">${S.pitchColHTML(g)}</section>
@@ -1253,7 +1283,7 @@
   // Rankings tabs, shared with the Season page (js/season.js).
   function rankTabs(tab) {
     const link = (k, label) => `<a href="#${k}" class="${tab === k ? 'on' : ''}"${tab === k ? ' aria-current="page"' : ''}>${label}</a>`;
-    return `<nav class="rank-tabs" aria-label="Rankings">${link('players', 'Players')}${link('plays', 'Plays')}${link('season', 'NBA season')}${link('nfl-season', 'NFL season')}</nav>`;
+    return `<nav class="rank-tabs" aria-label="Rankings">${link('players', 'Players')}${link('plays', 'Plays')}${link('season', 'NBA season')}${link('nfl-season', 'NFL')}</nav>`;
   }
 
   function renderPlayers(models, opts) {
@@ -1271,7 +1301,7 @@
           <h2>Rankings</h2>
           <p>${opts.dayLabel} · ${played.length} game${played.length === 1 ? '' : 's'} with play-by-play</p>
         </div>
-        <div class="seg" role="radiogroup" aria-label="Player value">${[1, 2].map((v) => `<button type="button" data-bver="${v}" role="radio" class="${SB.impact.version() === v ? 'on' : ''}" aria-checked="${SB.impact.version() === v}">${SB.impact.name(v)}</button>`).join('')}</div>
+        <div class="seg" role="radiogroup" aria-label="Player value">${SB.impact.VERSIONS.map((v) => `<button type="button" data-bver="${v}" role="radio" class="${SB.impact.version() === v ? 'on' : ''}" aria-checked="${SB.impact.version() === v}">${SB.impact.name(v)}</button>`).join('')}</div>
       </div>
       ${rankTabs(tab)}`;
 
@@ -1443,10 +1473,17 @@
           <td class="rk">${i + 1}</td>
           <td class="pl">${face(p, team, 'sm')}<span><b>${p.star ? '★ ' : ''}${esc(p.name)}${prospectTag(p, true)}</b><small>${lgName(g)} · ${esc(team.abbr)}</small></span></td>
           <td class="gm">${gameLabel(g)}</td>
-          <td${col('imp')}><span class="${(p.imp || 0) >= 0 ? 'pos' : 'neg'}">${fmtWPA(p.imp || 0)}</span></td>
+          <td${col('imp')} title="${swingLabel(g)}"><span class="${(p.imp || 0) >= 0 ? 'pos' : 'neg'}">${fmtWPA(p.imp || 0)}</span></td>
           <td${relCol}><span class="${rel({ p, g }) >= 0 ? 'pos' : 'neg'}">${fmtWPA(rel({ p, g }))}</span></td>
           <td class="ln">${statLine(p)}</td>
         </tr>`;
+    // The value column mixes sports: with a MOUSSA on, basketball rows are that
+    // MOUSSA and football, hockey and soccer rows are BONES (the MOUSSAs are
+    // basketball only), so the header says both when both are listed (since Nov 27).
+    const mixed = SB.impact.scoreOnly() && rows.some((r) => !hasMoussa(r.g)) && rows.some((r) => hasMoussa(r.g));
+    const valHead = mixed
+      ? { text: `${bonesLabel()} / BONES`, tip: `${bonesLabel()} for basketball; BONES for football, hockey and soccer (${bonesLabel()} is basketball only)` }
+      : { text: rows.length && rows.every((r) => !hasMoussa(r.g)) ? 'BONES' : bonesLabel(), tip: '' };
     const body = top.map((r, i) => rowHTML(r, i)).join('');
     // Bottom five: the lowest on the same metric, with their overall rank,
     // only from players the top list doesn't already show.
@@ -1454,14 +1491,14 @@
     const bottom = nBottom > 0 ? rows.slice(-nBottom).reverse() : [];
     const bottomHTML = bottom.length
       ? `<h3 class="ptable-sub">Bottom five</h3><div class="ptable-wrap"><table class="ptable bottom">
-            <thead><tr><th>#</th><th>Player</th><th>Game</th><th${col('imp')}>${bonesLabel()}</th><th${relCol} title="Where the player ranks among that sport's regulars today, read off the same place among all sports' regulars together: BONES on one scale across sports">Sport-adj.</th><th>Line</th></tr></thead>
+            <thead><tr><th>#</th><th>Player</th><th>Game</th><th${col('imp')}${valHead.tip ? ` title="${esc(valHead.tip)}"` : ''}>${valHead.text}</th><th${relCol} title="Where the player ranks among that sport's regulars today, read off the same place among all sports' regulars together: BONES on one scale across sports">Sport-adj.</th><th>Line</th></tr></thead>
             <tbody>${bottom.map((r, k) => rowHTML(r, rows.length - 1 - k)).join('')}</tbody>
           </table></div>`
       : '';
     return `${filters}${soccerSw}${crownHTML}${
       top.length
         ? `<div class="ptable-wrap"><table class="ptable">
-            <thead><tr><th>#</th><th>Player</th><th>Game</th><th${col('imp')}>${bonesLabel()}</th><th${relCol} title="Where the player ranks among that sport's regulars today, read off the same place among all sports' regulars together: BONES on one scale across sports">Sport-adj.</th><th>Line</th></tr></thead>
+            <thead><tr><th>#</th><th>Player</th><th>Game</th><th${col('imp')}${valHead.tip ? ` title="${esc(valHead.tip)}"` : ''}>${valHead.text}</th><th${relCol} title="Where the player ranks among that sport's regulars today, read off the same place among all sports' regulars together: BONES on one scale across sports">Sport-adj.</th><th>Line</th></tr></thead>
             <tbody>${body}</tbody>
           </table></div>${bottomHTML}`
         : '<div class="empty-note">No games with play-by-play yet today.</div>'

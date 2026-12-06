@@ -303,6 +303,11 @@
       if (margin >= 3 && g.state === 'live') reasons.push({ text: 'Blowout', tone: 'cold' });
       if (quality >= 0.7) reasons.push({ text: 'Big match', tone: 'info' });
     }
+    // What a result is worth to the season (js/stakes.js; since Nov 29).
+    const stake = !g.postponed && SB.stakes?.chip(g);
+    if (stake) reasons.push(stake);
+    // ...and index points for it, as in the other sports (js/watch.js STAKES).
+    if (!g.postponed && SB.watch?.stakesBonus) index += SB.watch.stakesBonus(g);
     g.index = Math.max(0, Math.min(99, Math.round(index)));
     g.reasons = reasons;
     winChances(g);
@@ -427,16 +432,19 @@
     rank: (a, b) => a.rank - b.rank, team: (a, b) => a.short.localeCompare(b.short), p: (a, b) => a.p - b.p, w: (a, b) => a.w - b.w,
     d: (a, b) => a.d - b.d, l: (a, b) => a.l - b.l, gf: (a, b) => a.gf - b.gf, ga: (a, b) => a.ga - b.ga, gd: (a, b) => a.gd - b.gd, pts: (a, b) => a.pts - b.pts,
   };
-  function standingsHTML() {
+  // extra (Standings' projection, js/standings-epl.js): { cols: [[key, text, title]],
+  // cell(row) -> [html of each <td>], sorts: { key: compare } }.
+  function standingsHTML(extra = null) {
     const id = byId.has(prefs.table) ? prefs.table : LEAGUES[0].id;
     const t = tables.get(id);
     const pick = LEAGUES.map((l) => `<button type="button" data-mtable="${l.id}" class="${l.id === id ? 'on' : ''}" aria-pressed="${l.id === id}">${esc(l.short)}</button>`).join('');
     const head = `<div class="seg ms-tpick" role="group" aria-label="Standings for">${pick}</div>`;
     if (!t) return `${head}<p class="ms-empty">Loading the table…</p>`;
     if (!t.rows.length) return `${head}<p class="ms-err" role="alert">Couldn't load the ${esc(byId.get(id).name)} table from ESPN.</p>`;
-    const k = TSORT[prefs.tsort] ? prefs.tsort : 'rank';
+    const SORT = { ...TSORT, ...(extra?.sorts || {}) };
+    const k = SORT[prefs.tsort] ? prefs.tsort : 'rank';
     const dir = prefs.tdir || 1;
-    const rows = t.rows.slice().sort((a, b) => dir * TSORT[k](a, b) || a.rank - b.rank);
+    const rows = t.rows.slice().sort((a, b) => dir * SORT[k](a, b) || a.rank - b.rank);
     const col = (key, text, title, cls = 'num') => {
       const on = k === key;
       return `<th scope="col" class="${cls}" aria-sort="${on ? (dir > 0 ? 'ascending' : 'descending') : 'none'}"${title ? ` title="${title}"` : ''}><button type="button" data-mtsort="${key}">${text}${on ? `<span aria-hidden="true">${dir > 0 ? ' ▴' : ' ▾'}</span>` : ''}</button>${title ? `<span class="sr-only"> (${title})</span>` : ''}</th>`;
@@ -448,13 +456,13 @@
         <td class="num ms-rk"${r.zone ? ` style="--zone:${esc(r.zone.color)}" title="${esc(r.zone.text)}"` : ''}>${r.rank}${r.zone ? `<span class="sr-only">, ${esc(r.zone.text)}</span>` : ''}</td>
         <th scope="row" class="ms-tteam"><img src="${esc(r.logo)}" alt="" loading="lazy"><span>${esc(r.short)}</span></th>
         <td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td>
-        <td class="num">${r.gf}</td><td class="num">${r.ga}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td>
+        <td class="num">${r.gf}</td><td class="num">${r.ga}</td><td class="num">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="num"><b>${r.pts}</b></td>${extra ? extra.cell(r).join('') : ''}
       </tr>`
       )
       .join('');
     return `${head}<div class="ptable-wrap"><table class="ptable ms-table ms-standings">
       <caption class="sr-only">${esc(t.name)} standings. Column headers sort the table.</caption>
-      <thead><tr>${col('rank', '#', 'Position')}${col('team', 'Team', '', 'ms-tteam')}${col('p', 'P', 'Played')}${col('w', 'W', 'Won')}${col('d', 'D', 'Drawn')}${col('l', 'L', 'Lost')}${col('gf', 'GF', 'Goals for')}${col('ga', 'GA', 'Goals against')}${col('gd', 'GD', 'Goal difference')}${col('pts', 'Pts', 'Points')}</tr></thead>
+      <thead><tr>${col('rank', '#', 'Position')}${col('team', 'Team', '', 'ms-tteam')}${col('p', 'P', 'Played')}${col('w', 'W', 'Won')}${col('d', 'D', 'Drawn')}${col('l', 'L', 'Lost')}${col('gf', 'GF', 'Goals for')}${col('ga', 'GA', 'Goals against')}${col('gd', 'GD', 'Goal difference')}${col('pts', 'Pts', 'Points')}${extra ? extra.cols.map(([key, text, title]) => col(key, text, title)).join('') : ''}</tr></thead>
       <tbody>${body}</tbody></table></div>
       ${zones.length ? `<ul class="ms-zones" aria-label="Key">${zones.map(([text, color]) => `<li><i style="--zone:${esc(color)}"></i>${esc(text)}</li>`).join('')}</ul>` : ''}
       ${t.error ? `<p class="ms-err">Showing the last table loaded; ESPN didn't answer just now.</p>` : ''}`;
@@ -489,7 +497,7 @@
   };
 
   function chipsHTML(g) {
-    return g.reasons.map((r) => `<span class="chip ${r.tone}">${esc(r.text)}</span>`).join('');
+    return g.reasons.map((r) => `<span class="chip ${r.tone}"${r.title ? ` title="${esc(r.title)}"` : ''}>${esc(r.text)}</span>`).join('');
   }
   function teamHTML(g, side) {
     const t = g[side];
@@ -992,6 +1000,7 @@
       <div class="ms-teams${hero ? ' ms-hero' : ''}">${teamHTML(g, 'home')}${teamHTML(g, 'away')}</div>
       ${!hero && g.wp3 && g.state === 'live' ? tileBarHTML(g) : ''}
       ${hero ? pitchHTML(g) : ''}
+      ${hero && SB.stakes ? SB.stakes.soccerLine(g) : ''}
       ${goalsHTML(g)}
       ${hero ? `<div class="ms-foot">${[lg?.name, g.note, g.tv, g.venue].filter(Boolean).map(esc).join(' · ')}${g.link ? ` <a href="${esc(g.link)}" target="_blank" rel="noopener">Match page<span class="sr-only"> (opens ESPN in a new tab)</span></a>` : ''}</div>` : ''}`;
   }
@@ -1361,9 +1370,9 @@
 
   // A league table for the Standings page (js/standings.js): the table without
   // the tab's competition chips. Sorting by a header: data-mtsort, sortTable(key).
-  function tableHTML(id) {
+  function tableHTML(id, extra = null) {
     prefs.table = id;
-    return standingsHTML().replace(/<div class="seg ms-tpick"[\s\S]*?<\/div>/, '');
+    return standingsHTML(extra).replace(/<div class="seg ms-tpick"[\s\S]*?<\/div>/, '');
   }
   function sortTable(k) {
     if (prefs.tsort === k || (!prefs.tsort && k === 'rank')) prefs.tdir = -(prefs.tdir || 1);
@@ -1550,6 +1559,7 @@
     alerts,
     bannerGame,
     tableHTML,
+    tableRows: (id) => tables.get(id) || null, // { at, name, rows, error } for the projection (js/standings-epl.js)
     sortTable,
     loadTable,
     set onUpdate(fn) {

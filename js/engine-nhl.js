@@ -501,13 +501,7 @@
         else if (!playoff && last.period >= 5) statusText = last.so ? `SHOOTOUT ${last.so.away}-${last.so.home}` : 'SHOOTOUT';
         else statusText = `${periodLabel(last.period)} ${last.clock}`;
 
-        let lo = 1;
-        let hi = 0;
-        for (let i = n - 1; i >= 0 && tape.plays[i].elapsed >= last.elapsed - 300; i--) {
-          lo = Math.min(lo, tape.plays[i].wp);
-          hi = Math.max(hi, tape.plays[i].wp);
-        }
-        vol = Math.max(0, hi - lo);
+        vol = SB.tape.swingRange(tape.plays, n, 300); // fading since Dec 2 (I07)
         if (state === 'live' && last.pp && !/Period End/.test(last.type)) ppNow = { ...last.pp };
       }
 

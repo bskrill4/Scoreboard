@@ -334,6 +334,7 @@
       id: ev.id,
       at: T, // the moment this model shows (Infinity: live, no delay)
       league: ev._league,
+      postseason: ev.season?.type === 3 || /post-?season|playoff/i.test(ev.season?.slug || ''), // the stakes go by the title, not the playoffs (js/watch.js)
       reg: sport.reg,
       quarter: sport.quarter,
       ot: sport.ot,
@@ -456,6 +457,7 @@
       }
     }
 
+    if (g.league === 'nfl') nflPickOf(ev, g);
     if (g.league === 'nba') {
       bonesLive(ev, g, evState, ac, hc);
       // Before tip-off, the pick on the card; after, the one locked at tip-off.
@@ -482,9 +484,13 @@
   const group = (g) => (g.state === 'live' ? 0 : g.state === 'final' ? 2 : 1);
 
   // Halftime and the breaks after Q1/Q3 (feed text or the scoreboard's own wording).
-  // Hockey: the two intermissions (END 1ST, END 2ND) count too.
+  // Hockey: the two intermissions (END 1ST, END 2ND) count too. Soccer: half time
+  // (the feed says "HT" or "Halftime").
   const onBreak = (g) =>
-    g.state === 'live' && (/^(HALFTIME|END (Q[13]|OF (1ST|3RD)))\b/.test(g.statusText || '') || (g.league === 'nhl' && /^END (1ST|2ND)$/.test(g.statusText || '')));
+    g.state === 'live' &&
+    (/^(HALFTIME|END (Q[13]|OF (1ST|3RD)))\b/.test(g.statusText || '') ||
+      (g.league === 'nhl' && /^END (1ST|2ND)$/.test(g.statusText || '')) ||
+      (g.soccer && /^HT$|half ?time/i.test(g.statusText || '')));
 
   // ---------- when the top game may change ----------
   // 'best'    : whenever a better game is available (the original behaviour).
@@ -659,6 +665,7 @@
     else if (view() === 'bonezone') SB.boneZone.render();
     else if (view() === 'faq') SB.faq.render();
     else if (view() === 'standings') SB.standings.render();
+    else if (view() === 'models') SB.models.render();
     else SB.ui.render(models, { heroId: shownTop, pinnedId, toTop });
     if (focusing) {
       // Leave focus if its game is gone (a day change, a filter) or another view opened.
@@ -841,9 +848,16 @@
           // College: only games with a Top 25 team (ESPN's default slate, made explicit).
           // A pinned game (opened from a player's week) stays even if neither team is ranked,
           // and so does a starred team's game (js/myteams.js).
+          // Since Dec 4: college football's conference championships, bowls and playoff
+          // games stay too, ranked or not (ESPN: type "Conference Championship" or a
+          // "... Championship" note, and the postseason, season type 3).
           const college = league === 'ncaam' || league === 'ncaaf';
           const cs = ev.competitions[0].competitors;
-          if (college && ev.id !== pinnedId && !cs.some((c) => c.curatedRank?.current <= 25 || SB.myTeams.has(league, c.team?.id ?? c.id))) continue;
+          const comp0 = ev.competitions[0];
+          const bigGame =
+            league === 'ncaaf' &&
+            (ev.season?.type === 3 || /championship/i.test(comp0.type?.abbreviation || '') || (comp0.notes || []).some((n) => /championship|bowl|playoff/i.test(n.headline || '')));
+          if (college && !bigGame && ev.id !== pinnedId && !cs.some((c) => c.curatedRank?.current <= 25 || SB.myTeams.has(league, c.team?.id ?? c.id))) continue;
           recordScoreboard(ev);
           next.push(ev);
         }
@@ -885,6 +899,13 @@
   // built once from the season (cached per game in localStorage).
   const PREGAME_LEAGUES = new Set(['nba', 'ncaam']);
   const PREGAME_EVERY = 10 * 60e3;
+  // Since Nov 28 the report is re-read more often as tip-off nears, so a late
+  // change (a player listed Out who plays, or the reverse) reaches the locked
+  // picks: every 2 minutes in the last half hour, every minute in the last 10.
+  const pregameEvery = (start) => {
+    const left = start - Date.now();
+    return left <= 10 * 60e3 ? 60e3 : left <= 30 * 60e3 ? 2 * 60e3 : PREGAME_EVERY;
+  };
   const PREGAME_POOL = 2;
   const pregame = new Map(); // event id -> { at, inj }
   // Who's favored in each NBA game: 'home' | 'away'. Used only to tell a BONES
@@ -931,7 +952,13 @@
         .catch(() => (bonesFailed = Date.now()));
     }
     if (replay) return;
-    const todo = pre.filter((ev) => Date.now() - (pregame.get(ev.id)?.at || 0) >= PREGAME_EVERY);
+    // The night's best bets keep up with the lines until its first tip (js/bonezone.js).
+    const nextTip = Math.min(...pre.filter((ev) => ev._league === 'nba').map((ev) => Date.parse(ev.date)));
+    if (Number.isFinite(nextTip)) SB.boneZone?.bets?.refresh?.(nextTip);
+    // NFL picks (js/nflstat.js, N05) keep up with depth charts and injury reports
+    // on game days, and lock at each kickoff.
+    if (pre.some((ev) => ev._league === 'nfl')) SB.nflStat?.live?.tick?.();
+    const todo = pre.filter((ev) => Date.now() - (pregame.get(ev.id)?.at || 0) >= pregameEvery(Date.parse(ev.date)));
     for (const ev of todo) pregame.set(ev.id, { ...pregame.get(ev.id), at: Date.now() });
     let changed = false;
     const queue = todo.slice();
@@ -942,6 +969,7 @@
           const sum = await SB.api.summary(ev.id, ev._league);
           if (ev._league === 'nba') noteFavorite(ev.id, sum);
           const inj = SB.bones.injuries(sum);
+          inj.at = Date.now(); // when this report was read: stamped on the picks it locks
           pregame.get(ev.id).inj = inj;
           changed = true;
         } catch (e) {
@@ -968,9 +996,9 @@
       if (bonesModel) {
         const out = inj?.out || new Map();
         const pr = SB.bones.predict(bonesModel, g.home.id, g.away.id, out);
-        // Each metric locks its own pick (BONES and MOUSSA are graded side by side).
+        // Each metric locks its own pick (BONES, MOUSSA and MOUSSA V2 are graded side by side).
         if (!replay && bonesModels)
-          for (const v of [1, 2]) {
+          for (const v of SB.impact.VERSIONS) {
             const pv = SB.bones.predict(bonesModels[v], g.home.id, g.away.id, out);
             if (pv)
               SB.bones.picksOf(v).lock(ev.id, {
@@ -980,6 +1008,7 @@
                 home: g.home.abbr,
                 away: g.away.abbr,
                 fav: favoriteOf(ev) || undefined,
+                injAt: inj?.at, // when the injury report it used was read (since Nov 28)
               });
           }
         // The report the picks locked with, for grading the day-to-day guess (T30).
@@ -1004,7 +1033,7 @@
     const picks = SB.bones.picks;
     // Replay: the lineup edge works, but nothing is locked or settled.
     if (!replay && evState === 'in' && bonesModels && pregame.get(ev.id)?.inj)
-      for (const v of [1, 2]) {
+      for (const v of SB.impact.VERSIONS) {
         const store = SB.bones.picksOf(v);
         if (store.get(ev.id)) continue;
         const pr = SB.bones.predict(bonesModels[v], g.home.id, g.away.id, pregame.get(ev.id).inj.out);
@@ -1021,6 +1050,24 @@
       const [h, a] = [on(g.home), on(g.away)];
       if (h.length && a.length) g.lineup = { ...SB.bones.lineupEdge(bonesModel, h, a), key: `${h.slice().sort()}|${a.slice().sort()}` };
     }
+  }
+
+  // NFL (since Nov 30): the NFL stat's pick (js/nflstat.js, N05: margin + each
+  // side's starting quarterback), shown where the NBA's BONES pick goes: before
+  // kickoff the chance (g.nflPred), after it the pick locked at kickoff and how
+  // it's doing (g.bonesPick, the same shape). Read from the picks the app already
+  // keeps; nothing new saved.
+  function nflPickOf(ev, g) {
+    const L = SB.nflStat?.live;
+    if (!L || replay) return;
+    g.pickBy = 'NFL stat';
+    const pred = [...L.weeks.values()].flatMap((w) => w.games).find((x) => x.id === ev.id);
+    if (g.state === 'pre' && pred?.pHome != null) {
+      g.nflPred = { pHome: pred.pHome, gap: (pred.marginGap || 0) + (pred.qbPts || 0), qbPts: pred.qbPts || 0, qbH: pred.qbH, qbA: pred.qbA, newH: pred.newH, newA: pred.newA };
+      return;
+    }
+    const p = L.picks()[ev.id];
+    if (p && g.state !== 'pre') g.bonesPick = { side: p.side, conf: p.conf, t: p.t, home: g.home.abbr, away: g.away.abbr };
   }
 
   // Per-game state for games no longer on the board (another day, or a game
@@ -1136,7 +1183,7 @@
   // ---------- views & player metric ----------
   // Views: the board (#), Rankings (#players, #plays; #season is its NBA season tab), the viewing plan (#plan)
   // and the Bone Zone (#bonezone, a check of how reliable BONES is).
-  const VIEWS = { '#players': 'players', '#plays': 'players', '#season': 'season', '#nfl-season': 'nflseason', '#plan': 'plan', '#bonezone': 'bonezone', '#faq': 'faq', '#standings': 'standings' };
+  const VIEWS = { '#players': 'players', '#plays': 'players', '#season': 'season', '#nfl-season': 'nflseason', '#plan': 'plan', '#bonezone': 'bonezone', '#faq': 'faq', '#standings': 'standings', '#models': 'models' };
   const view = () => VIEWS[location.hash] || 'board';
   const rankTab = () => (location.hash === '#plays' ? 'plays' : 'players');
   function applyView() {
@@ -1149,6 +1196,7 @@
     $('bonezone').hidden = v !== 'bonezone';
     $('faq').hidden = v !== 'faq';
     $('standings').hidden = v !== 'standings';
+    $('models').hidden = v !== 'models';
     document.body.classList.toggle('view-bonezone', v === 'bonezone');
     document.body.classList.toggle('view-faq', v === 'faq');
     const nav = v === 'season' || v === 'nflseason' ? 'players' : v; // both season tabs live under Rankings
@@ -1336,14 +1384,15 @@
         b.classList.toggle('on', on);
         b.setAttribute('aria-checked', String(on));
       }
-      $('bonesV2Badge').hidden = v !== 2;
-      document.body.classList.toggle('bones-v2', v === 2);
+      $('bonesV2Badge').hidden = !SB.impact.scoreOnly(v);
+      $('bonesV2Badge').textContent = SB.impact.name(v);
+      document.body.classList.toggle('bones-v2', SB.impact.scoreOnly(v));
     };
     showValue();
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-bver]');
       if (!b) return;
-      const v = Number(b.dataset.bver) === 2 ? 2 : 1;
+      const v = SB.impact.VERSIONS.includes(Number(b.dataset.bver)) ? Number(b.dataset.bver) : 1;
       if (v === SB.impact.version()) return;
       SB.impact.setVersion(v);
       showValue();
@@ -1517,6 +1566,45 @@
       .catch((e) => console.warn('No star list for', league, e));
   }
   pollLoop();
+
+  // ---------- the logger: ?logger (tools/logger, since Dec 6) ----------
+  // A scheduled headless run opens the board with ?logger and waits for
+  // SB.loggerDone: set once today's board has loaded, every NBA game still to tip
+  // has its injury report read and its three picks locked from the season's models,
+  // the night's best bets have been read (when its first tip is within the 18 hours
+  // they're tracked), and the NFL picks have been read on a day with kickoffs. The
+  // stakes log fills as the board prices its games; the logger waits for the ledger
+  // to sit still a while before it takes it. SB.logger.status() says what's pending.
+  if (params.has('logger') && !replay) {
+    const status = () => {
+      const pre = (lg) => events.filter((ev) => shown(ev) && ev._league === lg && ev.status.type.state === 'pre');
+      const nba = pre('nba');
+      const nfl = pre('nfl');
+      const pending = [];
+      if (!loaded) pending.push('board');
+      if (nba.length) {
+        if (!bonesModels) pending.push(`models ${bonesProgress ? bonesProgress.join('/') : ''}`.trim());
+        const unread = nba.filter((ev) => !pregame.get(ev.id)?.inj).length;
+        if (unread) pending.push(`injury reports (${unread} of ${nba.length})`);
+        const open = nba.filter((ev) => !SB.impact.VERSIONS.every((v) => SB.bones.picksOf(v).get(ev.id))).length;
+        if (bonesModels && open) pending.push(`picks (${open} of ${nba.length})`);
+        const tip = Math.min(...nba.map((ev) => Date.parse(ev.date)));
+        const left = tip - Date.now();
+        const b = SB.boneZone?.bets?.status?.();
+        if (b && left > 0 && left <= 18 * 36e5 && (!b.at || b.busy)) pending.push('best bets');
+      }
+      if (nfl.length && SB.nflStat?.live && !SB.nflStat.live.at()) pending.push('NFL picks');
+      return { day: SB.days.today(), nba: nba.length, nfl: nfl.length, pending };
+    };
+    SB.logger = { status };
+    const check = setInterval(() => {
+      if (status().pending.length) return;
+      clearInterval(check);
+      SB.loggerDone = Date.now();
+      SB.ledger?.save?.();
+    }, 3000);
+  }
+
   // Grade BONES picks from finals the board didn't see (closed before the
   // game ended): on load, then every half hour, so the track record stays current.
   // Before Nov 18 only asking the Bone Zone's skull did this, and no pick from

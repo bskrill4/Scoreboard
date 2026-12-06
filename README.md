@@ -12,6 +12,45 @@ ruby server.rb
 
 No Ruby (e.g. on Windows)? `python server.py` does the same thing. Then visit http://localhost:5173. On Windows, double-click **start-scoreboard.cmd**: it starts the server in a minimized window (close it to stop) and opens the board, or just opens the board if the server is already running.
 
+**The ledger** (`js/ledger.js`): the pick stores (BONES, MOUSSA, MOUSSA V2, NFL), the best-bet tracker, the injury
+log and the stakes log (`sb.stakesLog`, `js/stakes.js`: each game's stakes as last priced before it ended, so a replay
+shows a title game at its real weight) live in the browser's localStorage. Two shared copies are merged into it:
+
+- **The shared ledger** (since Dec 6): a scheduled GitHub Action, `.github/workflows/ledger.yml`, logs each day with
+  every PC off. Through the day (hourly from 6 AM Central, every half hour from about 4 to 9 PM, the last at 11 PM) it
+  serves the repo, opens the board headless with `?logger` (`tools/logger/run.mjs`, Playwright's Chromium) and waits
+  for `SB.loggerDone`: set once today's board has loaded, every NBA game still to tip has its injury report read and its
+  three picks locked, the night's best bets have been read (inside the 18 hours before its first tip) and, on a day
+  with kickoffs, the NFL picks have been read (`SB.logger.status()` lists what's pending). It then waits for the
+  ledger to sit still for a minute (the stakes log fills in last) and commits `ledger.json` to the **`ledger`
+  branch**, one entry per line. Every page, on GitHub Pages or localhost, reads that file
+  (`raw.githubusercontent.com/<owner>/<repo>/ledger/ledger.json`) at load and every 20 minutes and merges it in, so
+  the locked picks no longer depend on which browser was open. Read-only from the page: only the Action writes it.
+  `localStorage['sb.ledgerRepo']` = `owner/repo` points a page at another copy, `off` stops it;
+  `SB.ledger.remote()` says when it was last read. The browser profile is kept between runs (Actions cache), so the
+  season's game rows are cached and the models build in about a minute; a cold profile reads ~325 NBA game summaries
+  first (several minutes; the run waits up to 25). Scheduled runs can start 5-30 minutes late, so the runs are dense
+  before the evening tips (best bets lock at the night's first tip). Setup: none beyond pushing the workflow to the
+  default branch (scheduled runs only fire from there; Actions > Ledger > Run workflow runs one by hand). To log with a
+  branch's code before it's merged, set the repository variable `LEDGER_BOARD_REF` to that branch. No secrets: the
+  job's own token pushes the `ledger` branch. The repo is public, so the ledger is too (picks, bets and injury
+  reports, nothing personal). ESPN's API refuses headless browsers (403 to a `HeadlessChrome` user agent) but
+  serves plain clients, so the runner fetches the page's ESPN requests itself, under a user agent that says it's a
+  logger (`ScoreboardLogger/1.0`, not disguised as a browser), and hands them back to the page; logos and web fonts
+  are skipped. If ESPN starts refusing that too, the runs log nothing (the run summary counts ESPN's failures).
+- **The local server's copy**: served by `server.py` or `server.rb`, the page keeps `data/ledger.json` (out of git):
+  read at load, before the stores, and written back within a minute of any change and when the page is hidden.
+  Opened from a file or a static server, it does nothing.
+
+Merging never drops an entry. When both copies have it, the fresher reading wins (`at`, or `injAt` for an NBA pick:
+the last read before the lock, so a stale morning pick in one browser doesn't outlive the logger's read at tip-off),
+keeping a result the older copy already settled for the same call; with nothing to compare, the copy that knows more
+(settled, then closing price). Since Dec 6 injury-log and stakes-log entries carry `at` too.
+**Logging from a PC** (replaces `tools/log-slate.ps1`, Dec 5): the same runner works locally, into
+`data/ledger.json`: `cd tools/logger`, `npm install`, then `node run.mjs --channel msedge` (Edge, no browser download;
+or `npx playwright install chromium` and leave `--channel` off). Options: `--ledger <file>`, `--minutes 25`,
+`--profile <dir>` (default `data/logger-profile`), `--tz America/Chicago` (the board's day turns at 6 AM local).
+
 - `?replay` replays last night's slate from its play-by-play (handy when nothing is live).
 - `?replay=20261108&speed=30&skip=120` picks the date, the speed, and how many minutes to skip ahead.
 - `?duo` turns on the iPhone Duo layout by hand and remembers it on that device (`?duo=off` forgets it); `?duo=info` shows what the device reports about its screens.
@@ -34,6 +73,10 @@ No Ruby (e.g. on Windows)? `python server.py` does the same thing. Then visit ht
 - **Play by play:** the latest plays, scoring plays bright with the score, big win-probability swings tagged.
 - **Defense:** the top five by BONES on defense with their steals and blocks, and each team's total.
 - **Rotation:** two players a team who've been on the floor longest without a rest, and two resting (with how long), each with minutes played; after the final, most minutes.
+- **What's riding on it** (since Nov 29, every focus sport with a season projection: NBA, NFL, NHL, college football; `js/stakes.js`): the game's stakes at three levels, after baseball's championship WPA (cWPA). **WPA** is the change in the chance of winning the game, **pWPA** in the chance of making the playoffs (college football: the College Football Playoff), **cWPA** in the chance of the title. For each team, the playoff and title chances now (from the game's win probability) with the change since the start, and what they'd be with a win (W) or a loss (L); then the game's three biggest plays with all three numbers for the team they helped. A play's pWPA and cWPA are its WPA times what a win is worth to that level. A November game's cWPA is usually a few hundredths of a point; that's the point when one isn't. (WPA labels left the app on Nov 21; they're back here, by name, because this panel is about them.)
+- **What stands out** (since Nov 28, every focus sport, `js/standouts.js`): only what's too lopsided to be ordinary game-to-game variation, up to four lines, each with how rare it is ("about 1 in 90 games"); otherwise it says nothing stands out. Each check compares what happened with what the same situations usually give, as a z-score, and shows at z ≥ 2 (one-sided, about 1 game in 40). Basketball: shot-making against the shots' expected points (`js/xpts.js`; all shots, threes or twos, whichever is sharpest; each shot a made-or-missed draw at its expected rate), one player's shooting night (6+ shots, z ≥ 2.3), and free throws, turnovers a possession and offensive rebounds a miss against league norms. Hockey: goals against the 9.5% a shot on goal usually goes in, each way (a cold team's line names the goalie stopping it), and the share of shots on goal. Football: third downs against the league norm, and the gap in yards a play. With ten-odd checks a game something passes by chance now and then. A shot-quality check (expected points a shot, team against team) was tried and dropped: teams' shot profiles differ by style, so its rarity was overstated. `SB.standouts.all({ g, plays })` lists every check with its z-score (the game in focus: `SB.focus.game()`).
+- **NFL: expected points** (since Nov 30, `SB.nflStat.live.liveEPA`): every run or pass snap's expected points added on the NFL stat's 2025 surface, counted as its backtests count them (matched to the snap on six week-12 games; field position from the play's "SEA 49", since ESPN's yards are off on punts and kicks). **Play by play** tags each snap with its EPA; **Biggest plays** (in place of Explosive plays) lists the six that moved the expected score most either way, a 3rd-and-14 conversion above a 25-yard 1st-down gain, with each offense's total; **By quarter** ends with each side's quarterback: dropbacks, EPA a dropback today against his season, and his Rating (Rankings › NFL QBs). College football keeps Explosive plays.
+  **Fourth downs** (since Dec 2, TESTS.md N10, `SB.nflStat.live.fourth`): every 4th down's three choices priced in the offense's expected points (go: conversion chance by distance; field goal: make chance by kick length; punt: where punts from there leave the other side; fit on both seasons' fourth downs), tagged in Play by play as "right call", "close call" or "should go for it (−0.8)" with the three values on hover; Turnovers & misses ends with each side's points given away on fourth downs. The last 5 minutes of a one-score 4th quarter (and overtime) are tagged but not judged: the clock matters more there.
 
 **Banners.** Alerts appear in a strip between the menu and the top game, up to three side by side (newest first; one at a time on phones and on the iPhone Duo, where it sits above the menu), each with a sound. A banner says what's happening in a sentence ("Canadiens up 1 on Devils with 9:44 left", "Giannis Antetokounmpo is 1 assist from a triple-double"), then a line of detail (who's carrying each side, a run, the down and distance, the player's line and the score), the live score and clock, and a **Go to game** button that moves that game to the top spot. It goes away once it has been on screen for 15 seconds in total, counted only while the page is in front, the Scores view is open and the banner is scrolled into view (a bar along its bottom drains as it counts), or when closed with ×, used, or its game takes the top spot. Once gone it never returns, even after a reload; banners still waiting come back after a reload with their time so far (localStorage `sb.banners`, today only; replays keep them in memory). Two kinds, each with its own switch in Settings › Sound:
 - **Clutch time** (`js/clutch.js`, two soft taps): a game that isn't in the top spot reaches the last 5 minutes within one score (NHL: last 10 within a goal), then again at overtime or a shootout.
@@ -58,7 +101,14 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/engine-nhl.js` | NHL: same contract. ESPN has no hockey win probability, so it models one (goal rates from team records and home ice, power plays, the extra attacker late, 3-on-3 overtime then a shootout, or playoff sudden death). Also team shots, power plays, hits, faceoffs and the goalie in net. |
 | `js/prospects.js` | NCAAM: the 2027 NBA draft big board (hand-kept top 60). Board players count as stars, weighted by rank, and get a "#N prospect" tag; in an NCAAM game the prospect chip takes the place of the ★ chip. Refresh it every few weeks. |
 | `js/banners.js` | The banner strip between the menu and the top game: layout, the 15-seconds-on-screen clock, Go to game, and the day's shown and gone banners (localStorage `sb.banners`). |
-| `js/focus.js` | Focus mode: the enter and exit animation, the pin while focused, and the six panels around the top game (NBA). |
+| `js/focus.js` | Focus mode: the enter and exit animation, the pin while focused, and the panels around the top game. |
+| `js/standouts.js` | Focus mode's What stands out panel: the statistically unusual only (see Focus mode). |
+| `js/projections.js` | Shared pieces for the Standings projections: a seeded random generator, Poisson draws, goal ratings (attack and defense, shrunk toward average), best-of series and knockout brackets computed exactly, and the stakes bookkeeping (each of today's games played both ways in every run). |
+| `js/standings-nhl.js` / `js/standings-cfb.js` / `js/standings-epl.js` | Standings for the NHL, college football's playoff picture and the Premier League's projection columns (see Standings). |
+| `js/standings-nfl.js` | Standings › NFL: the table, ratings and projection, the bracket (today's or projected seeds), and the week's games with each team's pWPA (see Standings). The week turns over on Tuesday (from 6 AM, the sports day after Monday night) once every game of it is final, though ESPN keeps the old week into midweek (`turnOver`, since Dec 1). |
+| `js/standings-ucl.js` | Standings › Champions League: the league-phase projection and the knockout bracket with its draw (see Standings). |
+| `js/stakes.js` | The stakes: what a game is worth to each team's playoff and title chances (WPA, pWPA, cWPA), for Focus mode, the cards' chips and a soccer top match. |
+| `js/projtest.js` | Backtests for the Premier League and NHL projections (`SB.projTest.run`; set up, not run yet: TESTS.md). |
 | `js/clutch.js` | Clutch time and overtime banners for games that aren't in the top spot, written out as a sentence (Settings › Sound › Clutch time alerts). |
 | `js/bignight.js` | Big-night banners: a player reaching a rare line in a game that isn't in the top spot (thresholds per sport at the top of the file; Settings › Sound › Big-night alerts). |
 | `js/recap.js` | The morning recap card on Scores (see Last night above): last night's best and worst BONES picks, top five players and best game, closed until the next morning by its ×. |
@@ -66,7 +116,10 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/filter.js` | The filter box on Scores (`/` to focus, Esc to clear). A term keeps games by sport ("NBA", "hockey", "college basketball"), team (name, city or abbreviation) or player (anyone on either roster; word starts work: "wemb"). Commas mean or: "Duke, Kansas". "upset" keeps the NBA games where BONES picks against the favorite (the Bone Zone's upset picks), before, during and after the game; the favorite is saved with each pick at tip-off because ESPN drops the line at the final, and it's never shown. The top spot goes to the best game the filter keeps, and clearing it brings back the full board's top game; changing the filter never chimes. |
 | `js/watch.js` | The watchability index (0–99) and its reasons. Weights live at the top of the file. |
 | `js/ui.js` | Cards, hero layout, win-probability chart, in-place patching and slide animations. |
-| `js/season.js` | Rankings › NBA season (`#season`) and NFL season (`#nfl-season`): season standings, Impact chart and Movers from our own replay of every regular-season game (`makeSeason(cfg)`, one config per league). |
+| `js/season.js` | Rankings › NBA season (`#season`): season standings, Impact chart and Movers from our own replay of every regular-season game (`makeSeason(cfg)`). |
+| `js/nflstat.js` | The NFL predictive stat: season loader, expected points, team ratings and the QB layer, backtests (N01–N06), live picks (Standings › NFL, under the bracket), each team's QB for the season projection (`teamQB`). |
+| `js/nflqb.js` | Rankings › NFL (`#nfl-season`): quarterbacks ranked by the NFL stat, and since Dec 3 receivers by target share (N12), with a position switcher. |
+| `js/gameday.js` | Standings' game cards for the NBA and NHL (today's games) and the Premier League (the next 7 days, or a note when there are none), four across with the date on each day's first match, like the NFL's Week list: each team's chance going in and what a win, loss (or draw) would make it, from the sport's projection stakes; after a game, the change it made (pWPA) when the page saw it before it ended. Premier League clubs show whichever race their result moves more, a Champions League place or relegation (relegation became a stakes level in `js/standings-epl.js`, since Dec 1). |
 | `js/main.js` | Polling (play-by-play every 8s for the top 4 games and a pinned one, 30s for the rest; the full college football board once a minute), stream delay, ordering/pinning, replay mode. |
 
 **WPA** (internal only since Nov 21; no longer shown) — each play changes the home team's win probability. Football passes are split 65/35 between quarterback and receiver, caught or not (`QB_SHARE` in `js/engine-nfl.js`); sacks and interceptions are the quarterback's. On defense, a sack or pick is the defender's, and on any **stop** (a play that cost the offense) the defenders the play names share half of it on top of the offense's debit (`DEF_SHARE`): the tacklers on a run or catch, the defender on an incompletion (NFL "(D.Turner)", college "broken up by"), the forcer and recoverer of a fumble; tackles, pass breakups and forced fumbles are counted too. Defenders can only gain (except by penalty), so they average above zero and are best compared within a position. A defensive penalty on a sack or pick moves the defense's share to the penalized player. A one-row phantom score (the feed's score jumps for one row and the next row puts it back) keeps the previous score and win probability, so the swing back isn't pinned on the next play. The player drawer lists a traded player's games with his old team too (from his ESPN game log, marked with that team). In the NBA that change is credited to the
@@ -191,14 +244,25 @@ the column. After: Wembanyama +40.7, Adebayo +37.1, Giannis +36.6, Vassell +34.1
 the home prior, log-loss −0.638; second half −0.601, better than point differential's −0.616 there. The table sorts on
 any column and pages 25 at a time: GP, minutes and counting stats (per game or totals), Impact, **Impact per 36**
 (total ÷ minutes × 36), all under whichever of BONES or MOUSSA is on, with a search (name or team) and a minutes filter (default 100+).
-**NFL season** (Rankings › NFL season, `#nfl-season`): the same page for the NFL, one position at a time (QB, RB, WR,
-TE, pass rush, LB, CB, S, K; positions from each team's current roster, or guessed from what a player did if he's no
-longer on one). Each position has its own columns (a QB's completions, yards, TDs, INTs and rushing yards; a kicker's
-FGs; a defender's sacks and picks), and BONES is also given **per game** (football has no MOUSSA) (the feed has no snaps). Tiers are
-the top 1/5/20/80% of the chosen position; the filter is games played (default 3+). Movers cover every player at any
-position over the last **3 weeks** (2+ games in the window, 2+ before it), rated by Impact per game. On defense only
-sacks and interceptions name a player, so tackles and coverage don't count yet. Each game's cache entry also keeps
-every box-score athlete (so a defender's games played are right): ~6 KB a game, ~1.6 MB for a full NFL season.
+**NFL** (Rankings › NFL, `#nfl-season`, `js/nflqb.js`; since Nov 30): players ranked by the NFL predictive stat
+(`js/nflstat.js`), not BONES, one position at a time (Quarterbacks | Receivers; more as the stat grows a layer for them).
+Every passer this season: **Rating** (what the NFL picks use: EPA a dropback, 2025 at half weight, pulled toward a
+backup's level by 200 dropbacks, as points a game over a backup), starts, dropbacks, EPA a dropback and in total,
+success rate, turnovers, his last four starts and his 2025 EPA a dropback; sortable, filtered to starters (3+), 50+
+dropbacks or everyone. Like the NBA page, a **chart** of each game's points over a backup (his EPA less a backup's
+level on the same dropbacks; relief appearances included), game by game (optionally a 3-game average) or cumulative, by
+week, for the top 10 / 25 / 50% of the table's QBs by Rating or all of them (the table's top six rows colored, hover
+for the game), and **Movers**: the biggest risers and fallers in Rating over the last 1 or 3 weeks (a start in the
+window, and 2+ games before it or 100+ dropbacks last season; the 2025 half weight counts as where a QB started). It
+shares the season's play-by-play with the NFL picks (memory only). The old BONES page for every NFL position is gone;
+BONES stays on the board and in the player drawer.
+**Receivers** (since Dec 3, TESTS.md N11–N12): every pass catcher, Pos from the team rosters, read from the play text
+(the target of every pass, yards on the ones caught). **Rating**: projected EPA a game from his targets with an average
+passer, mostly his target share (pulled toward 8% by 100 team targets) plus a little of his EPA a target beside his own
+teammates (pulled to zero by 200 targets): fit on 2024 to predict the rest of a season, graded on 2025–26. Columns:
+share, last four games' share, games, targets, catches, yards, EPA, EPA a target, vs Team; the same chart (EPA on his
+targets a game) and Movers. It doesn't feed the picks: teams missing their top targets have done what the margin and
+quarterback expect (N11).
 
 **Soccer** (`js/soccer.js`; Premier League and Champions League): from ESPN's scoreboard feed and, for the top card,
 the match summary's commentary; it stays outside the basketball BONES and MOUSSA (its own BONES and xBONES since Nov 25,
@@ -283,9 +347,11 @@ and the metric, show the shirt number under a headshot (ESPN has one for about a
 drawer (it has no soccer). While Rankings is open, every live or finished match's summary loads (once a minute while
 live, hourly once final), not just the top game's.
 
-**Standings** (`#standings`, `js/standings.js`, since Nov 22; NBA for now): ESPN's standings by **division,
+**Standings** (`#standings`, `js/standings.js`, since Nov 22; more sports below): ESPN's standings by **division,
 conference or league** (records, seeds with tiebreakers, last ten, streak; a line under the 6 seed and a dashed one under
-the 10th) and its injury report, refetched every 10 minutes, plus the team numbers behind the picks: **Diff** (point
+the 10th) and its injury report, refetched every 10 minutes (since Nov 28 every 2 in the last half hour before
+tip-off and every minute in the last 10, so a late change reaches the locked picks; each pick stores when its report
+was read, `injAt`, shown in its tooltip), plus the team numbers behind the picks: **Diff** (point
 differential a game), **MOUSSA/g** or **BONES/g** (since Nov 26, the toggle's metric: the team's metric a game minus
 its opponents', the metric's own differential; TESTS.md T31; every column sorts: click a header, again to flip, # for
 the table's own order), **xW MOUSSA / xW BONES** (each game's metric gap between the teams, through one logistic fit of
@@ -308,6 +374,98 @@ random). It runs in memory once per page load and day; nothing is saved. The bra
 records** (ESPN's seeds) and **Projected records** (seeded by projected wins in each conference, projected records
 shown); the switch isn't remembered across reloads.
 
+**More sports on Standings** (since Nov 28; memory only, nothing saved). The sport switch is **NBA | NFL | NHL | College
+football | Premier League | Champions League** (NFL and Champions League since Nov 29).
+- **NFL** (since Nov 29, `js/standings-nfl.js`): ESPN's standings by **Division**, **Conference** (by ESPN's playoff
+  seed, the line after 7) or **League**: W, L, T, Pct, PF, PA, Diff, division and conference records, streak, every
+  column sorting. **Rating**: points better than an average team on a neutral field, least squares on this season's
+  margins (capped at 24, a 3-game pull toward average, home edge fit alongside; `SB.proj.marginRatings`), the win
+  chance logistic in the rating gap with its spread fit out of sample (71% of winners from week 4 on, Nov 29).
+  Since Nov 30 (N06) the rating carries the NFL stat's quarterback layer, once the picks load: the margin rating
+  plus the team's usual starter (most starts; on IR, PUP or suspended, the named one) against its earlier starters,
+  and in each team's next game the starter the picks name from the depth chart and injury report (**QB ±N** beside
+  the rating: that game's starter isn't the usual one, worth N points; the tooltip has both). Win chances then use
+  the picks' scale (7.75).
+  **Proj**, **Playoffs**, **Div**, **Bye** (the 1 seed) and **SB**: the games left played out 1,000 times (a margin
+  normal around the rating gap; a game being played keeps its score), the field from each run (4 division winners
+  seeded 1-4, 3 wild cards; ties by record, head-to-head, division record within a division, conference record, coin
+  flip: simpler than the NFL's), then the playoffs computed exactly with the reseeding (1 v the lowest seed left).
+  **The bracket**: today's seeds (ESPN's, with the real tiebreakers) or the projected ones (each division's likeliest
+  winner seeded by projected wins, then the three likeliest playoff teams left), each game's chance from the ratings,
+  the favorite moving on. **Week N**: every game this week, each team with its chance of making the playoffs going
+  into the week (the season run again from the records and ratings before the week, every game this week played both
+  ways in every run); before kickoff what a win or a loss would change it by, after the game the change it got (its
+  **pWPA for the week**: a team at 60% that would be at 70% with a win shows +10% after winning), during it the live
+  chance mixing the two. Hover for the before and after and the Super Bowl chance. Each card ends with the NFL
+  stat's pick: before kickoff its chance now, after it the pick locked at kickoff with ✓ or ✗.
+  **If QB sits** (since Nov 30): each team's season run again with a backup-level passer (no history: the league
+  − 0.2 a dropback, the QB layer's backup) for its usual starter in every game left and the playoffs, the same
+  random numbers, as the change in its playoff chance (hover for both, and the Super Bowl). One team at a time while
+  the page is idle, filling in a few seconds after the table.
+- **NHL** (`js/standings-nhl.js`): ESPN's standings by **Division**, **Wild card** (each division's top 3, then the
+  conference's wild-card race with the line after 2) or **League**: GP, W, L, OTL, PTS, P%, RW, GF, GA, Diff, L10,
+  streak; every column sorts. **Proj** (projected points, hover for the 10th-90th percentile), **Playoffs** and **Div**
+  (chances of making the playoffs and of winning the division): the rest of the season (ESPN's monthly scoreboards
+  through April) played out 1,000 times with independent Poisson goals, each team's attack and defense its goals for
+  and against a game pulled toward the league average by 40 games (hockey scoring is mostly luck over a few weeks: a
+  team's goal differential a game spreads about 0.35 between teams against 2.3 of game-to-game noise, which weigh the
+  same at about 40 games; at 10, a hot start projected Carolina to 128 points), home ice 1.04 as in the live model,
+  3-on-3 overtime then a shootout coin flip, the loser keeping a point. A game being played keeps its score and plays
+  out the time left. Ties go to games played, then regulation wins, then a coin flip. **Cup** (since Nov 29): each
+  run's playoffs (the better division winner against the second wild card, the other against the first, 2 v 3 in
+  each division, then the division finals, conference finals and the final; the better record at home in games 1,
+  2, 5 and 7), every series' chance computed exactly from the same goal model, overtime sudden death.
+- **College football** (`js/standings-cfb.js`): the playoff picture. **The playoff field**: 12 teams, the five
+  best-ranked conference champions plus the best-ranked teams left, seeded straight by the committee's ranking (top 4
+  get byes; 5-12 play on the higher seed's campus): the format from 2025 on, assumed unchanged for 2026. The champions
+  are each conference's **Current leader** (ESPN's conference order) or its **Projected champion** (most likely in the
+  simulation); each game's chance is from the ratings and the favorite moves on, with the first four teams out listed.
+  **The Top 25** (the committee's, the AP poll before its first): record, conference record, rating, title-game and
+  champion chances and this week's game (result, live score, or the chance to win it). **Conference races**: every
+  conference's contenders. Ratings: points better than an average FBS team on a neutral field, least squares on every
+  FBS game's margin (capped at 28, a 2-game pull toward average, home edge fit alongside, FCS opponents as one team).
+  The win chance is logistic in the rating gap, its spread fit out of sample (from week 5 on, each week's games
+  predicted from the weeks before: 65% of winners on Nov 28). The conference games left and the title games are
+  played out 1,000 times; title-game slots ESPN has filled are kept, an open one goes to the best conference record
+  in that run (divisions: each division's best), a two-way tie to head-to-head, anything else to a coin flip.
+  **Title games** (since Nov 29): the conference title games as cards; click a team to make it the champion (again
+  to undo, or Clear picks) and the bracket, the races and the Top 25's odds re-run with it. Each side shows its chance
+  before kickoff and its chance of the playoff with a win and with a loss. The rankings stay as they are today, so
+  only the automatic bids move. The five best-ranked champions get the automatic bids; a champion outside the Top 25
+  is placed by our rating, our guess at the committee's order (noted on the card and under the bracket). The Top 25 gains **Playoff** and **Title**: in each run the field is rebuilt from
+  that run's champions (today's rankings) and the bracket's chances are computed exactly.
+- **Premier League** (`js/standings-epl.js`, columns added to soccer's table): **Proj** (projected points), **Title**,
+  **Top 4** (as many Champions League places as the table's zones mark) and **Down** (the bottom 3): the fixtures
+  left played out 1,000 times with independent Poisson goals, each club's attack and defense pulled toward the league
+  average by 8 matches (goals a match spread about 0.4 between clubs against 1.2 of noise), 1.1x goals at home and
+  1/1.1 away; a match being played keeps its score and plays out the minutes left; ties on points to goal difference,
+  then goals scored.
+- **Champions League** (since Nov 29, `js/standings-ucl.js`, columns added to soccer's table): **Proj**, **Top 8**
+  (straight to the round of 16), **Top 24** (on to the knockouts) and **Win**: the league-phase matches left played
+  out 1,000 times with the Premier League's model on league-phase goals alone (8 matches a club, clubs from different
+  leagues: the roughest of the projections), then the knockouts, each run with its own draw and every tie's chance
+  computed exactly. **The knockouts**: a bracket from today's table or the projected one, as UEFA draws it: 9/10 meet
+  23/24 in the playoff, 11/12 meet 21/22 and so on, the winners meet the top 8 (the 15/16-17/18 winners face 1 and 2,
+  down to the 9/10-23/24 winners facing 7 and 8); the draw only decides which of each pair goes where and which half
+  of the bracket it lands in, and after that the bracket is fixed (1/2 meets 7/8 in the quarterfinals, 3/4 meets 5/6).
+  Two legs, the better place at home second, extra time then penalties; the final one match. **Redo the draw** draws
+  it again.
+
+**Stakes** (since Nov 29, `js/stakes.js`): what a game is worth to each team's season. Every projection above plays
+each of today's games both ways (and drawn, in soccer) in every run, with everything else in that run left as it was
+(the playoffs too: they're computed exactly per run, so no bracket luck creeps in), which gives each team's chance of
+the playoffs and the title if it wins, loses or draws. Shown in Focus mode (**What's riding on it**), as a chip on
+today's cards when a result moves a team's title odds 3+ points or its playoff odds 15+ ("Title odds ±4"; hover for
+whose), and under a soccer top match (**At stake**: each club's place and title chances now, with each result on
+hover). The NFL's comes from the week's start (so a game's stakes are what it does to the team's chance going into
+the week, as in Standings › NFL's Week list); the NBA's comes from its projection (now with the play-in, the playoffs and the title in each run: **Proj**'s
+hover gives the playoff and title chances); there's no college basketball projection yet.
+
+**Projection backtests** (since Nov 29, `js/projtest.js`, not run yet; see TESTS.md): a finished season cut at a
+date, the table rebuilt from the results before it and the projection run on the rest, graded on points (mean
+absolute error) and each yes/no (Brier score, log-loss, calibration) against a naive guess. Variants plug in (a
+shrink, a home edge, or other ratings: `SB.projTest.fromStat` builds them from shots).
+
 **MOUSSA** (since Nov 21; until then "BONES v2"): **M**argin-**O**nly **U**ncertainty **S**wings, **S**plit by **A**ction,
 named for our second patron saint, Moussa Diabaté. It's no longer framed as a version of BONES but as its own metric beside
 it. Settings › Player value is a **BONES | MOUSSA** toggle (BONES by default, `sb.bonesV`, `SB.impact.name()`), with the
@@ -317,7 +475,9 @@ also links. Every label (cards, picks, leaders, Rankings, the drawer, season sta
 whichever is on; single-play swings always say BONES. **Picks for both**: `SB.bones.models()` builds both models at once
 (`SB.impact.withVersion`), and the pick tracker locks a pick from each before every NBA tip-off into its own store
 (`sb.bonesPicks`, `sb.moussaPicks`; `SB.bones.picksOf(v)`); a final settles both. The morning recap shows both records,
-the games where they split and who was right. **The Bone Zone** has its own **BONES check / MOUSSA check** buttons
+the games where they split and who was right. **The Bone Zone** has its own check buttons (since Nov 26 **MOUSSA check /
+MOUSSA V2 check** only: BONES left the zone, which now compares the two MOUSSAs; with BONES on in settings it opens on
+MOUSSA, and BONES still locks its picks for the recap)
 (starting from the toggle; each check is counted once and kept until a setting changes the numbers): the skull grades the
 chosen metric (rows read under it with `SB.impact.withVersion`; its team-vs-margin check uses MOUSSA's own rows, which
 have no floor). Asking about upcoming games lists **both** metrics' calls for every game, the checked one brighter, and
@@ -329,10 +489,21 @@ summary's pick center. The card shows the price, the metric's chance and the cha
 best bet is tagged in the list; the skull reads out the checked metric's. With no positive return anywhere it says so.
 Since Nov 25 the best bet skips edges over $50 per $100 (`EDGE_CAP`, TESTS.md T27–T28): graded at DraftKings' closing
 price, the biggest edges lost money for both metrics, and the cap did better on nights predicted only from earlier
-ones (within noise). The card names the bigger edge it left out, and BONES's card notes that BONES hasn't beaten the
+ones (within noise). The card names the bigger edge it left out, and (until BONES left the zone on Nov 26) BONES's card noted it hadn't beaten the
 closing line this season. Each night's capped and uncapped bets per metric are tracked in this browser
-(`sb.bestBets`): saved each time the skull's forecast is read, frozen when the game tips, settled at the final, with
-the record under each card. A night counts only if the forecast was opened before its tip-off.
+(`sb.bestBets`): saved each time the skull's forecast is read, and since Nov 28 also by the board while it's open
+(`SB.boneZone.bets.refresh`: since Dec 5 from 18 hours before the night's first tip, hourly, then every 30 minutes
+in the last 6 hours and every 10 in the last hour; until then only the last 6 hours, so a morning visit logged the
+picks but not the bets), so they follow the lines. A night's bets all **lock together at its first tip-off** (the card says when);
+a night first read after that isn't recorded. Settled at the final, with the record under each card; settling also
+saves the side's **closing moneyline** (`close`), and the Models page's ledger shows **closing line value** (the
+closing price's implied chance minus ours, in points: positive means we beat the close).
+**NFL best bet** (since Nov 30): under the skull's NBA picks, the same card for the NFL stat (margin + quarterback,
+`js/nflstat.js`): the highest expected return on the moneyline among the next day of kickoffs, capped at $50 (the
+uncapped one named when it differs), locked at that day's first kickoff, tracked as `day|nfl|c` / `u` with
+`lg: 'nfl'` (settled from the NFL scoreboard, closing price from the game summary) and on the Models ledger as
+"NFL stat". It's read whenever the NFL picks refresh (game days, js/nflstat.js) and when the forecast opens. The
+Bone Zone's fine print and its "The numbers" tables were removed on Nov 30: the Models page grades the models.
 This is the one place the app shows odds. Max expected return leans toward long shots wherever a metric is
 under-confident in favorites (BONES's first one was Utah at +554), so it doubles as a calibration check. Below, "v1"
 is BONES and "v2" is MOUSSA.
@@ -371,6 +542,37 @@ Nov 17: v1 had Brunson first (46.4) and Towns at 28.6, because ESPN's probabilit
 misses cost him +0.4 in v1; the value lands on the defensive rebound) or an offensive rebound (Towns's 6 were worth 0.6).
 v2: Towns 51.0 (7 of 9, offensive rebounds +18.3, assists +9.1) and Brunson 27.7 (makes +42.4, misses −32.4). Backtest after:
 74.3% of winners, log-loss −0.567 (best yet; second half 73.0%, −0.555).
+**MOUSSA V2** (since Nov 26, `SB.impact` version 3, TESTS.md T33): a third metric beside BONES and MOUSSA, built
+from an outside review of the metrics. MOUSSA's score-only swing and leverage weight with different credit rules
+(`SB.impact.V3`, each switchable for tests): the passer's share of a make grows with how easy the shot was
+(5%–50%); a miss 21s+ into a possession is split with the other four; a turnover the defense forced without a
+steal (since Nov 27, T34: offensive fouls and charges, split 50/50 with the five defenders; shot-clock and 8/5-second
+violations, filed with no player, credit the five defenders their half) counts for the defense; shot defense at full value plus a quarter of rim results. Zero-sum
+rebounding (the five on the other side charged what a rebound gains) was part of it until Nov 28, when T35 found V2
+better without it on both seasons; it stays a switch (`V3.on.reb`, split by position: `V3.rebBlame`,
+`V3.rebTable`, how often each position gets each kind of miss) for later tests. Ratings are per weighted possession on the floor (row [10]), not per minute (only the rating's
+denominator: since Nov 27 every grouping, such as 250+ minutes or the top-injury cutoff, uses real minutes), and the backtest fits a
+back-to-back term (`predict(..., ctx)`; it fits to about zero). A possession that ends twice on the same clock (an
+offensive foul's two rows, an and-one's make and free throw) is marked `possDup` on the tape; `V3.possOnce` ('fouls'
+or 'all') counts it once: 'all' since Dec 3 (TESTS.md T38: better last season, worse this one within noise).
+`V3.toKind` picks which offensive fouls credit the defense: 'fouls' (every one, T34), 'charges' (the tape marks
+`play.charge` on a charge's two rows) or 'none'. 'charges' since Dec 4 (T39: this season better beyond noise, last
+season worse; the user's call, as push-offs are called differently this season; cache version 37). Rows carry [8] [9] [10] since cache version 33.
+It has its own picks store (`sb.moussa2Picks`), Bone Zone check and best bet, a column in the drawers, and the
+first xW column on Standings while it's on. `SB.bones.pastSeason(2025)` reads last season's games into memory
+(nothing saved) for backtests. Last season it beat MOUSSA beyond noise; this season it trails within noise. The **Models** page reads last
+season on request (a button; in memory only) and grades all three on it, with V2 against MOUSSA's 90% range.
+Its best-bet ledger lists the latest capped and uncapped bets for both MOUSSAs (an uncapped bet shown when it differs
+from the capped one).
+**Where it comes from** (since Nov 26, `js/breakdown.js`): a section in a basketball player's drawer that splits his
+MOUSSA or MOUSSA V2 (its own switch, starting on the one in settings) over the drawer's games into the kinds of play
+that earned it: made twos and threes, free-throw trips, missed shots, assists, turnovers, offensive and defensive
+rebounds, steals, blocks, shot defense on the floor, fouls, and V2's team shares (opponents' rebounds, turnovers
+forced, teammates' late misses). Each kind shows its total, how many plays, and a tick for the average player in the
+same games scaled to his minutes, with how far he's ahead or behind it; the two biggest gaps each way are summed up in
+a line. Every credit is tagged in `js/engine.js` (`creditKind`, `kindAdd`, `pl.kinds[2|3]`), so the kinds add up to
+his total exactly. They aren't in the saved rows: a button replays the games' play-by-play in memory (shared between
+drawers; nothing saved, no cache version change).
 **Test settings** (`SB.impact.tune`, defaults 1 = unchanged): `missCost` (since Nov 24, TESTS.md T24), the share of a
 missed field goal's v2 charge its shooter takes, the rest dropped; BONES's lighter charge (about 0.55) tested worse
 beyond noise, so it stays at 1. `missRecovery` (null = off; T26), how often a miss comes back by its shot type, which sets
@@ -496,6 +698,7 @@ change. The summary shows what the checks cost against the best unchecked plan. 
 it stood `delay` seconds ago. "Hold" freezes the board until you move the slider back.
 
 **Watchability** — `0.42·tension + 0.12·swings + alive·(0.16·matchup + 0.15·stars + 0.15·big nights)`.
+**Swings** (`SB.tape.swingRange`): how far win probability has travelled lately, over about the last 5 game minutes (football 7). Since Dec 2 (TESTS.md I07) a play counts in full for 60% of that window and fades to nothing at 140%, so a big swing leaves the measure gradually instead of dropping out of it at once.
 **Alive** (`DEAD` in `js/watch.js`) is 1 until a live game is all but over, then fades on crunch time's doubt curve to
 0.4 (the trailing side at 1% or less), so a decided game stops scoring for who's playing in it (Nov 15: PIT–CIN, 18–38 in
 the 4th at 99.9%, held the top for 40 minutes at 46 over a one-goal 3rd period; decided NFL games averaged 36, more than
@@ -504,9 +707,13 @@ Matchup uses win % shrunk toward .500, with a record's third number (NHL overtim
 half a win; hockey then takes .05 off (`recordBias`), since overtime losses put its average team at ~.550. Stars come from ESPN's leaders (`starLists` in `js/api.js`): NBA by points + rebounds + assists
 per game (top 10 = 1, next 15 = 0.6, next 25 = 0.3), NHL by points (10 / 10 / 10 at the same weights).
 Hockey overtime is sudden death, so it scores full swings even when nobody has scored for minutes.
+**Before kickoff (NFL)** (since Dec 2, TESTS.md I08, `PRE_PICK`): tension comes from the NFL stat's pick, how near
+50% it is (on the records gap's 0.4 scale), not from similar records: it tracked how long games stayed in doubt at r
+.42 / .35 against .25 / .25. A **Toss-up** chip when the pick is within 6 points of 50%. The Plan page uses it for
+Sundays. Other sports keep records.
 **Tension** extras (`CRUNCH`, `DECIDED` in `js/watch.js`): **crunch time** gives a close game still at 3–97% a tension
-floor that rises from .6 to .95 at the final horn (a 3-point game late is must-watch even at 85%); below 5% for the
-trailing side it fades, to nothing at 1% (`CRUNCH.full`/`none`), instead of cutting off. Basketball uses the
+floor that rises from .6 to .95 at the final horn (a 3-point game late is must-watch even at 85%); below 10% for the
+trailing side (5% until Dec 1, TESTS.md I06) it fades, to nothing at 1% (`CRUNCH.full`/`none`), instead of cutting off. Basketball uses the
 NBA's clutch definition, the last 5 minutes within 5 points; football and hockey the last 2 minutes within one score
 (college football 5); `crunchSec`/`crunchMargin` in `SPORT`. Past the margin the floor fades over another 60% of it
 (`CRUNCH.fade`: basketball full at 5, gone at 10) instead of dropping off (PHI–BKN, Nov 16: 28 → 65 → 15 in two minutes;
@@ -546,7 +753,17 @@ in the second half; it grows with the favorite's rank and the clock, and fades a
 (`UPSET` in `js/watch.js`).
 **NBA Cup** games (ESPN's event note, e.g. "NBA Cup - Group Play") get a chip and a small bump, before, during and after:
 group play +3, then single elimination: quarterfinal +6, semifinal +8, final +10 (`CUP` in `js/watch.js`).
-**College football** (NCAAF, Top 25 only): a game shows if either team is ranked, by the **College Football Playoff
+**Stakes** (since Nov 29, every sport with a season projection, soccer's own index too; `STAKES` in `js/watch.js`):
+0.25 index points per percentage point of what the result is worth, both teams added: the playoff swing in the regular
+season, the title swing in the playoffs. No cap and no fade: a Super Bowl or a game 7 of the Finals (200 points of title
+swing) gets +50, and the game situation is the rest of the index's job; a game with nothing riding on it loses nothing.
+The NFL's comes from the projection run from today's records, so Sunday night's stakes know the afternoon's results
+(the Week list on Standings still measures from the week's start). Nov 29: Raiders–Browns, 45 points of swing, +11
+(20 → 31); Patriots–Chargers 27, +7; NBA games in November +0.3 to +2.5. No projection covers the playoffs yet, so
+title swings wait for a postseason model.
+**College football** (NCAAF, Top 25 only): a game shows if either team is ranked, or (since Dec 4) if it's a conference
+championship, a bowl or a playoff game, ranked or not (ESPN's "Conference Championship" type or a "… Championship" /
+"… Bowl" note, or the postseason). Rankings are the **College Football Playoff
 rankings** once the committee has released them and the **AP poll** before that (`SB.api.rankings` reads ESPN's rankings
 feed, cached an hour; ESPN's own scoreboard rank if that feed is down). The day's scoreboard asks for all of FBS so no
 ranked team's game is missed. Index tilts (`SPORT.ncaaf`, `RANKED` in `js/watch.js`): **ranked vs ranked** adds +5 to +10
@@ -566,7 +783,24 @@ start; then they go by start time, with the index breaking ties among games star
 (`SOON_MIN` in `js/main.js`; Nov 15 the 7:20 PM PIT–CIN sat on top from 11:37 to noon with eight noon games about to start). Click a tile to pin it to the top. Per-sport tuning
 (margins, record weighting, what counts as a big night) lives in `SPORT` and the `performance` functions in `js/watch.js`.
 
-**The Bone Zone** (`#bonezone`, `js/bonezone.js`): is BONES real yet? A floating 3D skull (Three.js r128, loaded from cdnjs
+**Models** (`#models`, `js/models.js`, since Nov 26; `g then m`): BONES, MOUSSA and MOUSSA V2 graded side by side,
+one widget per question. **What we're tracking** (the three, and when this browser started locking each one's picks);
+**Log-loss** (the game backtest's right % and log-loss, season and second half, against point differential; the
+locked picks' record and log-loss; the record when a locked pick went against the market's favorite); **The race**
+(games above .500 through the season, from the backtest or the locked picks); **Calibration** (backtest picks grouped
+by confidence, said against won, and whether each model's 65%+ picks run timid or overconfident); **Tonight they
+disagree** (tonight's locked picks, splits first, or the latest night with picks when there are no NBA games; and each
+pair's record on the season's split games); **Players they disagree on** (the widest gaps between the models' ranks,
+all three or MOUSSA vs V2, for players with 250+ minutes; since Nov 28 a **Per minute | Season total** switch,
+remembered in `sb.modelsRank`: per minute (the default) ranks each model's rating a minute, as its picks use it,
+among the 250+-minute players (`SB.bones.perMinuteRanks`); season total ranks every NBA player who has played, where
+each metric's average level makes big-minute players swing furthest. The player drawer shows both, its NBA rank and
+a **Per minute** rank, so a row's #rank matches the drawer it opens in either view); the **Best-bet ledger** (the Bone
+Zone's tracked bets, capped and uncapped, with units and the latest bets; tonight's bet stays in the zone); and the
+**Test schedule** (TESTS.md's re-run queue, fetched live, dated re-runs counting down and the rest waiting on data).
+All of it reads what the app already keeps (`SB.bones.models()`, the three pick stores, `SB.boneZone.bets`, TESTS.md);
+nothing new is saved.
+**The Bone Zone** (`#bonezone`, `js/bonezone.js`): is MOUSSA real yet (MOUSSA or MOUSSA V2; BONES until Nov 26)? A floating 3D skull (Three.js r128, loaded from cdnjs
 only when the page opens) reads out a reliability check on this NBA regular season in speech bubbles, from the same
 per-game cache as the season pages. Players with 8+ games and 15+ minutes a game; everything per 36 minutes.
 **Consistency**: odd games vs even games (and the whole-season reliability by Spearman-Brown, 2r/(1+r)); **holding up**:
@@ -574,7 +808,8 @@ first half of a player's season vs second half; **winning**: a team's swing-only
 and per game vs point differential over the season (without the game floor, which is paid to the winner and made the
 check partly true by construction: .65/.81 with it, .42/.42 without, Nov 16). The numbers are counted again when the
 Game floor switch changes and after 6 hours; finished games are saved only once their tape has the closing play. Points run through the same checks for scale.
-Grades: .70+ solid, .50 getting there, .30 shaky, below that mostly noise. "The numbers" opens the table.
+Grades: .70+ solid, .50 getting there, .30 shaky, below that mostly noise. (The skull reads them out; the table
+that showed them left on Nov 30.)
 
 **Expected points per shot** (`js/xpts.js`, NBA and men's college, one table each): every shot's cell is its zone (from the feed's court coordinates: the
 hoop sits at x 25, y 1 in feet, and distances match the play text's to within half a foot: rim, paint, midrange, corner
@@ -602,7 +837,7 @@ differential's −0.616); no defense credit 67.7% / 65.4% / 70.3%. Better than m
 BONES a minute (shrunk toward league average over his first 150 minutes) times his average minutes over the team's last 10
 games, counting only the games he played (since Nov 25, TESTS.md T30: a game missed injured counted as a zero and
 under-projected him on his return; log-loss better for both metrics, within noise). Players listed out or doubtful are
-removed, questionable players count at half and day-to-day at 30%. Since Nov 25 each pregame report is logged as the
+removed (out counts as 92% gone since Dec 4, T30's log: 8 of 94 listed out played), questionable players count at half and day-to-day at 30%. Since Nov 25 each pregame report is logged as the
 picks lock (`SB.bones.injuryLog`, `sb.injuryLog`: status and usual minutes per listed player, until tip-off), and
 `SB.bones.injuryLog.grade(minUsual)` compares each status's guess with who played and how much, to set the
 day-to-day share from data once a couple of weeks are in. Their
@@ -669,6 +904,46 @@ The Bone Zone tests it on every stint this season (same ten players on the floor
 `_lineups`, `CACHE_VERSION` 16), with ratings as of before each game: as of Nov 17, 7,061 stints, minute-weighted r .06;
 a 10–20 edge was worth +10.3 points per 48 minutes and a 20+ edge +16.2, and fives ahead by 10+ outscored the other five
 in 57% of stints. A real signal, but one stint is a few possessions, so a single one is mostly noise.
+
+## NFL predictive stat (in progress)
+
+`js/nflstat.js` (since Nov 30; TESTS.md N01–N02), console only for now. BONES stays the universal
+big-moments stat; each sport gets its own predictive stat built through backtests (the NBA's is MOUSSA). Football's
+starts from expected points:
+- **Loader** (`SB.nflStat.loadSeason(year)`): a regular season's games (weekly scoreboards, every play from the
+  game summaries) as compact snaps: offense, down, distance, yards to the end zone (read from the play's "SEA 49":
+  ESPN's `yardsToEndzone` counts from the home goal line on punts and field goals), seconds left in the half,
+  scores after the play, ESPN's win chance, pass or run, turnover; plus the last listed spread and moneylines.
+  Memory only.
+- **Expected points** (`fitEP`): per down, piecewise linear in yards to the end zone, plus the distance to gain,
+  fit on the next score in the half. **EPA** (`epaOf`): the points after a run or pass (its own score, or the next
+  snap's EP, the sign flipped on a change of possession) minus before.
+- **Ratings and the backtest** (`run`, `gaps`): week-by-week predictions from earlier weeks, point margin against
+  EPA versions and the closing spread. As of Nov 30 point margin is as good as any EPA rating, and the spread is
+  ahead of both (N02).
+- **The quarterback layer** (N04, adopted; `model: 'qb'`): the passer on every dropback read from the play text; a
+  game's starter is its passer with the most dropbacks. Each passer's EPA a dropback (last season at half weight),
+  shrunk by 200 dropbacks toward a backup's level (league average − 0.2, measured: passers with under 300 dropbacks
+  a season run 0.09–0.22 below; since Dec 1, N07, a team's planned starter, the one who started its first game,
+  toward league − 0.1 instead), and the team's margin rating moved by today's starter minus its earlier
+  starters' average, × 35 dropbacks. Better than margin on both seasons and level with the closing spread.
+  `SB.nflStat.tune.qbRuns` (off; N15, rejected Dec 4) also counts a quarterback's runs, read from the rusher on run
+  plays (`rush`, row index 16) when he passed for that offense in the same game.
+- **Live win chance** (N09, since Dec 2; `runWP`, `wpOf`, `live.wpFn`): lead + 0.865 × the ball's expected points + 1.6 ×
+  the pre-game line (margin + QB, from the pick) × the share of the game left, over a spread of 19.5 × √(share left +
+  0.0053). It beats ESPN's feed on every snap of both seasons (+0.003 / +0.018 log-loss), so js/engine-nfl.js uses it
+  for every NFL game with a pick: the chart, the index's tension, swings and crunch time, and football BONES credits.
+  A game without a pick, and college football, keep ESPN's. Timeouts and quarter ends don't move it.
+- **Weeks ahead** (N06; `runAhead`, `ahead`): the QB layer for the season projection, each week a cut and every game
+  after it predicted, graded by horizon. Knowing who starts helps at every horizon; guessing doesn't, so the
+  projection names the starter for a team's next game only and uses its usual starter after that.
+- **Live picks** (N05; `SB.nflStat.live`, shown under the playoff bracket on Standings › NFL, and since Nov 30 on the NFL cards where the NBA's BONES pick goes: the hatched bar and "NFL stat: TB 59%" before kickoff, the top card's prediction panel with the margin and both starters, then the locked pick's "on track" / "called it ✓"; and on each Week card): last week (to settle), this week and
+  next, each game's pick and chance beside the market's (moneylines, margin taken out) and the spread, with both
+  starting QBs ("new" when he isn't the team's last starter). Today's starter: the first QB on ESPN's depth chart
+  that the game's injury report doesn't rule out. The 2025 expected-points surface and passer totals are fixed in
+  the file, so the page reads only this season (about 180 game summaries, in memory). The app refreshes them on NFL
+  game days (every 3 hours, 30 minutes in the 6 before a kickoff, 10 in the last hour); each pick locks at its
+  kickoff in localStorage `sb.nflPicks` and is settled at the final.
 
 ## Not built yet
 

@@ -43,7 +43,7 @@ range for the change; when it includes 0, the change is within noise.
 | T18 | Nov 22 | Team factor | Doesn't repeat; hurts | Rejected |
 | T19 | Nov 22 | Perfect minutes guess | No gain | Rejected |
 | T20 | Nov 22 | Shrink thin benches toward 70% of average | Right way on every measure, within noise | **Adopted** (both); **Re-run** to confirm |
-| T21 | Nov 22 | Confidence vs players out | Real pattern; fix didn't hold out of sample | **Re-run** |
+| T21 | Nov 22 | Confidence vs players out | Real pattern; fix didn't hold out of sample. Dec 2 re-run with last season (169 games with 3+ out): calibrated there, and no scale fit on one season helps the other | Rejected (no confidence scale); **Re-run** at the season's end |
 | T22 | Nov 22 | Take shooting luck away from shooters | Worse at every share; it is all of Memphis's edge | Rejected |
 | T23 | Nov 22 | Shooter-aware expected value, then remove the rest | Skill is real but small; still worse | Rejected; **Re-run** mid-season |
 | T24 | Nov 24 | MOUSSA's charge for a missed shot (BONES charges about half) | BONES-sized charge worse beyond noise; heavier within noise | Kept as is; **Re-run** |
@@ -52,9 +52,32 @@ range for the change; when it includes 0, the change is within noise.
 | T27 | Nov 25 | Both metrics against the betting market, and best bets by size of edge | MOUSSA level with the market; the biggest edges lose | Informational; led to proposals |
 | T28 | Nov 25 | Best-bet rules: cap the edge, or pull toward the market (earlier nights only) | Cap at 50% better in 90%, within noise; BONES has no edge over the market | **Adopted** (cap at $50, tracked); **Re-run** |
 | T29 | Nov 25 | Recency weighting (older games count less) | No half-life helps; the recent slump gets worse | Rejected |
-| T30 | Nov 25 | Day-to-day guess, and minutes averaged over games played | Played-only better for both, within noise; day-to-day needs forward data | **Adopted** (played-only, both); injury log started; **Re-run** |
+| T30 | Nov 25 | Day-to-day guess, and minutes averaged over games played | Played-only better for both, within noise; day-to-day needs forward data. Dec 4 re-run: day-to-day players lost 30.1% of their usual minutes (n 50), the guess is 30%; Out lost 91.6% (n 94) | **Adopted** (played-only, both); day-to-day 30% confirmed; Out 92% (the user's call, Dec 4); **Re-run** |
 | T31 | Nov 26 | Does MOUSSA favor teams that win close over teams that win big? | Team MOUSSA follows Diff (r .98); the pick model under-rates defense-first teams (Boston), but that doesn't predict misses yet | Informational |
 | T32 | Nov 26 | Team defense: players share their opponents' MOUSSA kept below average | Neutral at 10%, worse beyond; second half worse at every share | Rejected; **Re-run** with T17/T18 |
+| T33 | Nov 26 | MOUSSA V2: an outside review's ledger fixes, as a third metric | Last season +0.014 a game beyond noise; this season −0.023 within noise | **Built** beside MOUSSA; **Re-run** |
+| T34 | Nov 27 | Which turnovers V2 credits to the defense | Charges/offensive fouls + shot-clock calls beat the old list on both seasons; charges split the seasons | **Adopted** (V2); **Re-run** with T33 |
+| T35 | Nov 28 | Who pays for a lost rebound in V2's zero-sum rebounding | By position: +0.0028 last season, −0.0016 this one; dropping zero-sum entirely is better on both | **Zero-sum dropped from V2** (kept as an option); **Re-run** |
+| T36 | Nov 29 | Back-to-backs by travel (home/away yesterday and today), 3 games in 4 nights, days of rest | No split helps out of sample on either season or either MOUSSA; second-night teams win about what the model expects | Rejected; **Re-run** |
+| T37 | Nov 29 | Do teams fall apart without their lead guard by more than the model predicts? | No: teams without a lead guard land within 1 point of the model's win chance (±2.9); creators of any position −3 ± 2.6, within noise | Rejected (informational); **Re-run** |
+| T38 | Dec 3 | One possession ending twice on the same clock (an offensive foul's two rows, and-ones) counted once in MOUSSA V2 | Last season +0.0005 / +0.0006 a game, beyond noise; this season −0.0019 (fouls, beyond noise) / −0.0013 (all); players move 0.2 per 36 at most; MOUSSA and BONES untouched | **Adopted** ('all', the user's call); **Re-run** |
+| T39 | Dec 4 | MOUSSA V2 crediting the defense for drawn charges only, not every offensive foul | Last season −0.0026 (beyond noise, worse), this season +0.0073 (beyond noise, better); the T34 split again | **Adopted** (charges only, the user's call, Dec 4: push-offs are called differently this season); **Re-run** |
+| T42 | Dec 4 | MOUSSA V2's guard tilt: its assist-by-difficulty and late-clock-miss parts re-run, each switched off | Assist: last season +0.0016 (helps, beyond noise), this season −0.0028 (hurts, beyond noise). Late misses: +0.0020 (beyond noise) / −0.0002 (noise) | Both kept (assist: the user's call, Dec 4); **Re-run** |
+| T43 | Dec 5 | Do MOUSSA's low-minute bigs (R. Williams, Bamba, Kalkbrenner, Sharpe) rate high because they face bench units? | Opponent fives barely differ (sd 1.7 on a 60 sum a 36); a player's rating vs his opponents' r .10 (better players face better fives); Kalkbrenner/Sharpe −0.7 sd, worth ~0.2 of a 23 rating | No bias found; no change |
+| T44 | Dec 6 | Teams missing a high-usage creator the model rates only middling (the user's read of Celtics–Pistons, Dec 5) | Last season: sat creators rated in the lower half, −0.8 / −4.1 / −1.7 ± 3.7 win % against the model (BONES / MOUSSA / V2), the upper half +2.1 to +2.7. This season (n 13–16) +21 to +27 ± 10–13, the other way | Rejected (informational); **Re-run** |
+| N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
+| N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
+| N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
+| N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Built; first graded after week 13 | **Built**; grade Dec 8 |
+| N07 | Dec 1 | QB rating: garbage-time dropbacks at partial weight; a planned starter's own prior instead of a backup's | Garbage time: no gain (0.000 / −0.001 at half weight). Planned starter at league −0.1: +0.0038 / +0.0035 a game over N04, both seasons, within noise | Garbage time rejected; planned prior **Adopted** (−0.1); **Re-run** |
+| N08 | Dec 2 | NFL rest: short weeks, long rest and byes on top of margin + QB | Short weeks untestable (every Thursday game had both teams short); bye and long rest flip sign between seasons and hurt the other season | Rejected; **Re-run** |
+| N11 | Dec 3 | Receivers: who's targeted, what a target is worth, and teams missing their top targets | Target share repeats (r .55–.86), value a target barely (r .08–.27); teams missing 20%+ of their targets do what margin + QB expects; no term helps the other season | Rejected (as a pick term); target parsing **built**; **Re-run** |
+| N12 | Dec 3 | A receiver rating on target share (plus a little efficiency beside teammates) | Fit on 2024, r .376 / .329 for next-half production on 2025 / 2026 (share alone .369 / .317) | **Built** (Rankings › NFL › Receivers); **Re-run** |
+| N13 | Dec 3 | Receiving corps from N12's ratings in the picks: its level, today's corps, the change from usual | No version helps the season it wasn't fit on (−0.0019 to 0.0000); teams 2+ points under their usual corps do what margin + QB expects | Rejected; **Re-run** |
+| N14 | Dec 3 | Receiver share counting every team game from his first target to his last (zero-target games), not only the games he was targeted | Mixed: .370 / .337 against .379 / .329 (N12's target), .447 / .391 against .450 / .376 (per team game); the added games are mostly injuries | Rejected; caveat in the Share column |
+| N15 | Dec 4 | NFL QB layer counting a quarterback's designed runs (and scrambles logged as runs) with his dropbacks | Mixed: 2025 +0.0009 / +0.0031 / +0.0033 (35 / 38 / 40 plays), 2026 −0.0002 / −0.0008 / −0.0008; the 38-play gain on 2025 beyond noise | Rejected; `tune.qbRuns` switch; **Re-run** |
+| N09 | Dec 2 | Our own live NFL win chance: lead + the ball's expected points + the pre-game line (margin + QB) fading with the clock | Beats ESPN's on both seasons, every snap (+0.003 / +0.018 log-loss, the second just short of noise); without our line it's worse early; the betting spread as the line does worse than ours | **Adopted** (engine, where a game has a pick); **Re-run** |
+| N10 | Dec 2 | Fourth downs: go, kick or punt priced in expected points | Conversion, field-goal and punt fits agree across seasons within a few points (1,426 tries, 1,678 kicks, 3,237 punts) | **Built** (Focus mode; descriptive) |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -240,6 +263,28 @@ half of the season, graded on the second.
 **Result.** With 0–1 out MOUSSA is underconfident (68% confidence, 78% right, 106 games); with 3+ out it's
 overconfident (78%, 64%, 11 games). But no fitted scale helped the second half (−0.5917 → −0.5937 at best).
 **Status.** Real pattern, not steady enough. **Re-run** when more games have 3+ out.
+**Re-run (Dec 2).** Prompted by Jazz at Warriors (Dec 1): Golden State without Curry, Porzingis, Moody and Butler;
+MOUSSA had Utah 77%, V2 Golden State 51%; Utah won. This season still has only 16 games with a team missing 3+
+rotation players, so last season (1,130 graded games, 169 with 3+ out) is the real sample. Calibration by the most
+players out on one team (confidence / share right / log-loss):
+
+| | 0–1 out | 2 out | 3+ out |
+|---|---|---|---|
+| MOUSSA, this season (233) | 68% / 69% / −0.571 (156) | 71% / 75% / −0.569 (61) | 75% / 69% / −0.677 (16) |
+| MOUSSA, last season (1,130) | 65% / 67% / −0.622 (611) | 67% / 66% / −0.603 (350) | 70% / **73%** / −0.574 (169) |
+| V2, this season | 68% / 70% / −0.588 | 69% / 67% / −0.599 | 73% / 69% / −0.653 |
+| V2, last season | 67% / 67% / −0.609 | 69% / 71% / −0.580 | 72% / **71%** / −0.553 |
+
+Last season the models were, if anything, a little underconfident with 3+ out, not over. A scale on the win
+chance's logit by players out (0–1, 2, 3+), fit on one season and graded on the other (log-loss a game):
+MOUSSA fit on last season → this season +0.0005 [−0.0010, +0.0020] (the fit: 1.05 / 1 / 1, no adjustment); fit on
+this season (3+ at 0.5) → last season −0.0041 [−0.0082, +0.0003]; this season's first half → second −0.0264
+[−0.0480, −0.0046]. V2: +0/−0.0002, −0.0029, −0.0170. One overall scale: 1.00 on both seasons.
+**Status (Dec 2).** **Rejected:** with last season's sample the overconfidence with 3+ out isn't there, and every
+scale fit on this season's handful of shorthanded games hurts elsewhere. Side note: V2 handles shorthanded games
+better than MOUSSA on both seasons (3+ out: −0.553 vs −0.574 last season, −0.653 vs −0.677 this one), the
+opposite of the Jazz–Warriors split; one game. The backtest knows who played; live picks only know the injury
+report (T30's log will tell how often that differs). **Re-run** at the season's end.
 
 ### T22: Shooting luck kept by shooters (Nov 22)
 **Basis.** MOUSSA's bracket had Memphis beating San Antonio about 70% in a series. Memphis is the league's luckiest
@@ -475,6 +520,19 @@ numbers (MOUSSA 127/183, −0.5791; BONES 119/183, −0.6269). Tonight Wembanyam
 MOUSSA has Portland 63%. Day-to-day guess: the injury log started (`SB.bones.injuryLog`, each pregame report as the
 picks lock); grade it with `SB.bones.injuryLog.grade(15)` (players who usually play 15+ minutes) in about two weeks.
 **Re-run** mid-December with T20: undo played-only if counting zeros pulls ahead.
+**Re-run, Dec 4 (the injury log).** `SB.bones.injuryLog.grade(15)`: 56 games logged Nov 25 – Dec 4, players who
+usually play 15+ minutes, graded on the minutes they played.
+
+| Listed | Players | Played | Usual minutes lost | Guess |
+|---|---|---|---|---|
+| Day-to-day | 50 | 34 (68%) | 30.1% | 30% |
+| Out | 94 | 8 (8.5%) | 91.6% | 100% |
+
+Day-to-day is right on the guess. Eight listed Out played real minutes (Reaves 36, Hart 35, G. Allen 26, Harper
+24, Edey 22, D. Robinson 21, M. Robinson 20, Watford 18): the report changed after it was logged, or ESPN's list
+lagged. **Status.** Day-to-day stays 30%. Out set to 92% (`OUT_SHARE.out = 0.92`, the user's call, Dec 4: the log's
+91.6%); a player listed Out still counts as ruled out everywhere the model asks who's missing (`OUT_FULL`). **Re-run**
+mid-December with more games.
 
 ### T31: Does MOUSSA prefer teams that win close to teams that win big? (Nov 26)
 **Basis.** The user's theory after MOUSSA's 8-1 night: MOUSSA rewards teams that play hard and fast and don't blow
@@ -525,6 +583,195 @@ team's defensive suppression doesn't carry from game to game well enough (oppone
 T31) to help predict.
 **Status.** Rejected for now (`opts.teamDefense` stays as a test setting). **Re-run** with T17 and T18 in
 mid-December: what would change our mind is the second half improving, not just the lineup test.
+
+### T33: MOUSSA V2, an outside review's proposals as a third metric (Nov 26)
+**Basis.** An outside review of our write-up (Gemini, "The Missing Half of the Ledger", T33–T41 in its numbering)
+argued that MOUSSA's two open problems, invisible team defense (Boston 22 points of win chance below its
+differential) and rim-runners ranked over creators, come from the ledger itself: own-team MOUSSA averages +79 a
+game (positive-sum rebounds and defense credited without a matching charge), non-steal turnovers forced by the
+defense credit no one, shot-quality defense is paid at half, a flat 80/20 assist split under-pays playmakers on
+easy shots, and per-minute ratings let pace and blowout leverage tilt a positive-mean stat. The user asked to see
+all of it in action, as its own metric, and to test it on last season too.
+**Procedure.** MOUSSA V2 (`SB.impact` version 3; the V3 block in `viewAt`, rows [8] [9] [10]): MOUSSA's
+score-only swing and leverage weight, plus six credit changes (`SB.impact.V3.on`, each switchable) and two model
+changes:
+- **assist** (review's T39): the passer's share of a make = 20% + 0.6 × (shot_xPTS − average), 5%–50%.
+- **late** (T40): a miss 21s+ into the possession (no shot clock in the feed) split 50% shooter, 50% the other four.
+- **to** (T33): a turnover without a steal that the defense plausibly forced (shot clock, offensive foul or
+  charge, 5/8 seconds, bad pass, lost ball) split 50% committer, 50% the five defenders. Travels, 3 seconds,
+  double dribbles and backcourt stay on the committer.
+- **shotD** (T34): on-court shot defense at 100% of (average − shot_xPTS), not 50%.
+- **rim** (T35): plus 25% of (shot_xPTS − points scored) on rim shots only.
+- **reb** (T36): zero-sum rebounding; the five on the other side are charged what a rebound gains.
+- **Per possession** (T37): a rating is credit ÷ the possessions a player was on the floor for, each weighted by
+  a point's worth then × the leverage weight; expressed in minutes at the league's average rate, so the pick
+  model is unchanged otherwise.
+- **Rest** (T41): a back-to-back logit, fit after the slope.
+
+Backtested on this season (192 graded games) and on last season's regular season (1,213 games, 1,130 graded;
+`SB.bones.pastSeason(2025)`, read into memory only, nothing saved), against MOUSSA; each change alone, then
+together. 90% ranges by bootstrapping games.
+**Result.** All changes off reproduces MOUSSA exactly. Log-loss change per game against MOUSSA (+ is better):
+
+| Change | Last season (1,130) | This season (192) |
+|---|---|---|
+| Assist by difficulty | +0.0018 [+0.0005, +0.0031] | −0.0010 |
+| Late-clock miss sharing | +0.0018 [+0.0008, +0.0028] | +0.0004 |
+| Forced turnovers | +0.0011 [−0.0009, +0.0033] | **−0.0123 [−0.0214, −0.0027]** |
+| Shot defense at 100% | +0.0036 [+0.0014, +0.0059] | −0.0007 |
+| Rim-only results | +0.0021 [+0.0008, +0.0034] | 0.0000 |
+| Zero-sum rebounding | +0.0032 [−0.0035, +0.0094] | −0.0126 [−0.0316, +0.0074] |
+| Per possession alone | +0.0037 [−0.0035, +0.0105] | +0.0051 [−0.0132, +0.0241] |
+| **MOUSSA V2, all of it** | **+0.0139 [+0.0038, +0.0230]** (99%) | **−0.0234 [−0.0509, +0.0034]** (8%) |
+
+Last season: MOUSSA V2 69.1% of winners against MOUSSA's 67.3% (BONES 67.1%), log-loss −0.5952 against −0.6091,
+lineup r .076 against .072. This season: 132/192 against 135, −0.6010 against −0.5777. The rest term fits to
+almost nothing in both (−0.08 last season, −0.04 this; on MOUSSA, +0.0001 a game). The pick model's gap from point
+differential (win chance against an average team): Boston −22 → −10, Golden State −11 → +5, Minnesota −10 → −4,
+Philadelphia +15 → −1, Denver +12 → −3; its overall fit to differential r .872 → .852. Rankings shift partly the way
+the review predicted: Tatum #62 → #32, Jokić #11 → #7, Sabonis #8 → #11, Kessler #10 → #14; Gobert #71 → #104
+(zero-sum rebounding charges his teams' offensive-rebounds allowed).
+Two of the review's premises didn't hold: the offensive-rebound clock "bug" was already fixed (an offensive
+rebound resets the possession clock to 10 seconds in, the 14-second reset), and back-to-backs carry no fitted
+value. Note on samples: the expected-points table is built from this season's first 205 games (through Nov 16), so last
+season is out of sample for every shot-quality piece and this season mostly in sample. The larger, cleaner test is
+last season's.
+**Status.** **Built as its own metric**, MOUSSA V2, beside BONES and MOUSSA (settings toggle, rankings, drawers,
+Standings, the Bone Zone's picks, check and best bet, the morning recap); MOUSSA itself is unchanged. The two
+seasons disagree: 1,130 games say V2 is better beyond noise, 192 say worse within noise (forced turnovers worse
+beyond noise this season). **Re-run** mid-December on both seasons; what would decide it is this season's half
+agreeing with last season's.
+
+### T34: Which turnovers MOUSSA V2 should credit to the defense (Nov 27)
+**Basis.** T33: MOUSSA V2's forced-turnover credit was the one change worse beyond noise this season (−0.0123 a
+game). What does its text match actually catch?
+**Procedure.** Every turnover row this season by ESPN's type, and which ones the rule credited. Then four lists,
+each alone (on MOUSSA) and inside MOUSSA V2, on both seasons: **old** (the T33 list); **fouls** (offensive fouls
+and charges only, the ones the defense draws); **team** (shot-clock, 8- and 5-second violations, which the feed
+files with no player, so the old rule never reached them: `toTeamRe`, the five defenders get the share); **fouls +
+team**.
+**Result.** Of about 3,000 turnovers the old rule credited this season, 1,642 were out of bounds (984 bad passes,
+459 lost balls, 199 steps out), mostly unforced, and 1,280 offensive fouls and charges; the 409 shot-clock
+violations were never credited (no player). Log-loss per game against MOUSSA:
+
+| List | Alone, last season | Alone, this season | In MOUSSA V2, last season | In MOUSSA V2, this season |
+|---|---|---|---|---|
+| Old (T33) | +0.0011 [−0.0011, +0.0034] | −0.0123 [−0.0217, −0.0031] | +0.0138 | −0.0234 |
+| Fouls | +0.0030 [+0.0016, +0.0043] | −0.0103 [−0.0160, −0.0048] | – | −0.0239 |
+| Team | +0.0005 [+0.0001, +0.0009] | +0.0002 [−0.0016, +0.0020] | +0.0121 | −0.0151 |
+| **Fouls + team** | **+0.0035 [+0.0021, +0.0048]** | −0.0101 [−0.0162, −0.0040] | **+0.0148 [+0.0048, +0.0241]** | −0.0238 |
+| None (V2 without it) | | | +0.0112 | |
+
+Fouls + team beats the old list on both seasons. The out-of-bounds turnovers weren't the problem; charges and
+offensive fouls split the seasons (better beyond noise last season, worse beyond noise this one). The team
+turnovers are neutral to slightly better on both.
+**Status.** **Adopted for MOUSSA V2** (`V3.toRe` offensive fouls and charges, `V3.toTeamRe` shot clock and 8/5
+seconds); MOUSSA unchanged. MOUSSA V2 on last season: +0.0148 a game against MOUSSA (Models page, read on
+request: +0.0150 [+0.0057, +0.0248]). **Re-run** with T33 in mid-December: if this season keeps disagreeing on
+charges, drop them and keep the team turnovers.
+
+### T35: Who should pay for a lost rebound? (Nov 28)
+**Basis.** T33/T31 follow-up: MOUSSA V2's zero-sum rebounding charges all five on the floor equally for every
+rebound the other team gets, so wings and jump shooters who aren't expected to crash pay for their bigs (DeRozan,
+Josh Green, Jaquez −1.3 to −2.2 per 36 against the average). The user's two ideas: (1) split the charge by how
+likely each player was to get that kind of miss (shot type, distance, position); (2) don't charge a jump shooter
+for the defense getting his miss.
+**Procedure.** Every miss this season (26,951) with its rebound, lineups replayed from the substitutions; for
+each side (the shooting team, the defense), shot zone (rim, paint, mid-range, three) and position (G, F, C; the
+shooter on his own miss), how often a player on the floor got it. Then `V3.rebBlame`: **equal** (now), **shooter**
+(equal, but a jump shooter pays nothing when the defense rebounds), **position** (each by his expected rate from
+the table, `V3.rebTable`). Plus **no zero-sum** (V2 without it). Both seasons; last season is out of sample for the
+table.
+**Result.** Per player on the floor:
+
+| Miss | Guard | Forward | Center | Shooter |
+|---|---|---|---|---|
+| Defense, mid-range | 10.0% | 15.0% | 21.7% | |
+| Defense, three | 10.1% | 13.6% | 17.6% | |
+| Offense, rim | 2.5% | 5.1% | 12.3% | 11.4% (non-jumper) |
+| Offense, three | 3.7% | 5.9% | 8.8% | 1.3% (jumper) |
+
+A jump shooter gets his own miss back 1.8% of the time, anything else 10.2%; 13.8% of misses go to a team
+rebound. Log-loss per game against equal:
+
+| Split | Last season (1,130) | This season (203) |
+|---|---|---|
+| Shooter exempt | +0.0013 [+0.0008, +0.0018] | −0.0003 [−0.0012, +0.0006] |
+| By position | +0.0028 [−0.0005, +0.0062] | −0.0016 [−0.0079, +0.0047] |
+| No zero-sum at all | +0.0022 [−0.0019, +0.0063] | **+0.0150 [+0.0012, +0.0280]** |
+
+Against MOUSSA, last season: equal +0.0148, shooter +0.0161, position +0.0177, no zero-sum +0.0170.
+**Status.** **Zero-sum rebounding dropped from MOUSSA V2** by the user's call (Nov 28): V2 is better without it on
+both seasons. It stays a switch (`V3.on.reb`), with the position split as its default (`rebBlame: 'position'`, the
+best split last season), so a fully zero-sum MOUSSA can be tested again. CACHE_VERSION 35 re-reads this season.
+**Re-run** with T33 in mid-December: what would bring it back is zero-sum (by position) beating V2 without it on
+both seasons.
+
+### T36: Back-to-backs, split by travel (Nov 29)
+**Basis.** The user, after Philadelphia lost by 38 at Houston on the second night of an away-to-away back-to-back
+(MOUSSA's uncapped best bet at +411): do back-to-backs cost a team, and do the cases differ: home both nights,
+away then home, home then away, away both nights? Today only MOUSSA V2 carries a back-to-back term (one flag, T41 in
+T33's numbering), fit to about zero (−0.08 last season, +0.04 this one); MOUSSA has none.
+**Procedure.** Each graded game of the backtest (last season 1,130, this season 208; each team's strength from who
+actually played, as the backtest always does) with, for both teams: second night or not, yesterday's and today's
+venue, third game in four nights, and days of rest (0, 1, 2, 3+). Each feature is a logit on top of the model's own
+(home minus away), fit by penalized logistic regression on one season and scored on the other, for MOUSSA and
+MOUSSA V2. Log-loss per game against no rest term, bootstrap 90% ranges.
+**Result.** How second-night teams did against the model (MOUSSA V2; win %, actual minus expected, ±1 SE):
+
+| Case | Last season | This season |
+|---|---|---|
+| Any second night | n405, −1.0 ± 2.4 | n67, +0.7 ± 6.0 |
+| Home both nights | n120, −5.2 ± 4.5 | n21, −3.3 ± 10.7 |
+| Away, then home | n76, +1.1 ± 5.6 | n14, +13.5 ± 13.1 |
+| Home, then away | n75, −1.4 ± 5.7 | n9, +13.7 ± 16.3 |
+| Away both nights | n134, +1.8 ± 4.2 | n23, −8.6 ± 10.2 |
+| Third game in four nights | n598, −1.2 ± 2.0 | n103, +1.7 ± 4.8 |
+
+Out of sample (log-loss per game against no rest term):
+
+| Split | MOUSSA: last season's fit on this | this season's fit on last | V2: last on this | this on last |
+|---|---|---|---|---|
+| One flag | −0.0003 | −0.0004 | −0.0003 | −0.0002 |
+| Four travel cases | −0.0004 | −0.0024 | −0.0003 | −0.0024 |
+| Four cases + 3 in 4 | −0.0011 | −0.0034 | −0.0012 | −0.0035 |
+| Days of rest | −0.0014 | −0.0012 | −0.0017 | −0.0007 |
+| Flag + 3 in 4 | −0.0007 | −0.0011 | −0.0009 | −0.0011 |
+| Home both nights only | −0.0002 | +0.0007 | +0.0002 | +0.0006 |
+
+The only case with the same sign in both seasons is home both nights (−0.25 to −0.30 last season, −0.13 to −0.15
+this one); alone it is worth under a thousandth of a game, within noise. Every richer split loses out of sample:
+the cases flip between seasons.
+**Why so little.** The backtest knows who played, so a star resting on the second night is already priced in.
+What's left (tired legs) is small at this sample. The live picks only know the injury report, so a rest day
+announced late is the part a back-to-back could still cost us. T30's injury log will show how often that happens.
+**Status.** Rejected: no rest split for either MOUSSA. V2's one flag stays as it is (it fits near zero and
+changes nothing). **Re-run** in mid-December with T33, on both seasons: what would change our mind is a split
+that helps out of sample on both. Not tested: travel distance and time zones (needs arena locations).
+
+### T37: Lead guards' absences (Nov 29)
+**Basis.** The user's theory (Nov 28): MOUSSA under-credits lead guards like Cade Cunningham, because a first
+option's misses cost him while his team collapses without him, value no play is credited with. If so, teams
+without their lead guard should do worse than the model expects (it removes him and fills his minutes with
+the players who played).
+**Procedure.** Lead guard: each team's assist leader among guards (26+ minutes, under 6.5 rebounds and 4.5+
+assists a game; last season 30+ games, this season 8+), 24 teams last season, 27 this one. For every graded
+game in his time with the team: did he play, and how did the team do against the model's win chance? Controls:
+each team's assist leader of any position, its leading rebounder, and its top scorer other than the playmaker.
+**Result.** Win %, actual minus expected when the player sat (±1 SE):
+
+| Player sitting | MOUSSA last season | V2 last season | This season (both) |
+|---|---|---|---|
+| Lead guard | n272, +0.1 ± 2.9 | n272, +1.1 ± 2.9 | n20, +4 to +5 ± 10.7 |
+| Assist leader, any position | n329, −3.6 ± 2.6 | n329, −2.8 ± 2.6 | n23, +7.6 ± 10.0 |
+| Top scorer (not the playmaker) | n426, −2.2 ± 2.3 | n426, −2.4 ± 2.3 | n41, −5 ± 7.5 |
+| Leading rebounder | n296, −0.6 ± 2.8 | n296, 0.0 ± 2.8 | n31, +1 to +3 ± 8.6 |
+
+Detroit without Cade Cunningham last season: 17 games, 1.2 wins better than the model expected.
+**Status.** Rejected (informational). Teams without their lead guard do what the model says. If anything, missing
+creators and scorers of any position cost a little more than predicted (about −3), and bigs don't. That's within
+noise, and it points at the replacement minutes, not at guards. **Re-run** at season's end with T33: what would
+change our mind is lead guards' absences costing 3+ points of win chance beyond the model on both seasons.
 
 ## Watch index
 
@@ -588,6 +835,70 @@ last minute (a first draft dropped them: Bodø's winner read as 0-0). Live and p
 **Status.** **Adopted.** Re-check the live soccer index against the others the same way once a few weekends of
 live readings can be compared.
 
+### I05: Playoff and title stakes in the index (Nov 29)
+**Basis.** Games with a lot riding on them ranked low: Nov 29, Patriots–Chargers (25 points of playoff swing for New
+England) sat at 6 and Raiders–Browns (40) at 20.
+**Procedure.** The stakes' swing (js/stakes.js: each projection plays the game both ways in every run), both teams
+added, as index points: 0.25 a percentage point. Your call, not a backtest: no cap (a Super Bowl or game 7 should
+be able to reach the top on stakes alone), no fade in decided games (the rest of the index already follows the game),
+no penalty for a game with nothing at stake; the playoff swing in the regular season, the title swing in the playoffs.
+**Result.** Nov 29, 3 PM: Raiders–Browns 20 → 31 (45 points of swing as the early games finished), Patriots–Chargers
+6 → 13, Seahawks–49ers +6, Giants–Colts (live) +6; NBA +0.3 to +2.5. A decided game keeps its bonus.
+**Status.** **Adopted.** **Re-run** on replayed NFL Sundays (the week-start projection works for any past week): how
+often the top spot changes and whether a decided high-stakes game ever holds it over a close one.
+
+### I06: Crunch time fades from 10%, not 5% (Dec 1)
+**Basis.** Nov 30, OKC at BKN: down 8 at 2:15 (Brooklyn 2%) the game rated 30; a free throw made it 5 with 53
+seconds left (5.4%) and it rated **75**, above every close finish of the night; a basket later, down 8 at 1.2%, it
+rated 22. Within the margin late, the trailing side at 5%+ got the whole crunch floor, so a game all but over could
+take the top spot for a possession.
+**Procedure.** `CRUNCH.full` 0.05 → 0.10: the floor (and, through the same doubt curve, the alive factor that fades a
+decided game's quality, stars and big lines) now fades from 10% down to nothing at 1%. Your call (an index setting,
+like I05), checked on replays of Nov 28–30 (34, 24 and 15 games), minute by minute, before and after.
+**Result.** OKC–BKN's peak 75 → 58. The top spot changed in 38 of 1,863 minutes, each from a nearly decided game to a
+closer one: Nov 29, PHX down 5 at UTAH with 32 seconds left (64) → SEA–SF, 3 points with 3 minutes left (50); DEN
+down 7 at TOR with 3:44 left → ORL–DET, 3 points with 1:46 left; Nov 30, LAL down 6 at HOU with 1:48 left → the
+Panthers–Buccaneers third quarter. Other peaks moved 1–3 points (NYG–IND 61 → 58). No close finish lost its spot.
+**Status.** **Adopted.** **Re-run** after a few nights: a real comeback (the trailing side at 5–10% that came back)
+losing the top spot to a duller game.
+
+### I07: Swings fade instead of dropping out (Dec 2)
+**Basis.** Dec 1, MIN at ANA, 4–3 Minnesota in the 3rd: the index went 49 → 39 in 30 seconds with 4 minutes left and
+nothing happening, just as the game reached its best stretch. The swings part (12% of the index) was the high-to-low
+range of win probability over a hard window (the last 5 game minutes; football 7), so the go-ahead goal counted in
+full until it was 5 minutes old, then vanished at once. Every big swing did this 5 minutes later.
+**Procedure.** `SB.tape.swingRange` (js/engine.js), used by the basketball, hockey and football engines: a play
+counts in full for 60% of the window, then fades to nothing at 140% (on average the same window); its distance from
+the current win probability is scaled down as it ages. Your call (an index setting, like I05 and I06), checked on
+replays of Nov 29–Dec 1 (24, 15 and 28 games), minute by minute, before and after.
+**Result.** MIN–ANA, 11:26–11:33: 50, 50, 49, 49, 49, 49, **39**, 39 before; 48, 48, 45, 45, 45, 44, 43, 38 after.
+The top spot changed in 37 of 1,514 minutes, nearly all between games within a point of each other (FLA–NYI 29 for
+MEM–PHI 29, CAR–TB 44 for LAL–HOU 44). Drops of 8+ points in a minute: 40 → 42, 28 → 26, 48 → 43 (most are real:
+a goal, a basket, a game being decided).
+**Status.** **Adopted.** **Re-run** after a few nights: a game that just had a big swing losing the top spot to a
+quiet one sooner than it should.
+
+### I08: The NFL's pre-game closeness from the pick (Dec 2)
+**Basis.** Before kickoff the index's tension (up to 0.4 of its 0.42 weight) is a guess at a close game, from how
+similar the two records are. The NFL stat's pick says it directly: a 50% game is the likeliest close one. The Plan
+page builds Sunday around these pre-game numbers.
+**Procedure.** `SB.nflStat.runPre()`: every game from week 4 on, both seasons. Records as of that morning, scored the
+index's way (wins plus 2 of each as a prior, the NFL's `recordPrior`); the pick from the weeks before (margin + QB,
+N04/N07). Graded on how close the game turned out: its average leverage (1 − |2 × ESPN's win chance − 1| over every
+snap: how long it stayed in doubt) and whether it ended within 8. Correlation of each guess's closeness (−gap) with
+each, and the difference bootstrapped by game.
+**Result.**
+
+| Target | This season (130 games) | Last season (223 games) |
+|---|---|---|
+| Time in doubt: records / pick | .25 / **.42**, +0.16 [+0.04, +0.29] | .25 / **.35**, +0.11 [+0.01, +0.21] |
+| Within 8 at the end: records / pick | .03 / .15, +0.12 [−0.02, +0.27] | .08 / .17, +0.08 [−0.02, +0.19] |
+
+**Status.** **Adopted** (js/watch.js `PRE_PICK`): an NFL game with a pick takes its pre-game closeness from
+|pick − 50%| on the records' 0.4 scale; others keep records. A "Toss-up" chip when the pick is within 6 points of
+50%. Sunday Dec 6 at noon: JAX–CHI (50%) 37, ahead of SF–NYG 33; the Plan builds the day on JAX–CHI, CAR–MIN,
+HOU–PIT. **Re-run** at the season's end.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -649,20 +960,650 @@ BONES Zabiri, Haaland, Sinayoko, Malen, Mbappé; xBONES Mbappé, then keepers (V
 **Status.** **Adopted** on probation. Not yet backtested: the soccer equivalent of the game backtest (does a team's
 players' BONES or xBONES predict its next results beyond the odds?) needs more matches per club.
 
+## Projection backtests
+
+Set up Nov 29 (`js/projtest.js`), **not run yet**. Until they run, the NHL, college football, Premier League and
+Champions League projections are untested (the NBA's uses the pick model, judged by the game backtest above). The
+same rule applies: no change to a projection's model unless one of these backs it.
+
+**How.** `SB.projTest.run(league, { season, at, variants, places })` in the console. A finished season (ESPN's
+monthly scoreboards; NHL conferences and divisions from that season's standings) is cut at each date in `at`: the
+table that morning is rebuilt from the results before it, the matches after it are the fixtures left, and the
+projection's own `simulate()` runs on them. Graded against how the season ended:
+- **Points:** mean absolute error of projected against final points, beside the naive pace (points a game so far ×
+  games in a season).
+- **Each yes/no** (Premier League: title, Champions League places (pass `places: 5` for 2024-25), relegation; NHL:
+  playoffs, division, Cup): Brier score and log-loss (chances clipped to 0.5–99.5%), beside the naive guess (1 if
+  the team holds the spot that morning; the Cup, 1/32 each), and calibration in ten bands.
+- **Variants** (`variants: { name: opts }`, the first is the reference): each is passed to `simulate()` (`shrink`,
+  `homeEdge` / `homeIce`, or `ratings`). The report gives each one's paired Brier difference from the first with a
+  90% bootstrap range (teams resampled within each date).
+
+**First tests to run** (when we take up the other sports):
+| # | Question | Run |
+|---|---|---|
+| P01 | Does the Premier League projection beat the naive pace and table, and is it calibrated? | `run('eng.1', { season: 2025, at: [Oct 1, Nov 1, Dec 1, Jan 1, Feb 1, Mar 1] })`, and 2024 with `places: 5` |
+| P02 | The same for the NHL | `run('nhl', { season: 2026, at: [Nov 1 … Mar 1] })`, and 2025 |
+| P03 | Shots instead of goals: do ratings from shots on target (soccer) or shots on goal (NHL) predict the rest of the season better, mostly early? | `variants: { goals: {}, shots: { ratings: SB.projTest.fromStat(league, 'shotsOnTarget' or 'sog') } }` |
+| P04 | The shrink: is 8 matches (soccer) / 40 games (NHL) right? | `variants: { s4: { shrink: 4 }, s8: {}, s16: { shrink: 16 } }` (NHL: 20 / 40 / 80) |
+
+Known gaps: the rebuilt tables ignore points deductions; ESPN's scoreboard score for an NHL shootout includes the
+shootout goal, so the loader takes it back out; postponed matches count where ESPN finally lists them.
+
+## NFL predictive stat
+
+Started Nov 30 (`js/nflstat.js`): a football-only model built through backtests, apart from BONES (the
+universal big-moments stat). Each sport gets its own predictive stat this way; the NBA's is MOUSSA. Week 13
+(Dec 3–7) is its first live test. Run it in the console: `await SB.nflStat.run({ variants })`. Both seasons
+load in memory only (this season's weeks 1–12, 178 games; last season's 272), about 40 seconds.
+
+### N01: Expected points from ESPN's plays (Nov 30)
+**Basis.** A predictive football stat starts from expected points (EP): what a down, distance and field position
+are worth, so each snap gets an EPA (expected points added). ESPN's play-by-play has all three on every snap.
+**Procedure.** Every snap with a down, against the next score in the same half from the offense's side
+(touchdown 7, field goal 3, safety −2, the other team's negative, none 0), snaps with under 2 minutes left in a
+half left out of the fit. A smooth surface: per down, piecewise linear in yards to the end zone (knots every 10),
+plus the log of the distance to gain and a goal-to-go flag, least squares with a small ridge. Each season is graded
+with the other season's surface.
+**Two feed problems found and fixed.** (1) ESPN's row carries the score *after* the play, and the extra point is
+often booked a row later; the try is folded into its touchdown (7). (2) On punts and field goals, ESPN's
+`yardsToEndzone` counts from the home team's goal line whoever has the ball, which handed home offenses phantom
+yards (7.4 a snap against the away side's 5.1) and home teams 8 points of fake home edge. Field position is now
+read from the play's own "SEA 49".
+**Result.** Last season's surface, 34,085 snaps: 1st & 10 at your own 25 is worth +1.1, at midfield +2.9, at their
+25 +4.3, at their 10 +5.6; 1st & 10 at your own 1 −0.8. About 0.3–0.9 above the public models' midfield values
+(scoring is up, and the end-of-half snaps that pull EP down are out of the fit). Mean EPA a run or pass +0.01
+(home +0.03, away −0.01, about the real home edge); a game's net EPA follows its final margin at r .935.
+**Status.** **Built** (the base for N02 and the player layer).
+
+### N02: Team EPA ratings against point margin and the spread (Nov 30)
+**Basis.** The public football analytics consensus: EPA per play predicts future games better than points,
+especially early in a season. The bar to beat is our own margin ratings (`SB.proj.marginRatings`, what the NFL
+standings project with); the market bar is the closing spread.
+**Procedure.** Week by week from week 4, each game predicted only from the season's earlier weeks (both seasons).
+A team's rating: the margin solver (ridge 3, home edge fit alongside) on each game's net EPA (home offense's EPA on
+runs and passes minus the away offense's). Win chance logistic in the rating gap, its scale fit on the *other*
+season. Variants: garbage time out (win chance outside 10–90%), each snap's EPA capped at ±3, turnovers at half
+weight, runs at half weight, offense and defense rated apart (defense at full or 0.6 weight), ridge 6, and half
+margin, half EPA. Log-loss per game against margin, bootstrap 90% ranges. The spread: ESPN's last listed line
+(this season every game; last season 92 of 272).
+**Result.**
+
+| Model | This season (129 games) | Last season (223) |
+|---|---|---|
+| Point margin | −0.6191 (72.9% right) | −0.6581 (61.4%) |
+| Net EPA | −0.0063 [−0.0206, +0.0085] | −0.0109 [−0.0248, +0.0030] |
+| Turnovers at half | −0.0026 [−0.0181, +0.0132] | −0.0061 [−0.0212, +0.0101] |
+| Runs at half | −0.0031 [−0.0192, +0.0138] | −0.0095 [−0.0261, +0.0067] |
+| EPA capped ±3 | −0.0049 | −0.0086 |
+| Offense/defense apart | −0.0063 | −0.0109 |
+| Defense at 0.6 | −0.0108 | **−0.0195 [−0.0337, −0.0051]** |
+| Garbage time out | **−0.0482 [−0.0808, −0.0158]** | −0.0169 |
+| Ridge 6 | −0.0138 | −0.0138 |
+| Half margin, half EPA | −0.0018 [−0.0106, +0.0072] | −0.0084 [−0.0175, 0.0000] |
+| Closing spread | **+0.0313 [−0.0023, +0.0637]** | +0.0387 [−0.0132, +0.0916] (92) |
+
+The same with each season's own scale, by stretch: weeks 4–9 a dead heat (turnovers at half and runs at half
++0.0005 to +0.0015 this season, the reverse last season); weeks 10 on, margin ahead of every EPA version by
+0.003–0.013. The spread is ahead everywhere, by about 0.025–0.03 a game.
+**Status.** **Rejected as the team rating:** no EPA version beats point margin on either season; defense-light and
+garbage-time filtering hurt. Margin stays the base. What the market knows that margin doesn't is the next
+question: N03 (preseason ratings from last season, for weeks 1–6) and N04 (the quarterback: a team's rating
+moved by who starts at QB, the first player layer). **Re-run** with N03/N04 and at the season's end (a fuller
+season makes the late-season comparison fairer).
+
+### N04: The quarterback layer (Nov 30)
+**Basis.** N02 left the spread about 0.03 a game ahead of point margin. The likeliest thing the market sees and
+margin can't: who starts at quarterback. A team's margin is built with its earlier starters; when today's starter
+is better or worse, the rating should move. The first player layer for football (MOUSSA's idea: a team is the sum
+of who plays).
+**Procedure.** The passer on every dropback (passes, sacks, scrambles) read from the play text ("T.Lawrence pass
+…", also after "reported in as eligible."), 99.9% of dropbacks named. A game's starter: its passer with the most
+dropbacks. Each passer's value: his EPA a dropback from every game before the one predicted (this season, plus the
+season before at half weight), shrunk by 200 dropbacks toward a backup's level. The team's adjustment: today's
+starter's value minus the average value of its starters in its earlier games this season, times 35 dropbacks
+(points), added to the margin gap. Today's starter is the one who played (the backtest knows; live picks will
+need the depth chart and injury report). Both seasons as in N02; last season's QB history from 2024 (272 games).
+The backup level was measured, not fit: passers with under 300 dropbacks in a season played 0.09–0.22 EPA a
+dropback below the league (2024: −0.12 to −0.15; 2025: −0.12 to −0.22; 2026: −0.09 to −0.22), so −0.2.
+**Result.** Log-loss per game against margin (90% ranges); a QB change moved 49 of this season's 129 games and 89 of
+last season's 223:
+
+| Setting | This season | Last season |
+|---|---|---|
+| Backup at average − 0.1 | +0.0110 [−0.0055, +0.0265] | **+0.0242 [+0.0049, +0.0446]** |
+| **Backup at − 0.2 (adopted)** | +0.0168 [−0.0040, +0.0366] | **+0.0334 [+0.0103, +0.0556]** |
+| Backup at league average | +0.0032 | +0.0107 |
+| − 0.3 / − 0.4 (×1) | +0.0190 / +0.0197 | +0.0393 / +0.0441 |
+| Half weight (×0.5) / ×1.5 | +0.0087 / +0.0092 | +0.0123 / +0.0289 |
+| Shrink 100 / 400 dropbacks | +0.0090 / +0.0109 | +0.0216 / +0.0226 |
+
+Against the closing spread (same games): this season −0.0060 [−0.0369, +0.0240], last season +0.0358 [−0.0038,
++0.0766] (92 games): level with the market. Accuracy 69.8% / 66.8% (margin 72.9% / 61.4%). The biggest moves this
+season: week 10, T. DeVito at J. Goff (home 52% → 76%; home won 35–10); week 10, D. Lock at F. Mendoza (home
+36% → 19%; home lost 21–13); week 12, T. DeVito at D. Uiagalelei (home 33% → 56%; home lost 35–10).
+A deeper backup level keeps improving both seasons (−0.4: +0.020 / +0.044), but beyond what was measured; that's
+likely a team in a bad way when its backup plays (an injury rarely comes alone), and is left for a re-run.
+**Status.** **Adopted** as the NFL stat's base: margin + QB (`model: 'qb'`, backup −0.2, shrink 200, ×1, 35
+dropbacks). Every setting helps on both seasons, beyond noise last season. Next: N05, the live version (today's
+starter from ESPN's depth chart and injury report) to lock week 13's picks; N03 (preseason ratings) after.
+**Re-run** at the season's end, and the backup level once there's a third season to measure it on.
+
+### N05: Live NFL picks, locked at kickoff (Nov 30)
+**Basis.** N04's backtest knows who started. Live picks have to name the starter before kickoff, and be graded only
+as they stood then (the rule MOUSSA's picks follow).
+**Procedure.** `SB.nflStat.live` (the NFL standings page; the app's loop on NFL game days): this season's margin
+ratings and passers' dropbacks, two pieces fixed from the finished 2025 season (the expected-points surface and
+each passer's 2025 EPA and dropbacks, at half weight), today's starter from ESPN's depth chart (core API) as the
+first QB the game's injury report doesn't list out, doubtful, on IR or suspended (questionable plays). Win chance
+logistic in the gap, scale 7.75 (both seasons' week-by-week predictions pooled). The market: the game summary's
+moneylines with the bookmaker's margin taken out. Refreshed every 3 hours, every 30 minutes in the 6 before a
+kickoff, every 10 in the last hour; each pick locks at its kickoff (localStorage `sb.nflPicks`) and settles at the
+final. Passer names are put in one spelling (first initial, last name: "J.J. McCarthy" and "J.McCarthy" are one
+player; "Jr." dropped); N04 re-run with it: +0.0167 / +0.0332, unchanged.
+**First read (Nov 30, 7:50 AM).** Week 13, model against the market's chance for the home side: KC @ LAR 45/48,
+DET @ ATL 33/34, JAX @ CHI 49/62, CIN @ CLE 15/23, WSH @ TEN 29/30, GB @ NO 39/29, SF @ NYG 26/31, LAC @ TB 77/74,
+MIA @ DEN 84/89, PHI @ ARI 29/39, CAR @ MIN 75/69, BUF @ NE 13/19, HOU @ PIT 44/41, DAL @ SEA 58/72. New starters
+against each team's last: S. Sanders (CLE), B. Purdy (SF), J. Herbert (LAC), C. Beck (ARI).
+**Status.** **Built.** Graded the Tuesday after week 13 (Dec 8): record, log-loss against the market's
+chances on the same games, and which side of the market each disagreement landed on. One week is 14 games, so
+it's a first look, not a verdict; the season's remaining weeks are the test.
+
+### N06: The quarterback layer weeks ahead, for the season projection (Nov 30)
+**Basis.** The Standings › NFL projection played every game left on point margin alone, while the picks (N04/N05)
+move each team by its quarterback. N04 graded one week ahead knowing who started; a season projection has to name a
+starter for every game left, weeks before it.
+**Procedure.** `SB.nflStat.runAhead()`: both seasons as in N04 (EP fit on the other season, QB history from the season
+before at half weight). Each week W from 4 on is a cut: margin ratings and passers' history from the weeks before it,
+and every game from W to the season's end predicted. Starters for those games: **latest** (each team's last starter
+before W, for every game), **usual** (its most starts so far), **next + latest / next + usual** (the one who did
+start in the team's game of week W, standing in for the depth chart, then latest or usual after), and **oracle**
+(who did start, every game: the ceiling). Each variant's logistic scale fit on the other season at the same horizon;
+log-loss a game against margin, bootstrapped by game (a game is predicted from several cuts).
+**Result.** Against margin (90% ranges):
+
+| Starter | This season (639 rows, 129 games) | Last season (1,819 rows, 223 games) |
+|---|---|---|
+| Latest, every game | −0.0076 [−0.0157, +0.0006] | +0.0007 [−0.0123, +0.0125] |
+| Usual, every game | −0.0060 [−0.0116, −0.0001] | +0.0015 [−0.0079, +0.0108] |
+| Next + latest | −0.0045 [−0.0126, +0.0032] | +0.0039 [−0.0083, +0.0165] |
+| **Next + usual (adopted)** | **−0.0006 [−0.0063, +0.0051]** | **+0.0058 [−0.0030, +0.0149]** |
+| Oracle | +0.0271 [−0.0026, +0.0548] | **+0.0614 [+0.0241, +0.0967]** |
+
+By horizon, next + usual: 1 week ahead +0.0167 / +0.0332 (N04's gain), 2–4 weeks −0.0056 / −0.0030, 5–9 weeks
+−0.0056 / −0.0027. Latest after the next game is worst far out this season (5–9 weeks −0.0155 [−0.0243, −0.0074]):
+a backup who started last week usually isn't starting in five weeks. The oracle gains at every horizon (+0.03 to
++0.09 last season): the quarterback matters as much far ahead; who it will be is the hard part.
+**Status.** **Adopted** in the projection (the user's call: keep the layer in while other positions join, then
+tune): each team's next game has the starter the picks name (depth chart and injury report); every game after it,
+and the playoffs, its usual starter, unless he's on IR, PUP or suspended (then the named one). The depth chart's
+first QB was tried live as "usual" and dropped: ESPN moves a backup up for a short injury too (the Patriots'
+backup for the rest of the season). Known miss: a benching (the Raiders' rookie over K. Cousins) reverts to the
+benched starter until the new one has the most starts. Scale 7.75 (the picks'). Overall it's level with margin, ahead
+for the next game; the projection's playoff chances weren't graded (two seasons of 32 teams is too few to split).
+**Re-run** at the season's end; a better "who starts in N weeks" (injury length, benchings) is where the gain is.
+
+### N07: Garbage time and planned starters in the QB rating (Dec 1)
+**Basis.** Two built-in assumptions of N04's QB rating, raised in the Dec 1 review: (a) every dropback counts the
+same, so a quarterback chasing a 38–20 game (B. Mayfield, 54 dropbacks on Nov 30) is graded on throws the defense
+is happy to give up; N02 found filtering garbage time hurt *team* ratings, but never tested it for passers. (b) Any
+passer with little history is pulled toward a backup's level (league − 0.2), including a team's planned starter
+(a rookie or newcomer who started its first game), who may be better than a backup.
+**Procedure.** (a) `gw`: dropbacks with the offense's win chance under 10% or over 90% count gw of a dropback (0,
+0.25, 0.5) in each passer's history, this season and the season before. (b) First a measurement: every passer who
+started a game, split by planned (started his team's first game of the season) or replacement, and new (under 100
+dropbacks the season before) or veteran; EPA a dropback against the league. Then `plannedShift`: a team's planned
+starter shrinks toward league + plannedShift (0 or −0.1) instead of league − 0.2; everyone else as before. Both
+seasons as in N04 (EP from the other season, QB history from the season before), log-loss a game against N04.
+**Measurement.** EPA a dropback against the league:
+
+| Starters | 2026 (prior 2025) | 2025 (prior 2024) |
+|---|---|---|
+| Planned, new | −0.04 (4 QBs, 798 db: Lock, Rush, Watson, Willis) | −0.20 (2 QBs, 913 db: Ward, McCarthy) |
+| Planned, veteran | +0.04 (28 QBs) | +0.06 (30 QBs) |
+| Replacement, new | −0.21 (18 QBs, 1,322 db) | −0.18 (24 QBs, 3,213 db) |
+| Replacement, veteran | −0.08 (7 QBs) | −0.02 (9 QBs) |
+
+Replacements new to starting play at the backup level N04 assumed; planned new starters, about −0.13 combined, on
+six players.
+**Result.** Log-loss a game against N04 (90% ranges):
+
+| Setting | This season (129) | Last season (223) |
+|---|---|---|
+| Garbage time at 0 | −0.0003 [−0.0065, +0.0063] | −0.0035 [−0.0097, +0.0030] |
+| Garbage time at 0.25 | −0.0001 | −0.0021 |
+| Garbage time at 0.5 | 0.0000 [−0.0028, +0.0030] | −0.0011 [−0.0039, +0.0020] |
+| Planned starter at league | +0.0054 [−0.0028, +0.0134] | +0.0072 [−0.0021, +0.0168] |
+| **Planned starter at league − 0.1** | **+0.0038 [−0.0006, +0.0081]** | **+0.0035 [−0.0016, +0.0083]** |
+| Both (0.5, −0.1) | +0.0039 | +0.0029 |
+
+Against margin, the planned prior at −0.1: +0.0204 / +0.0367 (N04: +0.0167 / +0.0332).
+**Status.** Garbage time **rejected**: a passer's trailing throws carry as much about him as any. Planned starter:
+better on both seasons at both settings, each within noise; −0.1 is the measured level (−0.13 on six players),
+league average the better backtest but beyond what was measured (the N04 rule). **Adopted at −0.1** (the user's
+call, Dec 1): `PLANNED_SHIFT` in js/nflstat.js, used wherever the QB layer is (the picks, the season projection and
+If QB sits, Focus mode's QB rating, Rankings › NFL QBs); a team's planned starter is the first of its starters this
+season. Re-checked after the change: +0.0204 / +0.0367 against margin. Week 13's picks moved 1–3 points where a
+team starts a replacement (CIN @ CLE 15% → 13% for Cleveland, BUF @ NE 13% → 12%, HOU @ PIT 44% → 41%). **Re-run**
+at the season's end.
+
+### N08: Short weeks, long rest and byes (Dec 2)
+**Basis.** Week 13 opens on a Thursday (KC at LAR), and the NBA's rest test (T36) found little once availability was
+known; does the NFL stat (margin + quarterback, N04/N07) miss anything about rest?
+**Procedure.** Each team's days since its previous game, by sports day: short (5 or fewer: a Thursday after a
+Sunday), normal (6–8), long (9–12: a Sunday after a Thursday), bye (13+). Against the adopted model's week-by-week
+predictions (both seasons as in N04: each week from the weeks before, scale fit on the other season): how teams did
+against the model's win chance by rest, then a points term for each rest difference (home minus away: bye, long,
+short, and either "rested" = bye or long), fit on one season and graded on the other.
+**Result.** Teams against the model (win %, actual minus expected, ±1 SE):
+
+| Rest | This season | Last season |
+|---|---|---|
+| Short | n24, 0.0 | n36, 0.0 |
+| Normal | n192, −3.4 ± 3.5 | n340, +0.5 ± 2.6 |
+| Long | n20, +15.3 ± 10.7 | n38, −2.9 ± 7.8 |
+| Bye | n24, +14.1 ± 9.8 | n32, −1.9 ± 8.5 |
+
+Short weeks come out at exactly zero because every Thursday game in both seasons had both teams on a short week
+(no game had one side short and the other not), so it can't be measured here. Games with a rest difference: bye 24 /
+26, long 18 / 36, rested 40 / 54. Out of sample (log-loss a game against margin + QB):
+
+| Term | Fit on last season → this season | Fit on this season → last season |
+|---|---|---|
+| Bye | −0.5 pts: −0.0016 [−0.0030, −0.0001] | +4.5 pts: −0.0073 [−0.0212, +0.0065] |
+| Long rest | −1 pt: −0.0030 [−0.0063, +0.0001] | +5.5 pts: −0.0152 [−0.0363, +0.0045] |
+| Rested (bye or long) | −1 pt: −0.0063 [−0.0107, −0.0021] | +5.25 pts: −0.0212 [−0.0431, +0.0006] |
+
+**Status.** **Rejected:** the seasons disagree on the sign (this one's rested teams beat the model by 14–15 points of
+win chance on 20–24 games; last season's fell short by 2–3), and every term hurts the season it wasn't fit on. No
+change for week 13 (Thursday's KC at LAR: both teams on a short week, which cancels anyway). **Re-run** at the
+season's end, or with a third season; a short week against a rested team needs flexed or international games to test.
+
+### N09: Our own live win chance (Dec 2)
+**Basis.** The NFL's live win chance was ESPN's feed: the chart, the watch index's tension, swings and crunch time,
+and every BONES credit in football. The NFL stat has two pieces the feed doesn't share with us: the expected points
+of the ball (N01) and a pre-game line with the quarterbacks (N04/N07).
+**Procedure.** `SB.nflStat.runWP()`. The final margin (home side) expected as lead + a × the ball's expected points +
+b × the pre-game line × the share of the game left, with spread σ × √(share left + c); the home side's chance is
+Φ(mean / spread). Four numbers fit on one season's snaps and graded on the other's (each season's EP surface from
+the other), against ESPN's chance at the same moment (the row before the snap: ESPN's number is after its play),
+bootstrapped by game. Every snap with a down from week 4 on (19,052 / 31,738). Variants: the pick's line (ours), the
+closing spread as the line, no line; and a fade of the ball's value as its half runs out.
+**Result.** Log-loss a snap against ESPN's (ESPN −0.469 / −0.487):
+
+| Line | This season | Last season | By quarter (this / last) |
+|---|---|---|---|
+| **Ours (adopted)** | **+0.0029** [−0.0192, +0.0244] | **+0.0181** [−0.0013, +0.0371] | Q1 −0.001 / +0.025, Q4 +0.003 / +0.015 |
+| Closing spread | −0.0023 | −0.0059 | |
+| None | −0.0384 [−0.0701, −0.0056] | −0.0097 | Q1 −0.087 / −0.028 |
+| Ours + late fade | +0.0026 | +0.0177 | the fit wants it gone within 4–8 seconds |
+
+Each half's last five minutes: +0.001 / +0.014 (ahead of ESPN there too, so no fade). Fit on both seasons pooled
+(50,790 snaps): a 0.865, b 1.60 (the pick's line is shrunk; the live game wants more of it), σ 19.5, c 0.0053.
+**Status.** **Adopted** in js/engine-nfl.js for every NFL game with a pick (`SB.nflStat.live.wpFn`; the picks' chance
+before kickoff, locked or not, turned back into its line); a game without one keeps ESPN's (no line is worse early),
+and college keeps ESPN's. Timeouts and quarter ends keep the chance (a timeout row has no ball: −72 then +77 on
+CHI–DET before), and the state after a play is the next real snap's. What changes with it: the chart, the index's
+tension, swings and crunch time, and football BONES credits (each play's swing in the new chance). On CHI–DET the
+biggest swings are now Odunze's winning touchdown (−31), Goff's interception (−26), Odunze's 41-yard touchdown (−22).
+**Re-run** at the season's end (with timeouts left, which the feed has and this doesn't use).
+
+### N10: Fourth downs (Dec 2)
+**Basis.** Focus mode's expected points can price the one call a coach makes on every drive.
+**Procedure.** `SB.nflStat.fit4th()` and `fourth()`: go (converts with conv(distance) → 1st & 10 at the line to gain,
+or 7 at the goal line; fails → the other side's ball at the spot), field goal (makes with fg(yards to go + 17) → 3;
+misses → their ball at the spot of the kick, or the 20), punt (where punts from there leave the other side, a line
+in the yards to go; none from the 40 in), all in the offense's expected points on the 2025 surface. conv logistic in
+log distance, fg logistic in kick length, fit on every fourth down of 2025 and this season pooled (punts and kicks
+marked in the season loader).
+**Result.** Each season alone within a few points of the pooled fit. Conversion: 4th & 1 67%, & 4 48%, & 10 34%. Field
+goals: 30 yards 95%, 50 yards 75%. Punting from your 40 leaves the other side about +0.85. Calls: 4th & 1 at your own
+34, go (−0.1 against −1.1 for a punt); 4th & 4 at their 35, kick (+1.5 against +1.0); 4th & 10 at midfield, punt.
+**Status.** **Built** (descriptive, Focus mode): each fourth down in Play by play tagged "right call", "close call"
+(within 0.15) or "should go for it (−0.8)", the three values on hover; Turnovers & misses ends with each side's
+points given away on fourth downs. The 4th quarter's last 5 minutes within 8 (and overtime) are shown but not
+judged: there the clock and the score matter more than expected points.
+
+### N11: Receivers, the second position (Dec 3)
+**Basis.** The user, before KC at LAR (Rams 45%, Davante Adams on IR, Puka Nacua out weeks 10 and 12 and off
+Thursday's report): the NFL stat's next layer after the quarterback, wide receivers: who is expected to get
+targets, and how their targets move EPA. Box scores only see targets, not routes or separation; the question is
+whether that's enough.
+**Procedure.** (1) The target of every pass from the play text ("pass short right to P.Nacua", "pass incomplete
+deep left to …", "intended for"; throwaways name none): 77 of 79 passes in a sample game, the other two throwaways.
+(2) Each target's EPA as league average + quarterback + receiver + defense, ridge-fit (100 / 60 / 200 targets of
+pull) on 2024, 2025 and 2026 (EP from another season), separately on odd and even weeks; repeatability between the
+halves for receivers with 30+ (and 50+) targets in each, beside raw EPA a target and target share (his targets ÷ his
+team's). (3) Absences: a receiver with 10%+ of his team's targets over its last six games (3+ of them) and none
+today counts as missing, his share summed; teams against N07's model (margin + QB) by share missing, then a points
+term (per full share, and weighted by each missing receiver's value the season before × 33 targets a game) fit on
+one season and graded on the other.
+**Result.** Repeatability between halves of a season (r):
+
+| | 2024 (17,634 targets) | 2025 (16,871) | 2026 (11,226) |
+|---|---|---|---|
+| Receiver value a target (QB, defense held apart), 30+ each half | .27 (95) | .08 (76) | .25 (32) |
+| Raw EPA a target | .34 | .10 | .23 |
+| **Target share** | **.80** | **.82** | **.55** |
+| Quarterback value (100+ each half) | .34 (37) | .17 (32) | .52 (25) |
+
+Who gets targets is a steady trait; what a target is worth, once the passer is set apart, mostly isn't (box scores
+can't see whether he got open). Teams against the model (win %, actual minus expected, ±1 SE):
+
+| Targets missing | This season | Last season |
+|---|---|---|
+| None | n166, +0.2 ± 3.7 | n264, −0.9 ± 3.0 |
+| 10–20% | n58, +0.5 ± 6.3 | n118, +1.7 ± 4.4 |
+| 20%+ | n36, −1.5 ± 8.0 | n64, +0.7 ± 6.0 |
+
+Points per full share missing: both seasons fit −1 (the wrong way, about zero): +0.0000 / +0.0002 out of sample; a
+textbook 4 points a share: −0.0005 / −0.0018. Value-weighted (the missing receivers' 2025 or 2024 value × share ×
+33 targets): about 0.6 points a game on average (sd), fits +1.5 / −1 by season, −0.0041 / −0.0031 out of sample.
+**Status.** **Rejected** as a pick term: with two seasons, a missing receiver costs less than the model's noise can
+show, and per-target value can't be read from targets alone. The target parse stays in the season data (index 14,
+`tgt` on each snap's EPA) for later. The user's direction: target share is the steady part, so the open question is
+what makes a share worth something; candidates for a re-run: a receiver's air yards or yards after the catch (if the
+feed's text has them), the quarterback's EPA with and without him (on/off), a third season. **Re-run** at the
+season's end.
+**Addendum (Dec 3): share as the basis.** The user asked whether target share should be how receivers are judged.
+Receivers with 20+ targets in each half (150 / 138 / 84), odd weeks against even:
+
+| | 2024 | 2025 | 2026 |
+|---|---|---|---|
+| Target share, repeatability | .86 | .85 | .59 |
+| His EPA ÷ his team's targets (production), repeatability | .42 | .33 | .32 |
+| Efficiency against his own teammates (EPA a target minus theirs) | .14 | .05 | .27 |
+| Next half's production from this half's **share** | **.54** | **.40** | .22 |
+| Next half's production from this half's production | .42 | .33 | .32 |
+
+On the two full seasons a receiver's share predicts his next half's production better than his production does;
+his efficiency beside his own teammates hardly repeats. Share is the steady signal, efficiency a small adjustment
+to shrink hard. Caveats: share is relative (a second receiver's share rises when the first is out), and the feed
+has no routes or snaps, so a part-time receiver's share understates him per route.
+
+### N12: A receiver rating built on target share (Dec 3)
+**Basis.** N11's addendum: a receiver's target share predicts his next half-season's production better than his
+production does, and his efficiency beside his teammates hardly repeats. The user: build the receiver rating on
+share, for a Receivers tab beside the quarterbacks.
+**Procedure.** Production: a receiver's EPA on his targets ÷ his team's targets in the games he was targeted
+(the passer's throws included). Predictors from one half of a season (odd or even weeks): share = (his targets +
+ks × 8%) ÷ (team targets + ks), and efficiency = his EPA a target above his teammates' in the same games, summed and
+divided by (targets + ke). Least squares, production ≈ a + b·share + c·share·efficiency, fit on 2024 (odd predicting
+even and back; receivers with 10+ targets in both halves) over a grid of ks (0, 20, 50, 100) and ke (0–400), graded
+by correlation with the other half on 2025 and 2026.
+**Result.**
+
+| | 2025 | 2026 |
+|---|---|---|
+| Share alone (no pull) | .360 | .303 |
+| Share pulled toward 8% by 100 team targets | .369 | .317 |
+| **+ efficiency pulled to 0 by 200 targets (adopted)** | **.376** | **.329** |
+| No pulls at all | .366 | .304 |
+
+Fit (ks 100, ke 200): production = −0.028 + 0.483·share + 0.706·share·efficiency (ke 400 is the same within .001).
+Efficiency adds about .01, share's pull another .01; share does the work.
+**Built.** `SB.nflStat.receiverSeason` and Rankings › NFL › Receivers (`js/nflqb.js`, the position switcher beside
+Quarterbacks): every pass catcher with Pos from the team rosters; Rating = that production × 31.4 team targets a game
+(projected EPA a game from his targets with an average passer), share, last four games' share, games, targets,
+catches and yards (from the play text), EPA, EPA a target, and vs Team; the chart (EPA on his targets a game,
+cumulative, tiers by Rating) and Movers (a target in the window, 20+ targets before it). Week 12 leaders: J.
+Smith-Njigba 36% / +5.43, P. Nacua 36% / +3.73, D. London, T. McBride (TE), C. Olave, C. Lamb, J. Jefferson, D. Smith,
+A. St. Brown, Z. Flowers.
+**Name fixes found building it** (the target parse, so N11's numbers carry them): a second initial ("A.J. Brown" had
+been cut to "A.J"), a two-word last name ("A.St. Brown", also "A.St.Brown"), and a sentence's period on an
+incompletion ("…to A.St. Brown." had split St. Brown into an "A.Brown" with 16 targets); misread one-offs ("to The
+…", penalty text) are dropped when they match no roster and have fewer than 5 targets.
+**Status.** **Built** for the rankings; not a pick term (N11). **Re-run** the fit with a full 2026 season.
+
+### N13: The receiver rankings in the picks (Dec 3)
+**Basis.** The user, on N12's rankings ("a good ranking of top WRs"): can they help predict games? N11 tried
+absences weighted by share or by last season's per-target value; N13 tries the new rating itself, as a level and as
+a change.
+**Procedure.** Before each game, from that season's earlier games only: each receiver's N12 rating (projected EPA a
+game, his share and efficiency to date). A team's regulars: 3+ of its last six games, 8%+ of its targets. **Usual
+corps**: their ratings summed; **today's corps**: the regulars targeted today (the backtest knows who played, as the
+QB layer does); **change**: today minus usual. Each as a points term on N07's margin + QB (home minus away; spread of
+the difference 1.1–1.9 EPA points a game), fit on one season and graded on the other, and at 1 point a point.
+**Result.** Log-loss a game against margin + QB (90% ranges):
+
+| Term | Fit on last season → this season | Fit on this season → last season | At 1 |
+|---|---|---|---|
+| Usual corps | 0.8: −0.0009 [−0.0076, +0.0058] | 0: 0.0000 | −0.0015 / +0.0010 |
+| Today's corps | 0.5: −0.0019 [−0.0080, +0.0040] | −0.2: −0.0014 [−0.0042, +0.0017] | −0.0059 / −0.0034 |
+| Change from usual | 0.2: −0.0005 [−0.0024, +0.0014] | −0.3: −0.0003 [−0.0035, +0.0031] | −0.0052 / −0.0046 |
+
+Teams against the model by corps change (win %, actual minus expected): about usual −0.6 ± 4.0 / −0.4 ± 3.1; down
+0.5–2 points +1.6 ± 5.3 / +0.4 ± 3.9; down 2+ −1.5 ± 8.8 / +0.7 ± 6.0.
+**Status.** **Rejected:** the corps' level is already in the team's margin, and when receivers are missing the
+targets go to the next man with the same quarterback, and the team plays about as well as before. The rankings stay
+descriptive. Where they should predict is the receivers' own numbers (next game's targets and yards from share),
+not who wins. **Re-run** at the season's end, with N11.
+
+### T38: One possession, counted once (Dec 3)
+**Basis.** A second outside review (Gemini, "MOUSSA V2 and the NFL Stat: A Second Review") said an offensive foul
+is counted as two possessions in MOUSSA V2's per-possession ratings. Checked on four of this week's games first:
+ESPN logs a plain offensive foul as two rows on the same clock ("X offensive foul", then "X offensive foul
+turnover"), 12 of 13 that night, and both match the possession-end rule, so all ten on the floor get two
+possessions (a charge's first row, "offensive charge", doesn't match, so charges counted once). The same check found a
+second case: an and-one ends a possession on the make and again on its free throw (made, or rebounded by the
+defense). The user asked for the fixes, the biggest player changes, and MOUSSA and BONES checked for the same issue.
+**Procedure.** The tape marks a possession end on the same clock as the last one (`possDup`: 'foul' when both rows
+are offensive-foul rows, else 'other'); `SB.impact.V3.possOnce` skips them in V2's weighted possessions
+(`wPoss3`): false (as before), 'fouls', 'all'. Every game of both seasons replayed three ways from ESPN's summaries
+(this season 322 games, 244 graded; last season 1,213, 1,130 graded), V2's backtest each way, paired bootstrap of
+log-loss per game (90%). Player ratings: the model's per-36 rate (`buildModel`, 250+ minutes).
+**Result.** Possession ends marked twice: offensive fouls 1.1% (last season, 2,826 of 248,126) and 1.6% (this
+season, 1,054 of 65,478); and-ones 2.4% / 2.5%.
+
+| Count once | Last season (1,130) | This season (244) |
+|---|---|---|
+| Offensive fouls | +0.0005 [+0.0001, +0.0008] | −0.0019 [−0.0033, −0.0005] |
+| All (fouls and and-ones) | +0.0006 [+0.0003, +0.0011] | −0.0013 [−0.0031, +0.0002] |
+
+V2's record: last season 775 → 777 of 1,130 right; this season 167 → 166 of 244. MOUSSA and BONES are unchanged to
+the last digit (rows [0]–[9] identical all three ways; MOUSSA's log-loss −0.6091 / −0.5881 each way): only V2 counts
+possessions. Their other uses of the same rows were checked: the ball changes hands on one of the two rows only (a
+plain foul on the first, a charge on the second), so a turnover's swing is credited once; the breakdown, focus and
+standouts turnover counts read only the "turnover" row; possession time for expected points restarts at the same
+second either way.
+Biggest player changes (V2 per 36, offensive fouls once). This season: Wembanyama 27.86 → 27.74, Isaiah Jackson
++0.13, Queta +0.12, Franz Wagner +0.12 (#62 → #59), Kalkbrenner +0.12 (#13 → #12), Giannis −0.11, Gafford −0.10; the
+top 25 move a place at most (Reed 11 → 10, Adebayo 17 → 18). Average change 0.03 per 36, largest rank move 6. With
+and-ones too: Curry −0.19, Ausar Thompson −0.15, Kalkbrenner +0.15 (#13 → #10), Mobley −0.13, Gobert −0.12 (#96 →
+#101); average 0.04, largest rank move 7. Last season (fouls): Edey +0.17, Garza +0.13 (#15 → #13), Hartenstein +0.11
+(#22 → #19), Mark Williams +0.11, Clingan +0.11; (all): Bitadze +0.17 (#23 → #19), Vucevic −0.14, Steven Adams
++0.13, Giddey −0.13. Bigs who set screens gain a little (fewer of their possessions were doubled); the rest is
+noise-sized.
+**Status.** **Adopted, 'all'** (the user's call, Dec 3: the fix is right by construction; last season better beyond
+noise, this season worse within noise). `V3.possOnce: false` restores the old count. CACHE_VERSION 36 re-reads this
+season. **Re-run** with T33 in mid-December.
+
+### N14: Receivers' zero-target games (Dec 3)
+**Basis.** The same review: a receiver's share counts team targets only in games he was targeted, so a game he
+played without a target is invisible and a part-timer's share is flattered. The feed has no snap counts or
+inactives (the summary's injury list is short and current, not as of the game).
+**Procedure.** The nearest proxy: every team game from his first target in a half to his last (span), against the
+games he was targeted (now). N12's grid: one half (odd or even weeks) predicting the other, refit on 2024, graded on
+2025 and 2026 (receivers with 10+ targets in both halves), for two targets: N12's (EPA on his targets ÷ team targets
+in games he was targeted) and per team game (÷ all the team's targets in the half).
+**Result.** Correlation with the other half:
+
+| Share's games | N12 target, 2025 / 2026 | Per team game, 2025 / 2026 |
+|---|---|---|
+| Targeted games (now) | .379 / .329 | .450 / .376 |
+| First to last target | .370 / .337 | .447 / .391 |
+
+91 of this season's 193 receivers with 20+ targets have a gap, and the biggest are injuries, not quiet games (D.
+Smith targeted in 6 of 11 games in his span, A. Brown 4 of 10, O. Cooper 4 of 9, Nacua 7 of 9).
+**Status.** **Rejected:** worse on 2025, better on 2026. Without snaps, counting the gaps mostly counts injuries.
+The Share column now says what it can't see.
+
+### T39: Charges only (Dec 4)
+**Basis.** The second outside review (Gemini): ESPN's "Offensive Foul" covers moving screens and push-offs, which no
+defender forces; only a charge is drawn. Our reply proposed crediting the defense for charges only.
+**Procedure.** The tape marks a charge (`play.charge`): ESPN logs "X offensive charge", then "X offensive foul
+turnover" on the same clock, and the swing lands on the second row, which reads like a plain offensive foul's, so
+both rows are marked. `SB.impact.V3.toKind`: 'fouls' (every offensive foul and charge, T34, now), 'charges', 'none'
+(team turnovers only). Both seasons replayed three ways (this season 325 games, 247 graded; last season 1,213,
+1,130 graded), V2's backtest, paired bootstrap (90%).
+**Result.** Charge rows: 726 last season against 2,824 plain offensive fouls; 200 against 1,063 this season.
+Log-loss per game against every offensive foul:
+
+| Credit the defense for | Last season (1,130) | This season (247) |
+|---|---|---|
+| Charges only | −0.0026 [−0.0038, −0.0015] | +0.0073 [+0.0038, +0.0112] |
+| None (team turnovers only) | −0.0030 [−0.0042, −0.0014] | +0.0059 [+0.0024, +0.0101] |
+
+Charges only moves bigs most (they commit the moving screens and now pay in full): this season Isaiah Jackson −2.4
+per 36 (#33 → #58), Isaiah Stewart −1.9, Mitchell Robinson −1.6, Poeltl −1.6, Queta −1.6 (#21 → #28), Sabonis −1.5
+(#15 → #21); last season Edey −1.8 (#10 → #14), Valanciunas −1.6, Garza −1.4.
+**Status.** First **rejected:** the seasons split beyond noise both ways, exactly as T34's offensive-foul credit
+did. Then **adopted** by the user's call (Dec 4): offensive fouls, push-offs especially, are called differently this
+season than last, so this season's sign is the one to follow while it holds. `toKind: 'charges'`, CACHE_VERSION 37
+re-reads this season; `toKind: 'fouls'` restores T34. **Re-run** mid-December with T33/T34: back to 'fouls' if this
+season's gain fades to noise or turns.
+**Season totals (Dec 4, 325 games).** MOUSSA V2's sum over the season, every offensive foul against charges only.
+Nobody gains in total (the defense's credit for plain offensive fouls is gone; the fouler still pays); the league
+loses 31.2, a 300-minute player 0.09 at the median. Lost most: Isaiah Jackson −0.32 (#110 → #135), Sabonis −0.30
+(#15 → #19), Poeltl −0.27 (#68 → #77), Towns −0.27 (#7), Queta −0.27 (#36 → #41), Bane −0.27 (#70 → #85), Clingan
+−0.24 (#5), Diabate −0.24 (#22 → #24), Isaiah Stewart −0.23 (#160 → #184), Kessler −0.21 (#12 → #15). Up by rank
+(top 150, losing least): D. Jones Jr. #84 → #76, Curry #62 → #55, Hyland #90 → #81, VanVleet #87 → #80, Ty Jerome
+#76 → #70, Caruso #112 → #106. The top 4 (Wembanyama, Sengun, Giannis, Dončić) don't move.
+
+### T42: MOUSSA V2's guard tilt (Dec 4)
+**Basis.** The ten biggest MOUSSA / V2 disagreements (Rankings, per minute: Mitchell Robinson #95 / #188, Fox
+#206 / #114, Murphy #98 / #189, Trae Young #191 / #122, ...). Splitting both models' credit by play type, this
+season, 279 players with 250+ minutes, V2 less MOUSSA a 36 minutes:
+
+| | Late misses, teammates' share | Own misses | Assists | Own makes | Net |
+|---|---|---|---|---|---|
+| Guards (137) | −0.011 | +0.013 | +0.005 | −0.001 | **+0.009** |
+| Forwards (103) | −0.012 | +0.011 | +0.003 | −0.005 | −0.001 |
+| Centers (39) | −0.013 | +0.008 | +0.001 | −0.010 | **−0.010** |
+
+(Player-to-player spread of the net: 0.013.) Two of V2's parts (T33) do it: a late-clock miss (21s+ into the
+possession, 17% of misses) is split half to the shooter, half to the other four, and everyone pays the share while
+mostly guards get the relief; the passer's share of a make grows with how easy the shot was (up to 50% of a dunk),
+so lob finishers lose (Robinson's twos 0.080 → 0.062) and playmakers gain (Young's assists 0.061 → 0.077). The rest
+of the ten is the per-possession denominator (T37): Murphy, Jones Jr. and Oubre play unusually high-leverage minutes
+(0.129 / 0.122 / 0.115 weighted possessions a minute, median 0.109), which MOUSSA's per-minute rating rewards and
+V2's doesn't (Murphy #130 per minute, #192 per possession in V2). Robinson has the smallest sample (16 games, 283
+minutes). No bug found. T33 tested these parts on 192 games of this season; re-run on 325.
+**Procedure.** V2 as it stands (charges only, T39) against V2 with `V3.on.assist` false (MOUSSA's own split) and
+with `V3.on.late` false (the shooter keeps the whole miss), each season replayed, V2's backtest, paired bootstrap
+(90%). + means the part helps.
+**Result.**
+
+| Part | Last season (1,130) | This season (247) |
+|---|---|---|
+| Assist by difficulty | +0.0016 [+0.0002, +0.0028] | **−0.0028 [−0.0054, −0.0005]** |
+| Late-clock miss sharing | +0.0020 [+0.0006, +0.0033] | −0.0002 [−0.0036, +0.0028] |
+
+This season without the assist part: 171/247 winners against 168, log-loss −0.5877 against −0.5905.
+**Status.** Late-miss sharing stays (better last season beyond noise, even this season). Assist by difficulty
+splits beyond noise both ways, like T34/T39; **kept** by the user's call (Dec 4): the rule is right in principle, and
+this season's gain without it likely reflects a season that rewards rating centers high (`V3.on.assist` switches it). **Re-run**
+mid-December with T33. The late-clock bucket is estimated (no shot clock in the feed; a non-shooting foul's
+14-second reset isn't modeled), a known soft spot.
+
+### T43: Opponent strength behind the low-minute bigs (Dec 5)
+**Basis.** MOUSSA's per-minute top 12 has four bigs under 21 minutes a game (Robert Williams III 27.1 a 36, Mo
+Bamba 25.5, Ryan Kalkbrenner 23.4, Day'Ron Sharpe 22.7). If backups rate high by playing against backups, the
+pick model (rate × minutes) would over-value deep benches.
+**Procedure.** Every lineup stint this season (`_lineups`): each player's opponents on the floor, the five's
+season MOUSSA a 36 (shrunk by 150 minutes) summed, weighted by time. 279 players with 250+ minutes.
+**Result.** Opponent fives average 60.1 a 36, sd 1.7 across players. Minutes a game against opponent strength r
+.45 (starters face starters), but rating against opponent strength r .10, the wrong sign for the worry. Kalkbrenner
+and Sharpe face fives 1.1 weaker (−0.7 sd; a fifth of it, ~0.2, is his share), Bamba 5.0 stronger (+2.9 sd),
+Williams +0.5; Bones Hyland is the softest schedule in the group (−2.9, −1.7 sd).
+**Status.** No bias worth a term: opponent strength moves a rating by a few tenths. The bigs' standing is their
+play this season (T42's reading).
+
+### T44: The creator the model under-rates (Dec 6)
+**Basis.** The user's read of Boston 117, Detroit 103 (Dec 5; MOUSSA had Detroit 68% with Cade Cunningham out): a
+team without its number-one creator falls apart unless he's extremely efficient, so the model, which removes him
+at his rating and hands his minutes to whoever played them, should miss when a heavy-usage creator it rates only
+middling sits. T37 (lead guards) didn't split by rating.
+**Procedure.** Each team's creator: its leader in points + 2 × assists a game (26+ minutes; 8+ games this season,
+30+ last), in hindsight like T37. The 30 split by their own rating a minute (each metric its own), upper and lower
+half. Every graded game in his time with the team: did he play, and the team's result minus the model's win chance
+(the backtest's own fit: each metric, home edge included). ±1 SE.
+**Result.** Win %, actual minus expected:
+
+| Creator | BONES | MOUSSA | V2 |
+|---|---|---|---|
+| Last season, lower half, sat | n156, −0.8 ± 3.7 | n149, −4.1 ± 3.7 | n143, −1.7 ± 3.6 |
+| Last season, upper half, sat | n216, +2.7 ± 3.2 | n223, +2.7 ± 3.1 | n229, +2.1 ± 3.1 |
+| Last season, lower half, played | n870, −0.9 ± 1.6 | n826, 0.0 ± 1.6 | n837, +0.3 ± 1.6 |
+| This season, lower half, sat | n13, +21.8 ± 13.4 | n15, +21.0 ± 10.9 | n16, +26.5 ± 10.2 |
+| This season, upper half, sat | n24, +4.5 ± 9.1 | n22, +0.4 ± 8.7 | n21, −5.0 ± 8.9 |
+
+Last season's lower half (Brunson, Brown, Banchero, Giddey, LaMelo Ball, Booker, Durant, Flagg, ...) leans the
+theory's way under MOUSSA (−4.1 against +2.7 for the upper half, about 1.4 SE apart), less under the others; this
+season's few absences (Tatum, Jalen Johnson, Keyonte George, Giddey, Brandon Miller, ...) go hard the other way:
+their teams beat the model by 20+ points. Cade ranks in the upper half (MOUSSA #12 of the 30 creators), so the
+Detroit game isn't the theory's case by this cut.
+**Status.** Rejected (informational): no sign beyond noise on either season, and the two seasons disagree. **Re-run**
+at season's end with T37 (this season's absences then number in the dozens).
+
+### N15: The quarterback's runs (Dec 4)
+**Basis.** The second outside review (Gemini, its "N14"): the QB layer rates a quarterback on dropbacks only
+(passes, sacks, scrambles ESPN logs as passes), so a dual threat's designed runs are invisible.
+**Procedure.** The play parser now keeps the rusher on runs (row index 16; "J.Allen up the middle", "left end",
+"rushes", "for no gain"). `SB.nflStat.tune.qbRuns`: a run counts as a QB play when the rusher threw a pass for that
+offense in the same game (no rosters in the feed; that rules out wildcat backs). `SB.nflStat.run` on both seasons,
+the QB layer at three play scales (35, 38, 40), refit on the other season, paired bootstrap (90%).
+**Result.** Per game against the QB layer without runs:
+
+| Plays to trust | 2025 (223) | 2026 (131) |
+|---|---|---|
+| 35 (now) | +0.0009 [−0.0011, +0.0027] | −0.0002 [−0.0013, +0.0008] |
+| 38 | +0.0031 [+0.0003, +0.0052] | −0.0008 [−0.0023, +0.0004] |
+| 40 | +0.0033 [−0.0001, +0.0062] | −0.0008 [−0.0032, +0.0010] |
+
+The layer against margin alone barely moves (+0.0203 / +0.0367 without runs, +0.0201 / +0.0375 with). This season,
+QBs with 150+ plays, the runs moved: J. Allen 36 runs (+11.6 EPA, #8 → #7), Watson 25 (−6.5, #18 → #20), Brissett
+24 (+8.7, #20 → #19), Nix 20 (−0.9), Purdy 15 (+0.7, still #1), D. Jones 13 (+7.8), Stroud 13 (−2.9, #7 → #8). Most
+QBs log under 15 runs; the ranking barely changes.
+**Status.** **Rejected:** helps 2025 (beyond noise at 38 plays), not 2026. `tune.qbRuns` stays false (a switch).
+**Re-run** at the season's end, with a full 2026.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
 |---|---|---|
 | T17 | Mid-December (with T18, T32) | Team or defender repeatability climbing well past .2, and the backtest stops getting worse |
-| T21 | 25+ games with a team missing 3+ | A confidence scale fit on one half improves the other |
+| T21 | Season's end (this season had 16 games with 3+ out on Dec 2) | A confidence scale by players out, fit on one season, improving the other |
 | T20 | Mid-December | The 70% target falls behind 100% (undo it) |
 | T16 | When specialists log real minutes with 0–2 spacers | Their offensive-rebound rate drops sharply with fewer spacers |
 | T03 | A couple more weeks of games | A blend weight that holds steady from one stretch to the next |
 | T23 | Mid-season (shooters at 300+ shots) | Removing the non-skill part of shooting stops hurting the backtest |
 | I04 | A few soccer weekends | Live soccer readings run well above the other sports' live readings at equal stakes |
-| T30 | Early December (two weeks of injury logs) | Day-to-day players lose a share of their minutes far from 30%: set `OUT_SHARE` from the log. Mid-December: played-only minutes still ahead of counting zeros |
-| T28 | 15 more nights (from Nov 26) | The 50% cap keeps beating the uncapped best bet on new nights only |
+| T33 | Mid-December (both seasons) | This season's half agrees with last season's on MOUSSA V2 against MOUSSA |
+| T30 | Mid-December (Dec 4: day-to-day 30.1% lost, on the guess) | Day-to-day moving far from 30%, or Out players still playing ~8% of the time: set `OUT_SHARE` from the log. Played-only minutes still ahead of counting zeros |
+| T28 | 15 more nights (from Nov 26) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too |
 | T26 | Mid-December, with T24 | The measured recovery rate (uniform or by cell) beats the flat 27% on log-loss beyond noise |
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |
 | T24 | Mid-December | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
+| T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
+| I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
+| I06 | A few nights | A comeback from 5–10% losing the top spot to a duller game while it happened |
+| I07 | A few nights | A game fresh off a big swing losing the top spot to a quiet one too soon |
+| T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
+| T38 | Mid-December, with T33 | This season's loss from counting each possession once holding beyond noise as games add up (switch back to false) |
+| T39 | Mid-December, with T33/T34 | Charges only (adopted Dec 4 on this season's sign) losing its gain this season: back to 'fouls' |
+| T42 | Mid-December, with T33 | The assist part's split between seasons settling one way; late-miss sharing falling behind on this season |
+| T44 | Season's end, with T37 | Lower-half creators' absences costing 3+ points beyond the model on both seasons |
+| N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
+| N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
+| N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |
+| N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
+| N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |
+| N08 | Season's end, or a third season | A rest term (bye, long rest) helping on the season it wasn't fit on, with the same sign on both |
+| N11 | Season's end, or with a share value (air yards, on/off) | A receiver term helping margin + QB on the season it wasn't fit on, the same sign on both |
+| N12 | A full 2026 season | The share + efficiency fit moving far from (ks 100, ke 200), or efficiency adding more than share's pull |
+| N13 | Season's end, with N11 | A corps term (level or change) helping margin + QB on the season it wasn't fit on |
+| N15 | Season's end | Counting the QB's runs helping the QB layer on both seasons |
+| N09 | Season's end | Our live chance falling behind ESPN's on either season, or timeouts left helping it |
+| I08 | Season's end | Records catching the pick on time in doubt |

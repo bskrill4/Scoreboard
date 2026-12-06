@@ -680,6 +680,7 @@ body.bones-v2 .wp-key i.k-score { border-top-color: #7fd4ff; opacity: 1; }
 .views a.on { color: var(--yellow-ink); background: var(--yellow); }
 @container page (max-width: 420px) { .views { gap: 2px; } .views a { padding: 4px 6px; letter-spacing: .03em; } } /* four links + the cog on a phone */
 @container page (max-width: 520px) { .views { gap: 0; } .views a { padding: 4px 4px; font-size: 11px; letter-spacing: 0; } } /* five links (Soccer) + the cog */
+@container page (max-width: 460px) { .views { flex-wrap: wrap; justify-content: flex-start; row-gap: 2px; } .views a { padding: 4px 5px; font-size: 10.5px; } } /* six links (Models) + the cog: wrap rather than run off the edge */
 .views .blur-switch { margin-left: 8px; }
 .blur-switch small, .seg small { font-size: 9px; font-weight: 800; opacity: .7; }
 
@@ -830,6 +831,36 @@ html.vt-reflow::view-transition-new(*) { animation: none; }
 .pl-lg img { width: 18px; height: 18px; object-fit: contain; }
 button.pl-team { padding: 2px 6px 2px 0; margin-left: -1px; border: 0; border-radius: 6px; background: none; font-family: inherit; cursor: pointer; }
 button.pl-team:hover { color: var(--yellow); }
+
+/* Where a player's MOUSSA comes from, in the player drawer (js/breakdown.js). */
+.bk-tot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.bk-tot span { display: flex; flex-direction: column; }
+.bk-tot small { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--dim); }
+.bk-tot b { font-size: 20px; font-weight: 900; }
+.bk-tot em { font-style: normal; font-size: 11px; color: var(--dim); margin-left: auto; }
+.bk-tot b.pos, .bk-v.pos { color: var(--yellow); }
+.bk-tot b.neg, .bk-v.neg { color: var(--red); }
+.bk-sum { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--dim); }
+.bk-sum b { color: var(--text); }
+.bk-go { margin-top: 8px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.bk-go:hover { border-color: var(--yellow); }
+.bk-go small { font-weight: 600; color: var(--dim); margin-left: 4px; }
+.bk-bars { display: grid; gap: 10px; margin: 12px 0 8px; }
+.bk-grp { display: grid; gap: 4px; }
+.bk-grp h4 { margin: 0 0 2px; font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.bk-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 46px 44px; align-items: center; gap: 8px; font-size: 12px; cursor: help; }
+.bk-l { display: flex; flex-direction: column; font-weight: 700; min-width: 0; }
+.bk-l small { font-size: 10px; font-weight: 600; color: var(--dim); }
+.bk-v { text-align: right; font-weight: 900; font-variant-numeric: tabular-nums; }
+.bk-d { text-align: right; font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bk-d.up { color: var(--yellow); }
+.bk-d.down { color: var(--red); }
+.bk-bar { position: relative; height: 10px; background: var(--panel-2); border-radius: 3px; }
+.bk-bar::after { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--line); }
+.bk-bar i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.bk-bar i.pos { background: var(--yellow); }
+.bk-bar i.neg { background: var(--red); }
+.bk-bar b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; z-index: 1; }
 
 /* Team drawer (js/team.js): the same pieces as a player's, plus its own. */
 .tm-logo { border-radius: 16px; display: grid; place-items: center; }
@@ -1414,8 +1445,6 @@ body.view-bonezone .days, body.view-bonezone .today-btn, body.view-bonezone .sla
 .bz-dots { display: flex; gap: 6px; }
 .bz-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); opacity: .4; }
 .bz-dots i.on { background: var(--yellow); opacity: 1; }
-.bz-numbers { margin-top: 26px; width: 100%; max-width: 620px; color: var(--dim); font-size: 13px; }
-.bz-numbers summary { cursor: pointer; font-weight: 700; text-align: center; }
 .bz-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
 .bz-table th, .bz-table td { padding: 6px 8px; border-bottom: 1px solid var(--line, #2a2a30); text-align: right; }
 .bz-table th:first-child { text-align: left; font-weight: 600; }
@@ -1970,12 +1999,7 @@ body.focus-back .game:not(.is-hero) { animation: rise .55s cubic-bezier(.2, .9, 
 .fw-shotrow small { color: var(--dim); font-weight: 600; }
 
 /* Game flow */
-.fl-chart { display: block; width: 100%; height: 90px; }
-.fl-zero, .fl-q { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.fl-q { stroke-dasharray: 3 3; }
-.fl-line { fill: none; stroke: var(--text); stroke-width: 1.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.fl-keys { display: flex; justify-content: space-between; margin-top: 4px; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
-.fl-stats { display: grid; grid-template-columns: auto 1fr 1fr; align-items: baseline; gap: 5px 10px; margin-top: 10px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fl-stats { display: grid; grid-template-columns: auto 1fr 1fr; align-items: baseline; gap: 5px 10px; margin-top: 0; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .fl-stats > small, .fl-stats small.in { font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--dim); }
 .fl-stats > span { white-space: nowrap; }
 .fl-stats b { font-size: 14px; font-weight: 900; }
@@ -2049,14 +2073,20 @@ body.focus-back .game:not(.is-hero) { animation: rise .55s cubic-bezier(.2, .9, 
   .fw-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   .fw-body > * { flex: none; }
   .fw-shots, .fw-pbp { flex: 1 1 0; }
+  /* The scoring summary takes the height left (latest first, older ones fade out), so the panels under it stay on screen. */
+  .fw.fw-scoring { flex: 1 1 0; min-height: 110px; }
+  /* Long lists share what's left with the play by play (which gets twice their share), older entries fading out. */
+  .fw.fw-pbp { flex: 2 1 0; min-height: 140px; }
+  .fw.fw-explosive, .fw.fw-big, .fw.fw-turnovers, .fw.fw-penalties { flex: 1 1 0; min-height: 110px; }
+  .fw.fw-explosive .pb-list, .fw.fw-big .pb-list, .fw.fw-turnovers .pb-list, .fw.fw-penalties .pb-list,
+  .fw.fw-scoring .pb-list { flex: 1 1 0; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
   .fw-shots .fw-court { flex: 1 1 0; min-height: 0; height: 100%; max-height: none; }
   .fw-pbp .pb-list { flex: 1 1 0; overflow: hidden; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
   .fw-vs { margin-top: 5px; font-size: 11.5px; }
   /* Team stats two to a row; the bar shows the split, so FG% steps aside. */
   .fw-stats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
   .fw-stats small { display: none; }
-  .fl-chart { height: 64px; }
-  .fl-stats { margin-top: 8px; gap: 4px 10px; }
+  .fl-stats { margin-top: 0; gap: 4px 10px; }
   .fl-stats > small { white-space: nowrap; }
   .fw-defense .fw-prow { margin-top: 4px; row-gap: 2px; }
   .fw-defense .fw-vs { margin-top: 8px; }
@@ -2292,6 +2322,108 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 @container page (max-width: 420px) {
   .br-grid { grid-template-columns: 1fr; }
 }
+/* Projection odds (js/standings-nhl.js, -cfb.js, -epl.js): the cell tinted by the chance */
+.st-odds { background: rgba(255, 214, 10, calc(var(--p, 0) * .22)); }
+.st-odds.st-down { background: rgba(255, 77, 94, calc(var(--p, 0) * .3)); }
+.st-odds.pos { color: var(--yellow); font-weight: 800; }
+.st-odds.neg { color: var(--text); font-weight: 800; }
+.ms-standings .st-odds, .ms-standings .st-proj { text-align: right; }
+.ms-standings td.st-proj { font-weight: 800; cursor: help; }
+.st-nhl th:last-child { text-align: right; }
+.st-conf { font-size: 15px; margin-top: 28px; }
+/* college football */
+.cfb-bracket .br-grid { grid-template-columns: repeat(4, minmax(150px, 1fr)); }
+.cfb-table td.cfb-next { white-space: nowrap; }
+.cfb-next small { color: var(--dim); }
+.cfb-next em { font-style: normal; font-weight: 800; margin-left: 4px; }
+.cfb-next b.pos { color: var(--yellow); }
+.cfb-races { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 18px; }
+.cfb-race h4 { margin: 0 0 4px; font-size: 12px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.cfb-race h4 small { color: var(--dim); font-weight: 600; letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.cfb-race .st-table th, .cfb-race .st-table td { padding: 5px 7px; }
+.cfb-race .st-table th:last-child { text-align: right; }
+/* NFL picks (js/nflstat.js): every column reads left to right, like its data. */
+.nfl-picks.st-table th, .nfl-picks.st-table td { text-align: left; white-space: nowrap; }
+.nfl-picks td small { color: var(--dim); font-weight: 700; }
+/* Rankings › NFL QBs (js/nflqb.js): the chart colors beside the table's top six. */
+.nfl-qbs .qb-sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.nfl-qbs th:nth-child(2), .nfl-qbs th:nth-child(3), .nfl-qbs td:nth-child(2), .nfl-qbs td:nth-child(3) { text-align: left; }
+.cfb-race small.rk, .cfb-table small.rk { color: var(--dim); font-weight: 800; }
+.cfb-race .st-team img { width: 18px; height: 18px; }
+/* Focus: What stands out (js/standouts.js) */
+/* What's riding on it: the stakes (js/stakes.js; since Nov 29) */
+.sk-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; cursor: help; }
+.sk-table thead th { padding: 0 0 3px; font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); text-align: left; }
+.sk-table tbody th { width: 46px; padding: 3px 0 3px 8px; border-left: 3px solid var(--tc, var(--line)); font-size: 12.5px; font-weight: 800; text-align: left; }
+.sk-table td { padding: 3px 6px 3px 0; font-size: 12.5px; line-height: 1.25; vertical-align: top; }
+.sk-table td b { font-weight: 800; }
+.sk-table td small { margin-left: 5px; color: var(--dim); font-size: 10.5px; font-weight: 700; }
+.sk-table td small.pos { color: var(--yellow); }
+.sk-table td i { display: block; font-style: normal; color: var(--dim); font-size: 10.5px; }
+.sk-plays { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 5px; }
+.sk-plays li { border-left: 3px solid var(--tc, var(--line)); padding: 1px 0 1px 8px; font-size: 12px; line-height: 1.3; min-width: 0; }
+.sk-play { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-plays .pb-when { color: var(--dim); font-size: 11px; font-weight: 700; }
+.sk-three { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 1px; }
+.sk-three i { font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--yellow); font-variant-numeric: tabular-nums; cursor: help; }
+.sk-soccer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 6px 0 0; font-size: 12px; color: var(--dim); }
+.sk-soccer em { font-style: normal; font-size: 10.5px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--text); }
+.sk-soccer span { cursor: help; font-variant-numeric: tabular-nums; }
+.sk-soccer b { color: var(--text); }
+/* NFL standings: the week's games and pWPA, the bracket (js/standings-nfl.js; since Nov 29) */
+.nfl-week { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
+.nw-game { background: linear-gradient(90deg, rgba(255, 214, 10, calc(var(--p, 0) * .12)), transparent 70%), var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 4px; }
+.nw-game h4 { display: flex; justify-content: space-between; margin: 0 2px 2px; font-size: 11px; font-weight: 800; color: var(--dim); }
+.nw-game h4 small { font-size: 10.5px; cursor: help; }
+.nw-live { color: var(--red); }
+.nw-team { display: grid; grid-template-columns: 20px 1fr auto auto auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 7px; background: var(--panel-2); cursor: pointer; font-size: 13px; }
+.nw-team img { width: 20px; height: 20px; object-fit: contain; }
+.nw-team b { font-weight: 800; }
+.nw-team.lost { opacity: .6; }
+.nw-score { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nw-pre { color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; cursor: help; }
+.nw-d { min-width: 52px; text-align: right; font-size: 11.5px; color: var(--dim); font-variant-numeric: tabular-nums; cursor: help; }
+.nw-d b { font-size: 13px; color: var(--text); }
+.nw-d.pos b { color: var(--yellow); }
+.nw-d.neg b { color: var(--red); }
+/* Standings' game cards for the other sports (js/gameday.js): the Premier League's week, a day at a time. */
+.gd-week { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 900px) { .gd-week { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .gd-week { grid-template-columns: minmax(0, 1fr); } }
+.gd-week .nw-game { padding: 6px; gap: 3px; }
+.gd-week .nw-team { grid-template-columns: 18px 1fr auto auto auto; gap: 6px; padding: 3px 5px; font-size: 12.5px; }
+.gd-week .nw-team img { width: 18px; height: 18px; }
+.gd-week .nw-pre { font-size: 11.5px; white-space: nowrap; }
+.gd-week .nw-pre small { font-size: 9.5px; }
+.gd-week .nw-d { min-width: 0; font-size: 11px; white-space: nowrap; }
+.gd-date { margin: 0 2px; font-size: 10.5px; font-weight: 800; color: var(--yellow); text-transform: uppercase; letter-spacing: .04em; }
+.gd-date.blank { visibility: hidden; }
+.nfl-bracket .br-grid.nfl-grid { grid-template-columns: repeat(3, minmax(150px, 1fr)); }
+@media (max-width: 720px) { .nfl-bracket .br-grid.nfl-grid { grid-template-columns: 1fr; } }
+/* College football title-game picks (js/standings-cfb.js; since Nov 29) */
+.cfb-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 14px; }
+.cfb-pick { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 4px; }
+.cfb-pick h4 { margin: 0 0 2px 2px; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.cfb-pick h4 small { color: var(--dim); font-weight: 600; letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.cfb-side { display: grid; grid-template-columns: 20px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; width: 100%; padding: 5px 8px; border: 1px solid transparent; border-radius: 7px; background: var(--panel-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.cfb-side:hover:not([disabled]) { border-color: var(--dim); }
+.cfb-side img { grid-row: 1 / 3; width: 20px; height: 20px; object-fit: contain; }
+.cfb-side b { font-size: 13px; font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cfb-side b small { color: var(--dim); font-weight: 800; }
+.cfb-side em { font-style: normal; font-weight: 800; font-size: 13px; }
+.cfb-side > small { grid-column: 2 / 4; color: var(--dim); font-size: 10.5px; font-weight: 700; }
+.cfb-side.on { border-color: var(--yellow); }
+.cfb-side.on em { color: var(--yellow); }
+.cfb-side.out { opacity: .5; }
+.cfb-side[disabled] { cursor: default; }
+.cfb-clear { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.cfb-clear:hover { border-color: var(--dim); }
+/* Champions League bracket (js/standings-ucl.js; since Nov 29) */
+.ucl-bracket .br-team span { display: none; }
+.so-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.so-list li { border-left: 3px solid var(--tc, var(--line)); padding: 2px 0 2px 9px; font-size: 12.5px; line-height: 1.4; }
+.so-list li b { color: var(--text); }
+.so-list small { display: block; margin-top: 2px; color: var(--yellow); font-size: 10.5px; font-weight: 800; letter-spacing: .02em; cursor: help; }
 /* Bone Zone: best bets (BONES and MOUSSA) */
 .bz-bets { margin: 4px 0 18px; display: grid; gap: 8px; }
 .bz-bets h3 small { color: var(--dim); font-weight: 600; margin-left: 6px; }
@@ -2492,3 +2624,112 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 .st-table th .st-sort:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; border-radius: 3px; }
 .st-table th .st-sort i { font-style: normal; font-size: 8px; }
 .st-table td[data-sorted] { font-weight: 900; color: var(--text); }
+
+/* Models (#models, js/models.js): the three pick models graded side by side. */
+.md-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.md-card { grid-column: span 6; align-self: start; min-width: 0; overflow-x: auto; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.md-card > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-bottom: 12px; }
+.md-card h3 { margin: 0; font-size: 13px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--yellow); }
+.md-card > header small { color: var(--dim); font-size: 11px; font-weight: 600; }
+.md-track, .md-race, .md-table { grid-column: span 12; }
+.md-track { grid-column: span 12; }
+@media (min-width: 1200px) { .md-track { grid-column: span 4; } .md-table { grid-column: span 8; } }
+@media (max-width: 860px) { .md-card { grid-column: span 12; } }
+.md-load, .md-empty { color: var(--dim); font-size: 13px; margin: 4px 0 12px; }
+.md-fine { margin: 10px 0 0; color: var(--dim); font-size: 11px; line-height: 1.5; }
+.md-fine a, .md-empty a { color: var(--text); }
+.md-h4 { margin: 14px 0 6px; font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.md-h4 small { text-transform: none; letter-spacing: 0; font-weight: 600; margin-left: 4px; }
+.md-models { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 16px; }
+.md-models li { display: grid; gap: 2px; padding-left: 10px; border-left: 3px solid var(--c); }
+.md-models b { font-size: 13px; font-weight: 900; }
+.md-models b i { font-style: normal; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--yellow-ink); background: var(--yellow); border-radius: 4px; padding: 1px 5px; margin-left: 4px; vertical-align: 2px; }
+.md-models span { font-size: 12px; color: var(--text); }
+.md-models em { font-style: normal; font-size: 11px; color: var(--dim); }
+.md-sw { margin-bottom: 8px; }
+.md-chart { width: 100%; height: auto; display: block; }
+.md-chart path { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
+.md-chart path.pd { stroke-dasharray: 5 4; stroke-width: 1.5; }
+.md-ax line { stroke: var(--line); stroke-width: 1; }
+.md-chart .md-ax line.zero { stroke: var(--dim); stroke-dasharray: 2 3; }
+.md-chart text, .md-calsvg text { fill: var(--dim); font-size: 10px; font-weight: 700; font-family: inherit; }
+.md-chart .md-end { font-size: 10.5px; font-weight: 900; }
+.md-scroll { overflow-x: auto; }
+.md-t { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.md-t th, .md-t td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.md-t thead th { font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--dim); text-align: center; }
+.md-t tbody th { text-align: left; font-weight: 900; }
+.md-t tbody th[style] { box-shadow: inset 3px 0 0 var(--c); padding-left: 10px; }
+.md-t thead th[style] { color: var(--c); }
+.md-t td.best { color: var(--yellow); font-weight: 900; }
+.md-t tr.md-base th, .md-t tr.md-base td { color: var(--dim); font-weight: 600; }
+.md-t .pos { color: var(--yellow); }
+.md-t .neg { color: var(--red); }
+.md-cal-in { display: grid; grid-template-columns: minmax(160px, 220px) 1fr; gap: 14px; align-items: center; }
+@media (max-width: 520px) { .md-cal-in { grid-template-columns: 1fr; } }
+.md-calsvg { width: 100%; height: auto; }
+.md-calsvg .diag { stroke: var(--dim); stroke-dasharray: 3 3; }
+.md-calsvg circle { opacity: .85; stroke: var(--panel); stroke-width: 1; }
+.md-calsvg .ax { font-size: 9px; }
+.md-gaps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 12px; }
+.md-gaps li { padding-left: 8px; border-left: 3px solid var(--c); color: var(--dim); }
+.md-gaps b { color: var(--text); display: block; }
+.md-dis td { text-align: center; }
+.md-dis tbody th small { display: block; font-size: 10px; font-weight: 600; color: var(--dim); }
+.md-dis tr.split tbody th, .md-dis tr.split th small { color: var(--yellow); }
+.md-dis td small { color: var(--dim); font-weight: 600; }
+.md-dis td.lone { color: var(--yellow); font-weight: 900; }
+.md-dis td.md-na { color: var(--dim); }
+.md-h2h { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+.md-h2h small { color: var(--dim); margin-left: 4px; }
+.md-plt td { text-align: center; }
+.md-plt td.hi { color: var(--yellow); font-weight: 900; }
+.md-plt td.lo { color: var(--red); font-weight: 900; }
+.md-plt td.sp { color: var(--text); font-weight: 900; }
+.md-plt tbody tr { cursor: pointer; }
+.md-plt tbody tr:hover th, .md-plt tbody tr:hover td, .md-plt tbody tr:focus-visible th { background: color-mix(in srgb, var(--yellow) 8%, transparent); }
+.md-plt tbody th { display: flex; align-items: center; gap: 7px; }
+.md-plt tbody th img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--panel-2); flex: none; }
+.md-plt tbody th small { color: var(--dim); font-weight: 700; font-size: 10px; }
+.md-ledger td, .md-ledger th { text-align: center; }
+.md-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.md-tl li { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: start; font-size: 12px; }
+.md-tl li.key { background: color-mix(in srgb, var(--yellow) 8%, transparent); border-radius: 8px; padding: 6px; margin: 0 -6px; }
+.md-tid { font-size: 10px; font-weight: 900; color: var(--yellow-ink); background: var(--yellow); border-radius: 5px; text-align: center; padding: 2px 0; }
+.md-tl.wait .md-tid { background: var(--panel-2); color: var(--dim); }
+.md-tl b { display: block; font-weight: 800; }
+.md-tl small { color: var(--dim); }
+.md-tl em { font-style: normal; text-align: right; font-weight: 800; white-space: nowrap; }
+.md-tl em small { display: block; font-weight: 600; }
+.md-tl .due { color: var(--yellow); }
+.md-tl.wait em { white-space: normal; max-width: 160px; color: var(--dim); font-weight: 600; font-size: 11px; }
+/* Models: last season, read on request (since Nov 27). */
+.md-btn { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--yellow); background: color-mix(in srgb, var(--yellow) 12%, transparent); color: var(--text); font-weight: 800; cursor: pointer; }
+.md-btn:hover, .md-btn:focus-visible { background: color-mix(in srgb, var(--yellow) 24%, transparent); }
+.md-past { grid-column: span 12; }
+/* Player drawer: four ranks once the per-minute rank is in (since Nov 28). */
+.pl-rank .pr-ranks:has(> :nth-child(4)) { grid-template-columns: repeat(4, 1fr); }
+
+/* NFL standings: the rating moved by today's quarterback (N06) */
+.st-qbmove { margin-left: 3px; font-size: 9px; font-weight: 700; letter-spacing: 0.03em; opacity: 0.85; }
+.st-qbmove.pos { color: var(--pos, #3fb27f); }
+.st-qbmove.neg { color: var(--neg, #e5534b); }
+
+/* Focus mode, NFL: expected points added (js/focus.js, js/nflstat.js) */
+.pb-ep { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; background: var(--line); color: var(--dim); font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pb-ep.up { color: var(--yellow); }
+.fw-big .pb-text > .pb-ep:first-of-type { margin-left: 0; margin-right: 2px; }
+.fw-qbs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 11.5px; color: var(--dim); }
+.fw-qbs li { padding: 3px 0 3px 8px; border-left: 3px solid var(--tc); }
+.fw-qbs li + li { margin-top: 3px; }
+.fw-qbs li > b { color: var(--text); margin-right: 2px; }
+.fw-qbs span { display: block; font-size: 10.5px; }
+.st-sits.dim { opacity: 0.45; }
+.nw-pick { margin: 4px 0 0; font-size: 10.5px; color: var(--dim); }
+.nw-pick b { color: var(--text); }
+.nw-pick.ok { color: var(--yellow); }
+.nw-pick.bad { opacity: 0.7; }
+/* Focus mode, NFL: fourth-down calls (N10) */
+.pb-4th { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; border: 1px solid var(--line); font-size: 10px; font-weight: 800; white-space: nowrap; color: var(--dim); }
+.pb-4th.ok { color: var(--yellow); border-color: var(--yellow); }
+.pb-4th.bad { color: var(--text); border-color: var(--text); }

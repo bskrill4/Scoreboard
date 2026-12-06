@@ -85,7 +85,35 @@
     }
   }
   const wallOf = (p) => (p.wallclock ? Date.parse(p.wallclock) : NaN);
-  SB.tape = { parseClock, lastName, upperBound, wallTimes, wallOf };
+  // How far win probability has travelled lately (the watch index's swings), for
+  // the plays before index n, `win` game seconds back. Until Dec 2 it was the
+  // high-to-low range over a hard window, so a big swing counted in full until it
+  // was `win` old and then vanished at once (Dec 1: MIN at ANA, 49 -> 39 in 30
+  // seconds with 4 minutes left and nothing happening, as the go-ahead goal aged
+  // out). Now a play counts in full for 60% of `win`, then fades to nothing at 140%
+  // (the same `win` on average): its distance from the current win probability is
+  // scaled down as it ages, so the range shrinks smoothly (TESTS.md I07).
+  const SWING_FADE = { full: 0.6, gone: 1.4 };
+  function swingRange(plays, n, win) {
+    if (!n) return 0;
+    const now = plays[n - 1].elapsed;
+    const wpNow = plays[n - 1].wp;
+    if (!Number.isFinite(wpNow)) return 0;
+    let lo = wpNow;
+    let hi = wpNow;
+    for (let i = n - 1; i >= 0; i--) {
+      const age = now - plays[i].elapsed;
+      if (age > win * SWING_FADE.gone) break;
+      const wp = plays[i].wp;
+      if (!Number.isFinite(wp)) continue;
+      const f = age <= win * SWING_FADE.full ? 1 : (win * SWING_FADE.gone - age) / (win * (SWING_FADE.gone - SWING_FADE.full));
+      const x = wpNow + (wp - wpNow) * f;
+      if (x < lo) lo = x;
+      if (x > hi) hi = x;
+    }
+    return Math.max(0, hi - lo);
+  }
+  SB.tape = { parseClock, lastName, upperBound, wallTimes, wallOf, swingRange };
 
   // ---- Impact (experimental): leverage-adjusted, play-credited WPA ----
   // Raw WPA lets the game decide how much value is on offer: a thriller hands
@@ -185,12 +213,16 @@
   // Switch in settings (sb.bonesV); everything that reads BONES follows it.
   // Since Nov 21 the score-only version has its own name, MOUSSA (Margin-Only
   // Uncertainty Swings, Split by Action), and the switch is a BONES | MOUSSA toggle.
+  // Since Nov 26 a third: MOUSSA V2 (3), MOUSSA with the credit rules and
+  // per-possession ratings a review proposed (the V3 block in viewAt; TESTS.md T33–T41).
+  const VERSIONS = [1, 2, 3];
+  const asVersion = (v) => (VERSIONS.includes(Number(v)) ? Number(v) : 1);
   let bonesV = 1;
   try {
-    bonesV = localStorage.getItem('sb.bonesV') === '2' ? 2 : 1;
+    bonesV = asVersion(localStorage.getItem('sb.bonesV'));
   } catch (e) {}
   function setVersion(v) {
-    bonesV = v === 2 ? 2 : 1;
+    bonesV = asVersion(v);
     try {
       localStorage.setItem('sb.bonesV', String(bonesV));
     } catch (e) {}
@@ -199,19 +231,21 @@
   // both models), without touching the setting. fn must be synchronous.
   function withVersion(v, fn) {
     const was = bonesV;
-    bonesV = v === 2 ? 2 : 1;
+    bonesV = asVersion(v);
     try {
       return fn();
     } finally {
       bonesV = was;
     }
   }
-  const NAMES = { 1: 'BONES', 2: 'MOUSSA' };
+  const NAMES = { 1: 'BONES', 2: 'MOUSSA', 3: 'MOUSSA V2' };
+  // MOUSSA's family (score-only, basketball): MOUSSA and MOUSSA V2.
+  const scoreOnly = (v = bonesV) => v === 2 || v === 3;
   // A view's players under the current version: v2 swaps in the score-only
   // numbers where the engine has them (basketball); v1 values stay on the
   // player as impV1 / defBones for saving.
   function applyVersion(view) {
-    if (bonesV !== 2) return;
+    if (!scoreOnly()) return;
     // MOUSSA's own biggest plays (basketball), on its own swing.
     if (view.impPlaysN) {
       view.impPlays = view.impPlaysN;
@@ -219,14 +253,66 @@
     }
     for (const p of view.players) {
       if (p.impN == null) continue;
-      p.imp = p.impN;
+      p.imp = bonesV === 3 && p.impN3 != null ? p.impN3 : p.impN;
       for (const m of p.moments || []) if (m.impN != null) m.imp = m.impN;
     }
   }
   // A saved game's row [imp, wpa, line, box, floor, def, impV2, defV2] -> BONES
   // under the current settings (v2 rows carry no floor; v1 adds it if it's on).
-  const rowImpact = (row) => (bonesV === 2 && row[6] != null ? row[6] : row[0] + (floorOn ? row[4] || 0 : 0));
-  const rowDefense = (row) => (bonesV === 2 && row[7] != null ? row[7] : row[5] || 0);
+  // Rows since Nov 26 add [8] [9] [10]: MOUSSA V2, its defensive part, and the
+  // player's weighted possessions on the floor (rows without them read as MOUSSA).
+  const rowImpact = (row) =>
+    bonesV === 3 && row[8] != null ? row[8] : scoreOnly() && row[6] != null ? row[6] : row[0] + (floorOn ? row[4] || 0 : 0);
+  const rowDefense = (row) => (bonesV === 3 && row[9] != null ? row[9] : scoreOnly() && row[7] != null ? row[7] : row[5] || 0);
+  // MOUSSA V2's credit rules (see viewAt). on: each part, for ablations in the backtest.
+  const V3 = {
+    // reb (zero-sum rebounding) off since Nov 28 (T35): V2 predicted better without it
+    // on both seasons. Kept switchable, with its split (rebBlame), for later tests.
+    on: { assist: true, late: true, to: true, shotD: true, rim: true, reb: false },
+    assistBase: 0.2,
+    assistSlope: 0.6,
+    assistMin: 0.05,
+    assistMax: 0.5,
+    lateShooter: 0.5,
+    toDefShare: 0.5,
+    // Which turnovers without a steal count as forced (T34, Nov 27): offensive fouls
+    // and charges the defense drew. Out-of-bounds bad passes, lost balls and steps
+    // (mostly unforced) are left with the committer; the first version credited them
+    // too and was worse beyond noise this season.
+    toRe: /offensive foul|offensive charge|charge/i,
+    toNotRe: /3 second|three second|double dribble|backcourt|travel|kicked|lane|discontinue|palming|carry|goaltending/i,
+    toTeamRe: /shot clock|8 second|eight second|5 second|five second/i,
+    // Which offensive fouls the defense is credited for (T39): 'fouls' (every offensive
+    // foul and charge, T34), 'charges' (drawn charges only) or 'none' (shot-clock and
+    // 8/5-second team turnovers only, toTeamRe). 'charges' since Dec 4, the user's call:
+    // this season's half was better beyond noise, last season's worse (officiating of
+    // push-offs changed); re-run mid-December and set back to 'fouls' if this season turns.
+    toKind: 'charges',
+    // A possession that ends twice on the same clock counts once (T38, Dec 3):
+    // 'all' (offensive fouls' two rows and and-ones), 'fouls' (offensive fouls
+    // only) or false (both rows counted, as before). 'all' since Dec 3 (the user's call).
+    possOnce: 'all',
+    // Zero-sum rebounding's split, when on.reb is switched on (T35): 'equal' |
+    // 'shooter' | 'position'. 'position' was the best split last season.
+    rebBlame: 'position',
+    // How often a player on the floor gets a miss, in %, by side, shot and position
+    // (G/F/C), and the shooter on his own miss (J: a jump shot, O: anything else).
+    // Measured on 26,951 misses of 2026–27 through Nov 27 (lineups replayed).
+    rebTable: {
+      'off|rim|G': 2.5, 'off|rim|F': 5.1, 'off|rim|C': 12.3, 'off|rim|shooterJ': 15.3, 'off|rim|shooterO': 11.4,
+      'off|paint|G': 1.9, 'off|paint|F': 5, 'off|paint|C': 11.4, 'off|paint|shooterJ': 6.3, 'off|paint|shooterO': 9,
+      'off|mid|G': 2.6, 'off|mid|F': 4.6, 'off|mid|C': 10.6, 'off|mid|shooterJ': 1.9, 'off|mid|shooterO': 7.7,
+      'off|three|G': 3.7, 'off|three|F': 5.9, 'off|three|C': 8.8, 'off|three|shooterJ': 1.3, 'off|three|shooterO': 1.3,
+      'def|rim|G': 8.4, 'def|rim|F': 12.3, 'def|rim|C': 18.2,
+      'def|paint|G': 8.5, 'def|paint|F': 14.2, 'def|paint|C': 20.8,
+      'def|mid|G': 10, 'def|mid|F': 15, 'def|mid|C': 21.7,
+      'def|three|G': 10.1, 'def|three|F': 13.6, 'def|three|C': 17.6,
+    },
+    shotD: 1,
+    rimMake: 0.25,
+    perPossession: true, // T37: ratings per weighted possession (bones.js)
+    restLogit: null, // T41: the back-to-back term, fit in the backtest (bones.js)
+  };
 
   // Test settings, for the backtest. BONES v2 (see viewAt): the share of an
   // offensive rebound's and of a missed shot's credit the player keeps (the rest
@@ -234,7 +320,7 @@
   // window (impactAdjust) when set; null = the league's own.
   const tune = { orebShare: 1, missShare: 1, spikeSec: null, keepFn: null, decidedW: 1, decidedAt: 0.9, defMake: 0, offMake: 1, shooterSkill: null, skillDefense: false, missCost: 1, missRecovery: null };
 
-  SB.impact = { tune, weight: impactWeight, IMPACT, FLOOR, FLOOR_CAP, applyFloor, setFloor, floorOn: () => floorOn, rowImpact, rowDefense, applyVersion, setVersion, withVersion, version: () => bonesV, name: (v = bonesV) => NAMES[v === 2 ? 2 : 1], NAMES };
+  SB.impact = { tune, V3, weight: impactWeight, IMPACT, FLOOR, FLOOR_CAP, applyFloor, setFloor, floorOn: () => floorOn, rowImpact, rowDefense, applyVersion, setVersion, withVersion, version: () => bonesV, name: (v = bonesV) => NAMES[asVersion(v)], NAMES, VERSIONS, scoreOnly };
 
   // On-court defense (basketball, beta): on every field-goal attempt, the five
   // defenders on the floor share ON_COURT_D of what the shot was worth against
@@ -279,6 +365,31 @@
   // made as the defender: a block, a steal, a defensive rebound (and the
   // blocker's half of one), and fouls he committed on defense (his share of a
   // free-throw trip, or a non-shooting foul). Offensive fouls are the offense's.
+  // What kind of play earned a player's credit, for the player drawer's
+  // breakdown (js/breakdown.js; display only, never saved in the rows).
+  function creditKind(p, id) {
+    if (p.ftTrip) return id === p.p0 ? 'ft' : 'foul';
+    if (p.blockBy === id || p.blockedBy === id) return 'blk';
+    if (p.stealBy === id) return 'stl';
+    if (p.fga || (p.blockBy && / blocks /.test(p.text))) {
+      if (id === p.p0) return p.scoring ? (p.pts === 3 ? 'three' : 'two') : 'miss';
+      if (id === p.p1 && p.scoring) return 'ast';
+    }
+    const tt = `${p.type} ${p.text}`;
+    if (p.isRebound) return /defensive/i.test(tt) ? 'dreb' : 'oreb';
+    if (/turnover|offensive foul|offensive charge|traveling|violation/i.test(tt)) return 'tov';
+    if (/foul/i.test(p.type)) return 'foul';
+    return 'other';
+  }
+  // Adds to a player's breakdown: kinds[metric][kind] = [value, plays].
+  // metric 2: MOUSSA, 3: MOUSSA V2.
+  function kindAdd(pl, v, kind, val, count = true) {
+    if (!pl || !val) return;
+    const k = ((pl.kinds ||= { 2: {}, 3: {} })[v][kind] ||= [0, 0]);
+    k[0] += val;
+    if (count) k[1]++;
+  }
+
   function defensiveCredit(p, id) {
     if (p.blockBy === id || p.blockedBy === id || p.stealBy === id) return true;
     if (p.isRebound && /defensive/i.test(`${p.type} ${p.text}`)) return true;
@@ -553,6 +664,8 @@
       // Time into the possession, standing in for the shot clock (see js/xpts.js).
       let possStart = 0;
       let possPeriod = 0;
+      let lastEnd = null; // the last possession end: { elapsed, foul } (possDup)
+      let chargeAt = null; // the clock of the last "offensive charge" row (play.charge)
       for (let i = 0; i < rows.length; i++) {
         const p = rows[i];
         const homeScore = useSums ? sums[i][0] : p.homeScore;
@@ -707,8 +820,23 @@
         // Possession changes: a make, a defensive rebound, a turnover, the last
         // free throw made. An offensive rebound is the 14-second reset.
         const what = `${type} ${text}`;
-        if ((fga && play.scoring) || /defensive (team )?rebound/i.test(what) || /turnover|traveling|offensive foul|steal/i.test(what) || (/free throw/i.test(text) && /(\d+) of \1\b/.test(text) && play.scoring))
+        // A charge (T39, Dec 4): ESPN logs "X offensive charge", then "X offensive foul
+        // turnover" on the same clock, and the ball changes hands (the swing) on the
+        // second row, which reads like any offensive foul's. play.charge marks both.
+        if (/offensive charge/i.test(what)) (chargeAt = elapsed), (play.charge = true);
+        else if (chargeAt === elapsed && /turnover/i.test(what)) play.charge = true;
+        if ((fga && play.scoring) || /defensive (team )?rebound/i.test(what) || /turnover|traveling|offensive foul|steal/i.test(what) || (/free throw/i.test(text) && /(\d+) of \1\b/.test(text) && play.scoring)) {
           possStart = elapsed;
+          play.possChange = true; // a possession ended here (MOUSSA V2's per-possession ratings)
+          // One possession ending twice on the same clock (Dec 3, T38): ESPN logs an
+          // offensive foul as two rows ("X offensive foul", then "X offensive foul
+          // turnover"), and an and-one ends on the make and again on its free throw
+          // (made, or rebounded by the defense). possDup marks the second: 'foul' or
+          // 'other'. MOUSSA V2 skips it (SB.impact.V3.possOnce).
+          const foulRow = /offensive foul/i.test(what);
+          if (lastEnd && lastEnd.elapsed === elapsed) play.possDup = foulRow && lastEnd.foul ? 'foul' : 'other';
+          lastEnd = { elapsed, foul: foulRow };
+        }
         else if (/offensive (team )?rebound/i.test(what)) possStart = elapsed - 10;
         ts.push(t);
       }
@@ -756,7 +884,7 @@
       const { homeId, awayId, roster } = tape;
       const players = new Map();
       for (const r of roster.values()) {
-        players.set(r.id, { ...r, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, wpa: 0, imp: 0, impDef: 0, defBones: 0, impN: 0, defBonesN: 0, on: false, played: false, stints: [], moments: [] });
+        players.set(r.id, { ...r, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, wpa: 0, imp: 0, impDef: 0, defBones: 0, impN: 0, defBonesN: 0, impN3: 0, defN3: 0, wPoss3: 0, on: false, played: false, stints: [], moments: [] });
       }
       const lineup = { [homeId]: new Set(), [awayId]: new Set() };
       // Stints: the stretches of game time each player was on the floor, with the
@@ -825,6 +953,7 @@
             const vN = side * (p.impDeltaN || 0) * c.share * wN * rebShare * missK; // BONES v2
             pl.imp += v;
             pl.impN += vN;
+            kindAdd(pl, 2, creditKind(p, c.id), vN);
             if (defensiveCredit(p, c.id)) {
               pl.defBones += v;
               pl.defBonesN += vN;
@@ -844,6 +973,7 @@
             pl.defBones += v;
             pl.impN += vN;
             pl.defBonesN += vN;
+            kindAdd(pl, 2, 'dreb', vN, false); // the rest of the defense's share of a defensive rebound
             pl.moments.push({ t: p.elapsed, wp: p.wp, imp: v, impN: vN, play: p, def: true });
           }
           // BONES v2 settings (SB.impact.tune, for testing in the backtest): an
@@ -865,11 +995,13 @@
               const side = owner.teamId === homeId ? 1 : -1;
               const moved = side * p.impDeltaN * c.share * wN * (1 - keep);
               owner.impN -= moved;
+              kindAdd(owner, 2, 'other', -moved, false);
               const last = owner.moments[owner.moments.length - 1];
               if (last && last.play === p) last.impN -= moved;
               for (const id of mates) {
                 const pl = players.get(id);
                 pl.impN += moved / mates.length;
+                kindAdd(pl, 2, 'other', moved / mates.length, false);
                 pl.moments.push({ t: p.elapsed, wp: p.wp, imp: 0, impN: moved / mates.length, play: p, team: true });
               }
             }
@@ -909,6 +1041,7 @@
               pl.defBones += v;
               pl.impN += vN;
               pl.defBonesN += vN;
+              kindAdd(pl, 2, 'shotD', vN);
               pl.moments.push({ t: p.elapsed, wp: p.wp, imp: v, impN: vN, play: p, def: true });
             }
           }
@@ -926,7 +1059,144 @@
               const f = (1 - keepLuck) * luck * pointValue * (c.share / tot);
               pl.imp -= f * p.weight;
               pl.impN -= f * wN;
+              kindAdd(pl, 2, 'other', -f * wN, false);
             }
+          }
+        }
+
+        // ---- MOUSSA V2 (since Nov 26; TESTS.md T33–T41) ----
+        // MOUSSA's score-only swing and leverage weight, with the credit rules a
+        // review of MOUSSA proposed (SB.impact.V3; each part can be switched off for
+        // the backtest's ablations):
+        //  assist   the passer's share of a make grows with how easy the shot was
+        //           (shot_xPTS above average), 5%–50%, instead of a flat 20% (T39)
+        //  late     a miss late in the possession (21s+ in) is split 50% shooter,
+        //           50% the other four on the floor (T40)
+        //  to       a defense-caused turnover without a steal (shot clock, offensive
+        //           foul, 5/8 seconds, bad pass, lost ball) is split 50% committer,
+        //           50% the five defenders, like a steal (T33)
+        //  shotD    on-court shot defense at 100% of (average − shot_xPTS), not 50% (T34)
+        //  rim      plus 25% of (shot_xPTS − points scored) on rim shots only (T35)
+        //  reb      zero-sum rebounding: the five on the other side are charged what
+        //           an offensive or defensive rebound gains (T36)
+        // Every player also counts his possessions on the floor, each weighted by
+        // what a point was worth then × the leverage weight (wPoss3): ratings are
+        // credit per weighted possession, so pace and blowouts don't tilt them (T37).
+        {
+          const C = SB.impact.V3;
+          const on = C.on;
+          const D = p.impDeltaN || 0;
+          // kind: what earned it, for the drawer's breakdown (creditKind; count:
+          // whether it's a play of his own or a share of a teammate's or opponent's).
+          const add = (id, val, def, kind = 'other', count = true) => {
+            const pl = players.get(id);
+            if (!pl || !val) return;
+            pl.impN3 += val;
+            if (def) pl.defN3 += val;
+            kindAdd(pl, 3, kind, val, count);
+          };
+          const sideOf = (id) => (players.get(id)?.teamId === homeId ? 1 : -1);
+          const teamOf = (id) => players.get(id)?.teamId;
+          const oppOf = (tid) => (tid === homeId ? awayId : homeId);
+          const five = (tid) => [...(lineup[tid] || [])];
+          const pvAt = (m) => (modelWP(m + 1, p.elapsed) - modelWP(m - 1, p.elapsed)) / 2;
+          // The weights for charging a rebound's loss among the five who lost it.
+          const rebBlame = (ids, side, at) => {
+            if (C.rebBlame === 'equal') return ids.map(() => 1);
+            let miss = null;
+            for (let k = at - 1; k >= Math.max(0, at - 5); k--) {
+              const q = tape.plays[k];
+              if (q.fga && !q.scoring) {
+                miss = q;
+                break;
+              }
+            }
+            const sh = miss?.shot;
+            if (!sh) return ids.map(() => 1);
+            const jump = /jumper|offdribble/.test(sh.fam);
+            const zone = sh.pts === 3 ? 'three' : sh.zone === 'rim' ? 'rim' : sh.zone === 'paint' ? 'paint' : 'mid';
+            return ids.map((id) => {
+              const shooter = side === 'off' && id === miss.p0;
+              if (C.rebBlame === 'shooter') return shooter && jump ? 0 : 1;
+              const pos = players.get(id)?.pos || 'F';
+              const v = shooter ? C.rebTable[`off|${zone}|shooter${jump ? 'J' : 'O'}`] : C.rebTable[`${side}|${zone}|${pos}`];
+              return v ?? C.rebTable[`${side}|${zone}|F`] ?? 1;
+            });
+          };
+          const dup = p.possDup && (C.possOnce === 'all' || (C.possOnce === 'fouls' && p.possDup === 'foul'));
+          if ((p.possChange && !dup) || i === 0) {
+            const w = Math.abs(pvAt(p.home - p.away)) * wN;
+            for (const tid of [homeId, awayId]) for (const id of five(tid)) players.get(id).wPoss3 += w;
+          }
+          // A team turnover the defense forced (a shot-clock or 8/5-second call, filed
+          // with no player): no one on offense is charged in MOUSSA, so MOUSSA V2
+          // credits the defense its share (toTeamRe; since Nov 27, T34).
+          if (on.to && D && !p.p0 && p.teamId && C.toTeamRe && C.toTeamRe.test(`${p.type} ${p.text}`)) {
+            const defs = five(p.teamId === homeId ? awayId : homeId);
+            for (const id of defs) add(id, (sideOf(id) * D * C.toDefShare * wN) / defs.length, true);
+          }
+          if (D && p.credits.length) {
+            const tt = `${p.type} ${p.text}`;
+            const defReb = p.isRebound && /defensive/i.test(tt);
+            const offReb = p.isRebound && !defReb && /offensive/i.test(tt);
+            const forced =
+              on.to && !p.fga && !p.stealBy && /turnover|offensive foul|offensive charge|shot clock|second violation|bad pass|lost ball/i.test(tt) &&
+              C.toRe.test(tt) && !C.toNotRe.test(tt) && (C.toKind === 'charges' ? !!p.charge : C.toKind !== 'none');
+            const blocked = p.blockBy && p.blockBy !== p.p0;
+            const lateMiss = on.late && p.fga && !p.scoring && !blocked && p.shot?.clk === 'late';
+            const assisted = on.assist && p.fga && p.scoring && p.isAssist && p.p1 && players.get(p.p1);
+            if (assisted) {
+              const xp = p.shot && SB.xpts?.has(league) ? SB.xpts.xp(p.shot, league) : null;
+              const sh = xp == null ? 0.2 : Math.min(C.assistMax, Math.max(C.assistMin, C.assistBase + C.assistSlope * (xp - SB.xpts.avg(league))));
+              add(p.p0, sideOf(p.p0) * D * (1 - sh) * wN, false, p.pts === 3 ? 'three' : 'two');
+              add(p.p1, sideOf(p.p1) * D * sh * wN, false, 'ast');
+            } else if (lateMiss && teamOf(p.p0)) {
+              const rest = five(teamOf(p.p0)).filter((id) => id !== p.p0);
+              const keep = rest.length ? C.lateShooter : 1;
+              add(p.p0, sideOf(p.p0) * D * keep * wN, false, 'miss');
+              for (const id of rest) add(id, (sideOf(id) * D * (1 - keep) * wN) / rest.length, false, 'lateMates', false);
+            } else if (forced && teamOf(p.p0)) {
+              const defs = five(oppOf(teamOf(p.p0)));
+              const share = defs.length ? C.toDefShare : 0;
+              add(p.p0, sideOf(p.p0) * D * (1 - share) * wN, false, 'tov');
+              for (const id of defs) add(id, (sideOf(id) * D * share * wN) / defs.length, true, 'forced', false);
+            } else if (defReb) {
+              const got = new Set();
+              for (const c of p.credits) {
+                add(c.id, sideOf(c.id) * D * c.share * REB_SHARE * wN, true, 'dreb');
+                got.add(c.id);
+              }
+              const tid = teamOf(p.credits[0].id);
+              const rest = five(tid).filter((id) => !got.has(id));
+              for (const id of rest) add(id, (sideOf(id) * D * (1 - REB_SHARE) * wN) / rest.length, true, 'dreb', false);
+            } else {
+              for (const c of p.credits) add(c.id, sideOf(c.id) * D * c.share * wN, defensiveCredit(p, c.id), creditKind(p, c.id));
+            }
+            // Zero-sum rebounding: the other side's five pay what the rebound gained,
+            // split by C.rebBlame (since Nov 28, TESTS.md T35): 'equal' (a fifth
+            // each), 'shooter' (equal, but a jump shooter isn't charged when the defense
+            // gets his miss), or 'position' (each by how often a player of his position
+            // gets that kind of miss: C.rebTable, measured on this season's misses;
+            // the shooter by his own rate, near zero on jumpers).
+            if (on.reb && (offReb || defReb) && teamOf(p.credits[0].id)) {
+              const opp = five(oppOf(teamOf(p.credits[0].id)));
+              const w = rebBlame(opp, offReb ? 'def' : 'off', i);
+              const tot = w.reduce((a, b) => a + b, 0);
+              opp.forEach((id, k) => add(id, sideOf(id) * D * wN * (tot ? w[k] / tot : 1 / opp.length), offReb, 'rebOpp', false));
+            }
+          }
+          // On-court shot defense, MOUSSA V2's way (shotD, rim).
+          const shooter3 = p.fga && p.p0 && players.get(p.p0);
+          const xp3 = shooter3 && p.shot && SB.xpts?.has(league) ? SB.xpts.xp(p.shot, league) : null;
+          if (xp3 != null) {
+            const prev = i > 0 ? tape.plays[i - 1] : null;
+            const pv = pvAt(prev ? prev.home - prev.away : 0);
+            const quality = (xp3 - SB.xpts.avg(league)) * (on.shotD ? C.shotD : ON_COURT_D);
+            const rim = on.rim && p.shot.zone === 'rim' ? C.rimMake * ((p.scoring ? p.pts : 0) - xp3) : 0;
+            // pv is the win chance of one point (always positive), so this is the
+            // defense's own credit, as MOUSSA's on-court defense computes it.
+            const defs = five(shooter3.teamId === homeId ? awayId : homeId);
+            for (const id of defs) add(id, (-(quality + rim) * pv * wN) / defs.length, true, 'shotD');
           }
         }
 
@@ -995,13 +1265,7 @@
 
         // Volatility: how far win probability has travelled (high to low) over the
         // last 5 game minutes. Summing every tick would just measure feed noise.
-        let lo = 1;
-        let hi = 0;
-        for (let i = n - 1; i >= 0 && tape.plays[i].elapsed >= last.elapsed - 300; i--) {
-          lo = Math.min(lo, tape.plays[i].wp);
-          hi = Math.max(hi, tape.plays[i].wp);
-        }
-        vol = Math.max(0, hi - lo);
+        vol = SB.tape.swingRange(tape.plays, n, 300); // fading since Dec 2 (I07)
       }
 
       swings.sort((x, y) => Math.abs(y.delta) - Math.abs(x.delta));
