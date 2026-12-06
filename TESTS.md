@@ -64,6 +64,7 @@ range for the change; when it includes 0, the change is within noise.
 | T39 | Dec 4 | MOUSSA V2 crediting the defense for drawn charges only, not every offensive foul | Last season −0.0026 (beyond noise, worse), this season +0.0073 (beyond noise, better); the T34 split again | **Adopted** (charges only, the user's call, Dec 4: push-offs are called differently this season); **Re-run** |
 | T42 | Dec 4 | MOUSSA V2's guard tilt: its assist-by-difficulty and late-clock-miss parts re-run, each switched off | Assist: last season +0.0016 (helps, beyond noise), this season −0.0028 (hurts, beyond noise). Late misses: +0.0020 (beyond noise) / −0.0002 (noise) | Both kept (assist: the user's call, Dec 4); **Re-run** |
 | T43 | Dec 5 | Do MOUSSA's low-minute bigs (R. Williams, Bamba, Kalkbrenner, Sharpe) rate high because they face bench units? | Opponent fives barely differ (sd 1.7 on a 60 sum a 36); a player's rating vs his opponents' r .10 (better players face better fives); Kalkbrenner/Sharpe −0.7 sd, worth ~0.2 of a 23 rating | No bias found; no change |
+| T44 | Dec 6 | Teams missing a high-usage creator the model rates only middling (the user's read of Celtics–Pistons, Dec 5) | Last season: sat creators rated in the lower half, −0.8 / −4.1 / −1.7 ± 3.7 win % against the model (BONES / MOUSSA / V2), the upper half +2.1 to +2.7. This season (n 13–16) +21 to +27 ± 10–13, the other way | Rejected (informational); **Re-run** |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -1518,6 +1519,33 @@ Williams +0.5; Bones Hyland is the softest schedule in the group (−2.9, −1.7
 **Status.** No bias worth a term: opponent strength moves a rating by a few tenths. The bigs' standing is their
 play this season (T42's reading).
 
+### T44: The creator the model under-rates (Dec 6)
+**Basis.** The user's read of Boston 117, Detroit 103 (Dec 5; MOUSSA had Detroit 68% with Cade Cunningham out): a
+team without its number-one creator falls apart unless he's extremely efficient, so the model, which removes him
+at his rating and hands his minutes to whoever played them, should miss when a heavy-usage creator it rates only
+middling sits. T37 (lead guards) didn't split by rating.
+**Procedure.** Each team's creator: its leader in points + 2 × assists a game (26+ minutes; 8+ games this season,
+30+ last), in hindsight like T37. The 30 split by their own rating a minute (each metric its own), upper and lower
+half. Every graded game in his time with the team: did he play, and the team's result minus the model's win chance
+(the backtest's own fit: each metric, home edge included). ±1 SE.
+**Result.** Win %, actual minus expected:
+
+| Creator | BONES | MOUSSA | V2 |
+|---|---|---|---|
+| Last season, lower half, sat | n156, −0.8 ± 3.7 | n149, −4.1 ± 3.7 | n143, −1.7 ± 3.6 |
+| Last season, upper half, sat | n216, +2.7 ± 3.2 | n223, +2.7 ± 3.1 | n229, +2.1 ± 3.1 |
+| Last season, lower half, played | n870, −0.9 ± 1.6 | n826, 0.0 ± 1.6 | n837, +0.3 ± 1.6 |
+| This season, lower half, sat | n13, +21.8 ± 13.4 | n15, +21.0 ± 10.9 | n16, +26.5 ± 10.2 |
+| This season, upper half, sat | n24, +4.5 ± 9.1 | n22, +0.4 ± 8.7 | n21, −5.0 ± 8.9 |
+
+Last season's lower half (Brunson, Brown, Banchero, Giddey, LaMelo Ball, Booker, Durant, Flagg, ...) leans the
+theory's way under MOUSSA (−4.1 against +2.7 for the upper half, about 1.4 SE apart), less under the others; this
+season's few absences (Tatum, Jalen Johnson, Keyonte George, Giddey, Brandon Miller, ...) go hard the other way:
+their teams beat the model by 20+ points. Cade ranks in the upper half (MOUSSA #12 of the 30 creators), so the
+Detroit game isn't the theory's case by this cut.
+**Status.** Rejected (informational): no sign beyond noise on either season, and the two seasons disagree. **Re-run**
+at season's end with T37 (this season's absences then number in the dozens).
+
 ### N15: The quarterback's runs (Dec 4)
 **Basis.** The second outside review (Gemini, its "N14"): the QB layer rates a quarterback on dropbacks only
 (passes, sacks, scrambles ESPN logs as passes), so a dual threat's designed runs are invisible.
@@ -1566,6 +1594,7 @@ QBs log under 15 runs; the ranking barely changes.
 | T38 | Mid-December, with T33 | This season's loss from counting each possession once holding beyond noise as games add up (switch back to false) |
 | T39 | Mid-December, with T33/T34 | Charges only (adopted Dec 4 on this season's sign) losing its gain this season: back to 'fouls' |
 | T42 | Mid-December, with T33 | The assist part's split between seasons settling one way; late-miss sharing falling behind on this season |
+| T44 | Season's end, with T37 | Lower-half creators' absences costing 3+ points beyond the model on both seasons |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
 | N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |
