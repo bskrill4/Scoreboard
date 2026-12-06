@@ -12,20 +12,44 @@ ruby server.rb
 
 No Ruby (e.g. on Windows)? `python server.py` does the same thing. Then visit http://localhost:5173. On Windows, double-click **start-scoreboard.cmd**: it starts the server in a minimized window (close it to stop) and opens the board, or just opens the board if the server is already running.
 
-**Ledger backup** (`js/ledger.js`, since Nov 30): the pick stores, the best-bet tracker and the injury log live in the
-browser's localStorage, and a browser that loses its site data loses them. Served by `server.py` or `server.rb`, the
-page keeps a copy in `data/ledger.json` (out of git): read at load, before the stores, and merged entry by entry (an
-entry is never dropped; when both copies have it, the one that knows more wins: settled, then closing price), then
-written back within a minute of any change and when the page is hidden. Opened from a file or a static server, it
-does nothing. The two machines keep separate copies (the folder isn't in git). Since Dec 5 it also backs up the
-**stakes log** (`sb.stakesLog`, `js/stakes.js`): each game's stakes (the watch index's playoff or title swing) as last
-priced before it ended, which the index falls back on when the projection no longer prices the game, so a replay shows
-a title game at its real weight (the projection only prices today's unplayed games).
-**Slate logger** (`tools/log-slate.ps1`, since Dec 5): the ledgers only fill while a page is open before tip-off, and
-days went unlogged. The script opens the board in a headless Edge (its own profile) for a few minutes, starting
-`server.py` if it isn't running, so the picks, best bets, injury reports and stakes are read and written to
-`data/ledger.json`; run hourly (Windows Task Scheduler) through the afternoon and evening, each game is logged close
-to its tip. Each run adds a line to `data/logger.log`.
+**The ledger** (`js/ledger.js`): the pick stores (BONES, MOUSSA, MOUSSA V2, NFL), the best-bet tracker, the injury
+log and the stakes log (`sb.stakesLog`, `js/stakes.js`: each game's stakes as last priced before it ended, so a replay
+shows a title game at its real weight) live in the browser's localStorage. Two shared copies are merged into it:
+
+- **The shared ledger** (since Dec 6): a scheduled GitHub Action, `.github/workflows/ledger.yml`, logs each day with
+  every PC off. Through the day (hourly from 6 AM Central, every half hour from about 4 to 9 PM, the last at 11 PM) it
+  serves the repo, opens the board headless with `?logger` (`tools/logger/run.mjs`, Playwright's Chromium) and waits
+  for `SB.loggerDone`: set once today's board has loaded, every NBA game still to tip has its injury report read and its
+  three picks locked, the night's best bets have been read (inside the 18 hours before its first tip) and, on a day
+  with kickoffs, the NFL picks have been read (`SB.logger.status()` lists what's pending). It then waits for the
+  ledger to sit still for a minute (the stakes log fills in last) and commits `ledger.json` to the **`ledger`
+  branch**, one entry per line. Every page, on GitHub Pages or localhost, reads that file
+  (`raw.githubusercontent.com/<owner>/<repo>/ledger/ledger.json`) at load and every 20 minutes and merges it in, so
+  the locked picks no longer depend on which browser was open. Read-only from the page: only the Action writes it.
+  `localStorage['sb.ledgerRepo']` = `owner/repo` points a page at another copy, `off` stops it;
+  `SB.ledger.remote()` says when it was last read. The browser profile is kept between runs (Actions cache), so the
+  season's game rows are cached and the models build in about a minute; a cold profile reads ~325 NBA game summaries
+  first (several minutes; the run waits up to 25). Scheduled runs can start 5-30 minutes late, so the runs are dense
+  before the evening tips (best bets lock at the night's first tip). Setup: none beyond pushing the workflow to the
+  default branch (scheduled runs only fire from there; Actions > Ledger > Run workflow runs one by hand). To log with a
+  branch's code before it's merged, set the repository variable `LEDGER_BOARD_REF` to that branch. No secrets: the
+  job's own token pushes the `ledger` branch. The repo is public, so the ledger is too (picks, bets and injury
+  reports, nothing personal). ESPN's API refuses headless browsers (403 to a `HeadlessChrome` user agent) but
+  serves plain clients, so the runner fetches the page's ESPN requests itself, under a user agent that says it's a
+  logger (`ScoreboardLogger/1.0`, not disguised as a browser), and hands them back to the page; logos and web fonts
+  are skipped. If ESPN starts refusing that too, the runs log nothing (the run summary counts ESPN's failures).
+- **The local server's copy**: served by `server.py` or `server.rb`, the page keeps `data/ledger.json` (out of git):
+  read at load, before the stores, and written back within a minute of any change and when the page is hidden.
+  Opened from a file or a static server, it does nothing.
+
+Merging never drops an entry. When both copies have it, the fresher reading wins (`at`, or `injAt` for an NBA pick:
+the last read before the lock, so a stale morning pick in one browser doesn't outlive the logger's read at tip-off),
+keeping a result the older copy already settled for the same call; with nothing to compare, the copy that knows more
+(settled, then closing price). Since Dec 6 injury-log and stakes-log entries carry `at` too.
+**Logging from a PC** (replaces `tools/log-slate.ps1`, Dec 5): the same runner works locally, into
+`data/ledger.json`: `cd tools/logger`, `npm install`, then `node run.mjs --channel msedge` (Edge, no browser download;
+or `npx playwright install chromium` and leave `--channel` off). Options: `--ledger <file>`, `--minutes 25`,
+`--profile <dir>` (default `data/logger-profile`), `--tz America/Chicago` (the board's day turns at 6 AM local).
 
 - `?replay` replays last night's slate from its play-by-play (handy when nothing is live).
 - `?replay=20261108&speed=30&skip=120` picks the date, the speed, and how many minutes to skip ahead.

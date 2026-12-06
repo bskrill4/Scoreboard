@@ -1,0 +1,12 @@
+{
+  "name": "scoreboard-logger",
+  "private": true,
+  "description": "Opens the board headless and logs the day's picks, best bets, injury reports and stakes to the ledger (see run.mjs).",
+  "type": "module",
+  "scripts": {
+    "log": "node run.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

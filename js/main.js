@@ -1566,6 +1566,45 @@
       .catch((e) => console.warn('No star list for', league, e));
   }
   pollLoop();
+
+  // ---------- the logger: ?logger (tools/logger, since Dec 6) ----------
+  // A scheduled headless run opens the board with ?logger and waits for
+  // SB.loggerDone: set once today's board has loaded, every NBA game still to tip
+  // has its injury report read and its three picks locked from the season's models,
+  // the night's best bets have been read (when its first tip is within the 18 hours
+  // they're tracked), and the NFL picks have been read on a day with kickoffs. The
+  // stakes log fills as the board prices its games; the logger waits for the ledger
+  // to sit still a while before it takes it. SB.logger.status() says what's pending.
+  if (params.has('logger') && !replay) {
+    const status = () => {
+      const pre = (lg) => events.filter((ev) => shown(ev) && ev._league === lg && ev.status.type.state === 'pre');
+      const nba = pre('nba');
+      const nfl = pre('nfl');
+      const pending = [];
+      if (!loaded) pending.push('board');
+      if (nba.length) {
+        if (!bonesModels) pending.push(`models ${bonesProgress ? bonesProgress.join('/') : ''}`.trim());
+        const unread = nba.filter((ev) => !pregame.get(ev.id)?.inj).length;
+        if (unread) pending.push(`injury reports (${unread} of ${nba.length})`);
+        const open = nba.filter((ev) => !SB.impact.VERSIONS.every((v) => SB.bones.picksOf(v).get(ev.id))).length;
+        if (bonesModels && open) pending.push(`picks (${open} of ${nba.length})`);
+        const tip = Math.min(...nba.map((ev) => Date.parse(ev.date)));
+        const left = tip - Date.now();
+        const b = SB.boneZone?.bets?.status?.();
+        if (b && left > 0 && left <= 18 * 36e5 && (!b.at || b.busy)) pending.push('best bets');
+      }
+      if (nfl.length && SB.nflStat?.live && !SB.nflStat.live.at()) pending.push('NFL picks');
+      return { day: SB.days.today(), nba: nba.length, nfl: nfl.length, pending };
+    };
+    SB.logger = { status };
+    const check = setInterval(() => {
+      if (status().pending.length) return;
+      clearInterval(check);
+      SB.loggerDone = Date.now();
+      SB.ledger?.save?.();
+    }, 3000);
+  }
+
   // Grade BONES picks from finals the board didn't see (closed before the
   // game ended): on load, then every half hour, so the track record stays current.
   // Before Nov 18 only asking the Bone Zone's skull did this, and no pick from

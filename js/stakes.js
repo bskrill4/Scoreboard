@@ -89,6 +89,7 @@
       }
     return stakesLog;
   };
+  (SB.ledgerHooks = SB.ledgerHooks || {})[LOG_KEY] = { get: book, set: (v) => (stakesLog = v) };
   let logTimer = null;
   function log(g, level, value) {
     if (g.state === 'final' || /[?&]replay/.test(location.search)) return;
@@ -96,7 +97,7 @@
     const v = +value.toFixed(4);
     const cur = book()[id];
     if (cur && cur.value === v && cur.level === level) return;
-    stakesLog[id] = { t: g.start || Date.now(), lg: keyOf(g), level, value: v };
+    stakesLog[id] = { t: g.start || Date.now(), lg: keyOf(g), level, value: v, at: Date.now() };
     clearTimeout(logTimer);
     logTimer = setTimeout(() => {
       const cutoff = Date.now() - KEEP_DAYS * 864e5;
