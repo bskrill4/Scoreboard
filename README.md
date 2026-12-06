@@ -24,7 +24,7 @@ shows a title game at its real weight) live in the browser's localStorage. Two s
   with kickoffs, the NFL picks have been read (`SB.logger.status()` lists what's pending). It then waits for the
   ledger to sit still for a minute (the stakes log fills in last) and commits `ledger.json` to the **`ledger`
   branch**, one entry per line. Every page, on GitHub Pages or localhost, reads that file
-  (`raw.githubusercontent.com/<owner>/<repo>/ledger/ledger.json`) at load and every 20 minutes and merges it in, so
+  (`raw.githubusercontent.com/<owner>/<repo>/ledger/ledger.json`) at load and every 20 minutes (GitHub caches it up to 5 minutes) and merges it in, so
   the locked picks no longer depend on which browser was open. Read-only from the page: only the Action writes it.
   `localStorage['sb.ledgerRepo']` = `owner/repo` points a page at another copy, `off` stops it;
   `SB.ledger.remote()` says when it was last read. The browser profile is kept between runs (Actions cache), so the

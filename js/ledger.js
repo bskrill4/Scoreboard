@@ -152,9 +152,9 @@
     remoteBusy = true;
     remoteAt = Date.now();
     try {
-      // The raw file is cached for a few minutes at GitHub's edge; a per-minute query
-      // string keeps the copy at most a minute old.
-      const r = await fetch(`${REMOTE}?t=${Math.floor(Date.now() / 60e3)}`, { cache: 'no-store' });
+      // GitHub's edge caches the raw file for up to 5 minutes (max-age=300), query
+      // string or not (checked Dec 6), so a new commit shows up within 5 minutes.
+      const r = await fetch(REMOTE, { cache: 'no-store' });
       if (r.status === 404) return; // no ledger branch yet
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       remote.entries = 0;
