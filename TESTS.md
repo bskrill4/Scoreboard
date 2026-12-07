@@ -1647,6 +1647,7 @@ big gaps go further) would need its own backtest. **Re-run** at the season's end
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |
 | T24 | Mid-December | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
+| T35 | Mid-December, with T33 | Zero-sum rebounding (by position) beating V2 without it on both seasons: turn `V3.on.reb` back on |
 | T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
 | I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
 | I06 | A few nights | A comeback from 5–10% losing the top spot to a duller game while it happened |
