@@ -83,6 +83,8 @@ range for the change; when it includes 0, the change is within noise.
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
 | S04 | Nov 25 | Soccer BONES and xBONES: keeper credit and the shape of the numbers | Charging keepers for every shot's missing xG made them −60 for 3 conceded; on-target rate fixes it (net +2.5 a match) | **Adopted** (on probation; no backtest yet) |
+| C01 | Dec 6 | College football: our projected playoff field against the committee's final bracket | Same 12 teams, same fifth champion (Boise State); 7 of 12 seeds differ: title-game winners moved up (Wake Forest 7 → 4 and a bye, Indiana 11 → 9), losers down (Texas 3 → 5, Texas Tech 9 → 10) | Informational; led to C02 and playoff-game stakes (both taken up, the user's call) |
+| C02 | Dec 6 | College football: re-rank after title weekend (winner up, loser down, more for an upset) before seeding | Fit on 2015–2025: out of sample the seed error falls from 1.25 to 0.74 places a team (+0.51, 90% +0.27 to +0.76), byes missed 9 → 5, field misses 7 → 4; better in 8 of 11 seasons, worse in 1. 2026 (held out): byes right, error 1.09 → 0.73 | **Adopted** (winner −2.5, loser +1.5, upset ±2); **Re-run** next December |
 
 ## The tests
 
@@ -1629,6 +1631,105 @@ only counts if it starts beating the capped one. The units favor neither on the 
 landing decide them), and the market is better calibrated than the model on lopsided games on both seasons. A fix on the model side (a scale that lets
 big gaps go further) would need its own backtest. **Re-run** at the season's end and weekly with N05's grade.
 
+## College football
+
+Started Dec 6: the playoff projection (`js/standings-cfb.js`) against the committee. The projection seeds the field
+by the committee's latest ranking, held fixed: the five best-ranked conference champions are in, then the
+best-ranked teams left; a champion outside the Top 25 is placed by our rating. It doesn't model the committee
+re-ranking teams after a game, title weekend included.
+
+### C01: Our projected field against the committee's bracket (Dec 6)
+**Basis.** The first real check of the field rule. The user's view: seeding is a fool's errand, but it shows how
+our rule values things against the committee's.
+**Procedure.** Our field after every title game was played (seeds from the Dec 1 committee ranking, the actual
+champions) against the committee's final bracket, released Dec 6.
+**Result.**
+
+| Seed | Ours | Committee | Move | Title weekend |
+|---|---|---|---|---|
+| 1 | Georgia | Georgia | – | Won SEC, 34-17 over Texas |
+| 2 | Utah | Utah | – | Won Big 12, 34-33 over Texas Tech |
+| 3 | Texas | Notre Dame | ND +1 | Notre Dame idle (independent) |
+| 4 | Notre Dame | **Wake Forest** | WF +3 | Won ACC, 34-31 over Miami |
+| 5 | Tennessee | Texas | Texas −2 | Lost SEC title |
+| 6 | Miami | Tennessee | Tenn −1 | Idle |
+| 7 | Wake Forest | Miami | Miami −1 | Lost ACC title |
+| 8 | BYU | BYU | – | Idle |
+| 9 | Texas Tech | Indiana | IU +2 | Won Big Ten, 31-21 over UCLA |
+| 10 | Iowa | Texas Tech | TT −1 | Lost Big 12 title |
+| 11 | Indiana | Iowa | – | Idle |
+| 12 | Boise State | Boise State | – | Won Pac-12 (the fifth champion) |
+
+- **In and out:** the same 12 teams. The five automatic bids match (SEC, Big 12, ACC, Big Ten, Pac-12), including
+  our call that Boise State would be the fifth champion ahead of Georgia Southern, New Mexico, Jacksonville State,
+  Toledo and UTSA. The committee left all five of those out as well.
+- **Bracket shape:** the same pairings (5–12 to 4, 8–9 to 1, 6–11 to 3, 7–10 to 2; 4/5/12 meets 1/8/9 in the
+  semifinal).
+- **Seeds:** 7 of 12 differ, all from the committee re-ranking after the title games. Winners moved up (Wake Forest
+  three spots, Indiana two) and losers moved down (Texas two, Texas Tech one). Idle teams moved only when a title
+  game's winner or loser passed them. Utah and Georgia won but had no room to climb.
+- **Byes:** one difference that matters. The committee gave the #4 bye to Wake Forest, where we had Texas. A
+  three-point ACC title win was worth three seed lines and a bye, while Texas's 17-point loss to #1 Georgia cost it
+  two lines and its bye. Under our rule, a title game moves only the automatic bids, never the seeds.
+- **What it says:** the committee counts the last game heavily. A title game it rates as a quality win (or loss)
+  moves teams one to three spots, so our stakes undervalued both games: the ACC title game for Wake Forest's bye,
+  and the SEC title game for Texas's.
+- **Stakes log (side check):** the backed-up `sb.stakesLog` (ledger, Dec 6 8:22 CT) has no college football
+  entries, so none of this weekend's title games was recorded. The log only started Dec 5. It also won't fill
+  for playoff games: the projection loads only regular-season weeks (season type 2, which includes the title
+  games) and prices only unplayed title games. Bowl and playoff games (season type 3) never get stakes, live or in
+  a replay. Bowls outside the playoff should be zero; playoff games shouldn't.
+
+**Status.** Informational. Both proposals were taken up the same day (the user's call): the re-rank as C02, and
+playoff-game stakes, built. The proposals as written:
+1. **A title-weekend re-rank:** before seeding, move each title game's winner up and its loser down by an amount
+   fit on past seasons: ESPN's CFP rankings, 2014–2025, the ranking before title weekend against the final one.
+   Judge it on seed error and, above all, on byes. One bracket (this one) can't settle it.
+2. **Playoff-game stakes:** once the field is set, load season type 3 and price each playoff game by the swing in
+   each team's title chance. The bracket math in `finish()` (`P.knockout`) already computes that.
+
+**Re-run** next December with the 2027 bracket.
+
+### C02: Re-rank after title weekend (Dec 6)
+**Basis.** C01: every seed difference came from the committee moving title-game winners up and losers down, and
+one of them moved a bye (Wake Forest's). Our rule held the ranking fixed.
+**Procedure.** ESPN's committee rankings for 2015–2025: for each season, the last ranking before title weekend,
+the final one, and every FBS title game between them (2014 has no dated rankings in the feed; 2020's title
+weekend was Dec 19). The rule: each ranked team's score is its rank. A title game's winner gets −a, its loser
++b, and when the winner was ranked below the loser, u more each way. Then sort by score, ties by the old rank.
+Unranked teams stay unranked. Grid over a 0–4, b 0–6, u 0–4 in halves, graded on the final top 12: mean places
+off a team, top-4 teams missed (byes), top-12 teams missed (the field). Leave one season out; a 90% bootstrap
+over seasons. Scripts: `tools/cfp/pull.js`, `tools/cfp/fit.js`. Then 2026 as a holdout: the Dec 1 ranking against today's bracket (seeds 1–11; Boise State's 12 is
+a champion's place, not a rank).
+**Result.** The fit, nearly the same in every season left out: a 2.5, b 1.5, u 2.
+
+| Out of sample (11 seasons) | Fixed ranking (ours) | Re-rank |
+|---|---|---|
+| Places off, a top-12 team | 1.25 | **0.74** |
+| Byes missed (of 44) | 9 | **5** |
+| Field missed (of 132) | 7 | **4** |
+| Exact seeds (of 132) | 49 | **67** |
+
+The gain is +0.51 places a team (90% +0.27 to +0.76); better in 8 seasons, level in 2, worse in 1 (2025, 0.50
+→ 0.67). Raw moves: title winners rose 1.3 places on average and losers fell 2.0. Upsets moved both teams about 3
+places, favorites' wins about 1. On 2026 the rule gives Georgia, Utah, Wake Forest, Notre Dame, Texas, Tennessee,
+BYU, Indiana, Miami, Iowa, Texas Tech, Boise State. Both byes are right (Wake Forest and Notre Dame swapped at 3–4),
+and the error falls from 1.09 to 0.73.
+**Built** (`js/standings-cfb.js` `seedOrder`, `RERANK`). A title game moves the seeds only if it was played after
+the ranking came out (ESPN's ranking date), in the simulation's runs, the title games' stakes and the bracket
+shown. Before title weekend, the ACC, SEC and Big 12 title games between teams already in the field had no title
+stakes (a win or a loss changed no automatic bid). With the Dec 1 ranking they carry 4 to 13 points of title
+chance between the two teams. Also fixed (`js/api.js`): on selection day ESPN swaps the committee's Top 25 for
+the bracket's 12 seeds ("CFP Seedings"), and the feed fell back to the AP poll. It now takes the seeds as 1–12
+and the AP poll for 13–25 in its order.
+**Playoff-game stakes built (the user's call):** the projection now loads the postseason. Once every title game is
+played the field is set: the bracket is played out exactly, with the playoff games already played as they went,
+and each playoff game left is priced by what a win over a loss does to each team's title chance (cWPA's level).
+Bowls outside the playoff stay at none. Checked on a mock first round (ESPN hasn't filled the games yet): the
+first-round games carry 4–11 points of title chance a team.
+**Status.** **Adopted** (the user's call, backed by the backtest). **Re-run** next December with the 2027 bracket,
+and refit with each new season.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1671,3 +1772,5 @@ big gaps go further) would need its own backtest. **Re-run** at the season's end
 | N16 | Season's end (and weekly with N05) | The uncapped NFL bet beating the capped one on slates where they differ, in units and closing line value, on both seasons and live |
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | A few nights | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
+| C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
+| C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |

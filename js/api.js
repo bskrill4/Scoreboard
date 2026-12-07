@@ -192,11 +192,21 @@
       const p = getJSON(`${LEAGUES[league].site}/rankings`)
         .then((d) => {
           const lists = d.rankings || [];
-          const pick = lists.find((r) => r.type === 'cfp' && r.ranks?.length) || lists.find((r) => r.type === 'ap' && r.ranks?.length);
+          const cfp = lists.find((r) => r.type === 'cfp' && r.ranks?.length);
+          const ap = lists.find((r) => r.type === 'ap' && r.ranks?.length);
+          // Since Dec 6: on selection day ESPN swaps the committee's Top 25 for the
+          // bracket's 12 seeds ("CFP Seedings", type "tournament"). The seeds rank
+          // 1-12 (the committee's final order, a fifth champion at its seed), and the
+          // AP poll fills 13-25 in its order. date: when the ranking came out (a title
+          // game played after it moves the seeds, js/standings-cfb.js).
+          const seeds = !cfp && lists.find((r) => /playoff|cfp/i.test(`${r.name} ${r.shortName}`) && r.ranks?.length && r.ranks.length <= 16);
+          const pick = cfp || seeds || ap;
           if (!pick) return null;
           const ranks = new Map();
           for (const r of pick.ranks) if (r.team?.id != null && r.current <= 25) ranks.set(String(r.team.id), r.current);
-          return { ranks, source: pick.type === 'cfp' ? 'CFP' : 'AP', name: pick.name };
+          if (seeds && ap) for (const r of ap.ranks) if (r.team?.id != null && ranks.size < 25 && !ranks.has(String(r.team.id))) ranks.set(String(r.team.id), ranks.size + 1);
+          const date = Date.parse(pick.date) || null;
+          return { ranks, source: pick === ap ? 'AP' : 'CFP', seeds: !!seeds, name: seeds ? `${pick.name} (13–25: the AP poll)` : pick.name, date };
         })
         .catch(() => null);
       const entry = { at: Date.now(), ttl: 3600000, p };
