@@ -30,13 +30,18 @@
   "20261203|3|u": {"id":"401910089","side":"away","ml":331,"p":0.335,"ev":44,"t":1796353200000,"abbr":"UTAH","lock":1796344200000,"at":1796342288758,"won":false,"close":331},
   "20261203|nfl|c": {"id":"401873096","side":"away","ml":-110,"p":0.55,"ev":5,"t":1796346900000,"abbr":"KC","lock":1796346900000,"at":1796342296390,"lg":"nfl","won":true,"close":-111},
   "20261203|nfl|u": {"id":"401873096","side":"away","ml":-110,"p":0.55,"ev":5,"t":1796346900000,"abbr":"KC","lock":1796346900000,"at":1796342296390,"lg":"nfl","won":true,"close":-111},
-  "20261206|2|c": {"id":"401937099","side":"away","ml":361,"p":0.269,"ev":24,"t":1796598000000,"abbr":"WSH","lock":1796589000000,"at":1796566891580},
-  "20261206|2|u": {"id":"401937099","side":"away","ml":361,"p":0.269,"ev":24,"t":1796598000000,"abbr":"WSH","lock":1796589000000,"at":1796566891580},
-  "20261206|3|c": {"id":"401937099","side":"away","ml":361,"p":0.322,"ev":49,"t":1796598000000,"abbr":"WSH","lock":1796589000000,"at":1796566891580},
-  "20261206|3|u": {"id":"401937102","side":"away","ml":630,"p":0.284,"ev":107,"t":1796608800000,"abbr":"SAC","lock":1796589000000,"at":1796566891580},
+  "20261206|2|c": {"id":"401937099","side":"away","ml":361,"p":0.269,"ev":24,"t":1796598000000,"abbr":"WSH","lock":1796589000000,"at":1796566891580,"won":true,"close":303},
+  "20261206|2|u": {"id":"401937099","side":"away","ml":361,"p":0.269,"ev":24,"t":1796598000000,"abbr":"WSH","lock":1796589000000,"at":1796566891580,"won":true,"close":303},
+  "20261206|3|c": {"id":"401937099","side":"away","ml":361,"p":0.322,"ev":49,"t":1796598000000,"abbr":"WSH","lock":1796589000000,"at":1796566891580,"won":true,"close":303},
+  "20261206|3|u": {"id":"401937102","side":"away","ml":630,"p":0.284,"ev":107,"t":1796608800000,"abbr":"SAC","lock":1796589000000,"at":1796566891580,"won":false,"close":599},
   "20261206|nfl|c": {"id":"401873100","side":"away","ml":144,"p":0.502,"ev":22,"t":1796580000000,"abbr":"JAX","lock":1796580000000,"at":1796566883441,"lg":"nfl","won":false,"close":151},
-  "20261206|nfl|u": {"id":"401873103","side":"away","ml":1060,"p":0.139,"ev":61,"t":1796591100000,"abbr":"MIA","lock":1796580000000,"at":1796566883441,"lg":"nfl"},
-  "20261207|nfl|u": {"id":"401873108","side":"away","ml":247,"p":0.444,"ev":54,"t":1796692500000,"abbr":"DAL","lock":1796692500000,"at":1796631448607,"lg":"nfl"}
+  "20261206|nfl|u": {"id":"401873103","side":"away","ml":1060,"p":0.139,"ev":61,"t":1796591100000,"abbr":"MIA","lock":1796580000000,"at":1796566883441,"lg":"nfl","won":false,"close":970},
+  "20261207|2|c": {"id":"401937103","side":"away","ml":101,"p":0.585,"ev":18,"t":1796688000000,"abbr":"MIA","lock":1796688000000,"at":1796649049634},
+  "20261207|2|u": {"id":"401937106","side":"home","ml":130,"p":0.755,"ev":74,"t":1796691600000,"abbr":"NO","lock":1796688000000,"at":1796649049634},
+  "20261207|3|c": {"id":"401937103","side":"away","ml":101,"p":0.662,"ev":33,"t":1796688000000,"abbr":"MIA","lock":1796688000000,"at":1796649049634},
+  "20261207|3|u": {"id":"401937103","side":"away","ml":101,"p":0.662,"ev":33,"t":1796688000000,"abbr":"MIA","lock":1796688000000,"at":1796649049634},
+  "20261207|nfl|c": {"id":"401873108","side":"away","ml":236,"p":0.444,"ev":49,"t":1796692500000,"abbr":"DAL","lock":1796692500000,"at":1796649056766,"lg":"nfl"},
+  "20261207|nfl|u": {"id":"401873108","side":"away","ml":236,"p":0.444,"ev":49,"t":1796692500000,"abbr":"DAL","lock":1796692500000,"at":1796649056766,"lg":"nfl"}
 },
 "sb.moussaPicks": {
   "401909317": {"side":"home","conf":0.655,"t":1795644000000,"home":"PHI","away":"MIA","fav":"home","won":true},
@@ -116,7 +121,11 @@
   "401937099": {"side":"home","conf":0.742,"t":1796598000000,"home":"NY","away":"WSH","fav":"home","injAt":1796595872803,"won":false},
   "401937100": {"side":"home","conf":0.799,"t":1796601600000,"home":"MIN","away":"LAC","fav":"home","injAt":1796595873435,"won":true},
   "401937101": {"side":"away","conf":0.589,"t":1796601600000,"home":"OKC","away":"LAL","fav":"home","injAt":1796595873390,"won":true},
-  "401937102": {"side":"home","conf":0.846,"t":1796608800000,"home":"DEN","away":"SAC","fav":"home","injAt":1796595874479,"won":true}
+  "401937102": {"side":"home","conf":0.846,"t":1796608800000,"home":"DEN","away":"SAC","fav":"home","injAt":1796595874479,"won":true},
+  "401937103": {"side":"away","conf":0.585,"t":1796688000000,"home":"IND","away":"MIA","fav":"home","injAt":1796649048725},
+  "401937104": {"side":"home","conf":0.778,"t":1796689800000,"home":"TOR","away":"CHA","fav":"home","injAt":1796649048846},
+  "401937105": {"side":"home","conf":0.687,"t":1796691600000,"home":"CHI","away":"BKN","fav":"home","injAt":1796649048846},
+  "401937106": {"side":"home","conf":0.755,"t":1796691600000,"home":"NO","away":"GS","fav":"away","injAt":1796649049269}
 },
 "sb.moussa2Picks": {
   "401909326": {"side":"home","conf":0.523,"t":1795824000000,"home":"NY","away":"MIA","fav":"home","won":false},
@@ -174,7 +183,11 @@
   "401937099": {"side":"home","conf":0.686,"t":1796598000000,"home":"NY","away":"WSH","fav":"home","injAt":1796595872803,"won":false},
   "401937100": {"side":"home","conf":0.844,"t":1796601600000,"home":"MIN","away":"LAC","fav":"home","injAt":1796595873435,"won":true},
   "401937101": {"side":"away","conf":0.58,"t":1796601600000,"home":"OKC","away":"LAL","fav":"home","injAt":1796595873390,"won":true},
-  "401937102": {"side":"home","conf":0.716,"t":1796608800000,"home":"DEN","away":"SAC","fav":"home","injAt":1796595874479,"won":true}
+  "401937102": {"side":"home","conf":0.716,"t":1796608800000,"home":"DEN","away":"SAC","fav":"home","injAt":1796595874479,"won":true},
+  "401937103": {"side":"away","conf":0.662,"t":1796688000000,"home":"IND","away":"MIA","fav":"home","injAt":1796649048725},
+  "401937104": {"side":"home","conf":0.673,"t":1796689800000,"home":"TOR","away":"CHA","fav":"home","injAt":1796649048846},
+  "401937105": {"side":"home","conf":0.605,"t":1796691600000,"home":"CHI","away":"BKN","fav":"home","injAt":1796649048846},
+  "401937106": {"side":"away","conf":0.503,"t":1796691600000,"home":"NO","away":"GS","fav":"away","injAt":1796649049269}
 },
 "sb.bonesPicks": {
   "401909305": {"side":"home","conf":0.783,"t":1795219200000,"home":"ATL","away":"CHA","fav":"home","won":true},
@@ -284,7 +297,11 @@
   "401937099": {"side":"home","conf":0.609,"t":1796598000000,"home":"NY","away":"WSH","fav":"home","injAt":1796595872803,"won":false},
   "401937100": {"side":"home","conf":0.56,"t":1796601600000,"home":"MIN","away":"LAC","fav":"home","injAt":1796595873435,"won":true},
   "401937101": {"side":"away","conf":0.59,"t":1796601600000,"home":"OKC","away":"LAL","fav":"home","injAt":1796595873390,"won":true},
-  "401937102": {"side":"home","conf":0.74,"t":1796608800000,"home":"DEN","away":"SAC","fav":"home","injAt":1796595874479,"won":true}
+  "401937102": {"side":"home","conf":0.74,"t":1796608800000,"home":"DEN","away":"SAC","fav":"home","injAt":1796595874479,"won":true},
+  "401937103": {"side":"away","conf":0.556,"t":1796688000000,"home":"IND","away":"MIA","fav":"home","injAt":1796649048725},
+  "401937104": {"side":"home","conf":0.655,"t":1796689800000,"home":"TOR","away":"CHA","fav":"home","injAt":1796649048846},
+  "401937105": {"side":"home","conf":0.61,"t":1796691600000,"home":"CHI","away":"BKN","fav":"home","injAt":1796649048846},
+  "401937106": {"side":"home","conf":0.761,"t":1796691600000,"home":"NO","away":"GS","fav":"away","injAt":1796649049269}
 },
 "sb.nflPicks": {
   "401873094": {"week":12,"t":1796087700000,"home":"27","away":"29","abbrH":"TB","abbrA":"CAR","side":"home","conf":0.592,"pHome":0.592,"qbH":"B.Mayfield","qbA":"B.Young","market":0.629,"spread":-3.5,"mlH":-189,"mlA":159,"at":1796047668878,"won":false,"final":"38–20"},
@@ -301,22 +318,22 @@
   "401873105": {"week":13,"t":1796592300000,"home":"17","away":"2","abbrH":"NE","abbrA":"BUF","side":"away","conf":0.884,"pHome":0.116,"qbH":"T.DeVito","qbA":"J.Allen","market":0.214,"spread":8.5,"mlH":349,"mlA":-447,"at":1796566881552,"won":false,"final":"24–26"},
   "401873106": {"week":13,"t":1796592300000,"home":"16","away":"29","abbrH":"MIN","abbrA":"CAR","side":"home","conf":0.72,"pHome":0.72,"qbH":"K.Cousins","qbA":"B.Young","market":0.738,"spread":-7,"mlH":-331,"mlA":267,"at":1796566881552,"won":true,"final":"17–30"},
   "401873107": {"week":13,"t":1796606400000,"home":"23","away":"34","abbrH":"PIT","abbrA":"HOU","side":"away","conf":0.587,"pHome":0.413,"qbH":"M.Rudolph","qbA":"C.Stroud","market":0.455,"spread":2.5,"mlH":111,"mlA":-131,"at":1796595879279,"won":false,"final":"10–13"},
-  "401873108": {"week":13,"t":1796692500000,"home":"26","away":"6","abbrH":"SEA","abbrA":"DAL","side":"home","conf":0.556,"pHome":0.556,"qbH":"S.Darnold","qbA":"D.Prescott","market":0.723,"spread":-6.5,"mlH":-304,"mlA":247,"at":1796631445819},
-  "401873109": {"week":14,"t":1796951700000,"home":"17","away":"16","abbrH":"NE","abbrA":"MIN","side":"away","conf":0.84,"pHome":0.16,"qbH":"T.DeVito","qbA":"K.Cousins","market":0.325,"spread":5.5,"mlH":196,"mlA":-237,"at":1796631448607},
-  "401873110": {"week":14,"t":1797184800000,"home":"5","away":"1","abbrH":"CLE","abbrA":"ATL","side":"away","conf":0.6,"pHome":0.4,"qbH":"S.Sanders","qbA":"M.Penix","market":0.629,"spread":-4.5,"mlH":-190,"mlA":159,"at":1796631448607},
-  "401873111": {"week":14,"t":1797184800000,"home":"15","away":"3","abbrH":"MIA","abbrA":"CHI","side":"away","conf":0.933,"pHome":0.067,"qbH":"K.McCord","qbA":"C.Williams","market":0.076,"spread":17.5,"mlH":1160,"mlA":-2500,"at":1796631448607},
-  "401873112": {"week":14,"t":1797184800000,"home":"20","away":"7","abbrH":"NYJ","abbrA":"DEN","side":"away","conf":0.654,"pHome":0.346,"qbH":"G.Smith","qbA":"B.Nix","market":0.381,"spread":3.5,"mlH":152,"mlA":-181,"at":1796631448607},
-  "401873113": {"week":14,"t":1797184800000,"home":"28","away":"34","abbrH":"WSH","abbrA":"HOU","side":"away","conf":0.581,"pHome":0.419,"qbH":"J.Daniels","qbA":"C.Stroud","market":0.378,"spread":3.5,"mlH":154,"mlA":-183,"at":1796631448607},
-  "401873114": {"week":14,"t":1797184800000,"home":"21","away":"11","abbrH":"PHI","abbrA":"IND","side":"home","conf":0.575,"pHome":0.575,"qbH":"J.Milton","qbA":"A.Richardson","market":0.613,"spread":-3.5,"mlH":-176,"mlA":148,"at":1796631448607},
-  "401873115": {"week":14,"t":1797184800000,"home":"29","away":"18","abbrH":"CAR","abbrA":"NO","side":"home","conf":0.61,"pHome":0.61,"qbH":"B.Young","qbA":"T.Shough","market":0.688,"spread":-5.5,"mlH":-253,"mlA":208,"at":1796631448607},
-  "401873116": {"week":14,"t":1797184800000,"home":"33","away":"27","abbrH":"BAL","abbrA":"TB","side":"away","conf":0.61,"pHome":0.39,"qbH":"J.Brissett","qbA":"B.Mayfield","market":0.545,"spread":-2.5,"mlH":-131,"mlA":111,"at":1796631448607},
-  "401873117": {"week":14,"t":1797184800000,"home":"8","away":"10","abbrH":"DET","abbrA":"TEN","side":"home","conf":0.828,"pHome":0.828,"qbH":"J.Goff","qbA":"C.Ward","market":0.817,"spread":-10,"mlH":-565,"mlA":425,"at":1796631448607},
-  "401873118": {"week":14,"t":1797195900000,"home":"13","away":"24","abbrH":"LV","abbrA":"LAC","side":"home","conf":0.504,"pHome":0.504,"qbH":"F.Mendoza","qbA":"J.Herbert","market":0.634,"spread":-3.5,"mlH":-194,"mlA":162,"at":1796631448607},
-  "401873119": {"week":14,"t":1797184800000,"home":"4","away":"12","abbrH":"CIN","abbrA":"KC","side":"away","conf":0.552,"pHome":0.448,"qbH":"J.Burrow","qbA":"P.Mahomes","market":0.468,"spread":1.5,"mlH":105,"mlA":-124,"at":1796631448607},
-  "401873120": {"week":14,"t":1797197100000,"home":"25","away":"14","abbrH":"SF","abbrA":"LAR","side":"home","conf":0.668,"pHome":0.668,"qbH":"B.Purdy","qbA":"M.Stafford","market":0.661,"spread":-4.5,"mlH":-220,"mlA":183,"at":1796631448607},
-  "401873121": {"week":14,"t":1797197100000,"home":"26","away":"19","abbrH":"SEA","abbrA":"NYG","side":"home","conf":0.587,"pHome":0.587,"qbH":"S.Darnold","qbA":"J.McCarthy","market":0.724,"spread":-7,"mlH":-304,"mlA":248,"at":1796631448607},
-  "401873122": {"week":14,"t":1797211200000,"home":"9","away":"2","abbrH":"GB","abbrA":"BUF","side":"away","conf":0.653,"pHome":0.347,"qbH":"J.Love","qbA":"J.Allen","market":0.431,"spread":2.5,"mlH":123,"mlA":-145,"at":1796631448607},
-  "401873123": {"week":14,"t":1797297300000,"home":"30","away":"23","abbrH":"JAX","abbrA":"PIT","side":"home","conf":0.67,"pHome":0.67,"qbH":"T.Lawrence","qbA":"M.Rudolph","market":0.696,"spread":-6,"mlH":-263,"mlA":216,"at":1796631448607}
+  "401873108": {"week":13,"t":1796692500000,"home":"26","away":"6","abbrH":"SEA","abbrA":"DAL","side":"home","conf":0.556,"pHome":0.556,"qbH":"S.Darnold","qbA":"D.Prescott","market":0.714,"spread":-6.5,"mlH":-289,"mlA":236,"at":1796649055323},
+  "401873109": {"week":14,"t":1796951700000,"home":"17","away":"16","abbrH":"NE","abbrA":"MIN","side":"away","conf":0.84,"pHome":0.16,"qbH":"T.DeVito","qbA":"K.Cousins","market":0.322,"spread":5.5,"mlH":198,"mlA":-239,"at":1796649056766},
+  "401873110": {"week":14,"t":1797184800000,"home":"5","away":"1","abbrH":"CLE","abbrA":"ATL","side":"away","conf":0.6,"pHome":0.4,"qbH":"S.Sanders","qbA":"M.Penix","market":0.634,"spread":-3.5,"mlH":-194,"mlA":163,"at":1796649056766},
+  "401873111": {"week":14,"t":1797184800000,"home":"15","away":"3","abbrH":"MIA","abbrA":"CHI","side":"away","conf":0.933,"pHome":0.067,"qbH":"K.McCord","qbA":"C.Williams","market":0.076,"spread":17.5,"mlH":1160,"mlA":-2500,"at":1796649056766},
+  "401873112": {"week":14,"t":1797184800000,"home":"20","away":"7","abbrH":"NYJ","abbrA":"DEN","side":"away","conf":0.654,"pHome":0.346,"qbH":"G.Smith","qbA":"B.Nix","market":0.383,"spread":3.5,"mlH":151,"mlA":-180,"at":1796649056766},
+  "401873113": {"week":14,"t":1797184800000,"home":"28","away":"34","abbrH":"WSH","abbrA":"HOU","side":"away","conf":0.581,"pHome":0.419,"qbH":"J.Daniels","qbA":"C.Stroud","market":0.381,"spread":3.5,"mlH":152,"mlA":-181,"at":1796649056766},
+  "401873114": {"week":14,"t":1797184800000,"home":"21","away":"11","abbrH":"PHI","abbrA":"IND","side":"home","conf":0.575,"pHome":0.575,"qbH":"J.Milton","qbA":"A.Richardson","market":0.619,"spread":-3.5,"mlH":-182,"mlA":152,"at":1796649056766},
+  "401873115": {"week":14,"t":1797184800000,"home":"29","away":"18","abbrH":"CAR","abbrA":"NO","side":"home","conf":0.61,"pHome":0.61,"qbH":"B.Young","qbA":"T.Shough","market":0.691,"spread":-5.5,"mlH":-255,"mlA":211,"at":1796649056766},
+  "401873116": {"week":14,"t":1797184800000,"home":"33","away":"27","abbrH":"BAL","abbrA":"TB","side":"away","conf":0.61,"pHome":0.39,"qbH":"J.Brissett","qbA":"B.Mayfield","market":0.547,"spread":-2.5,"mlH":-132,"mlA":112,"at":1796649056766},
+  "401873117": {"week":14,"t":1797184800000,"home":"8","away":"10","abbrH":"DET","abbrA":"TEN","side":"home","conf":0.828,"pHome":0.828,"qbH":"J.Goff","qbA":"C.Ward","market":0.824,"spread":-10,"mlH":-600,"mlA":447,"at":1796649056766},
+  "401873118": {"week":14,"t":1797195900000,"home":"13","away":"24","abbrH":"LV","abbrA":"LAC","side":"home","conf":0.504,"pHome":0.504,"qbH":"F.Mendoza","qbA":"J.Herbert","market":0.637,"spread":-3.5,"mlH":-197,"mlA":165,"at":1796649056766},
+  "401873119": {"week":14,"t":1797184800000,"home":"4","away":"12","abbrH":"CIN","abbrA":"KC","side":"away","conf":0.552,"pHome":0.448,"qbH":"J.Burrow","qbA":"P.Mahomes","market":0.461,"spread":1.5,"mlH":108,"mlA":-128,"at":1796649056766},
+  "401873120": {"week":14,"t":1797197100000,"home":"25","away":"14","abbrH":"SF","abbrA":"LAR","side":"home","conf":0.668,"pHome":0.668,"qbH":"B.Purdy","qbA":"M.Stafford","market":0.664,"spread":-4.5,"mlH":-223,"mlA":186,"at":1796649056766},
+  "401873121": {"week":14,"t":1797197100000,"home":"26","away":"19","abbrH":"SEA","abbrA":"NYG","side":"home","conf":0.587,"pHome":0.587,"qbH":"S.Darnold","qbA":"J.McCarthy","market":0.734,"spread":-7,"mlH":-323,"mlA":261,"at":1796649056766},
+  "401873122": {"week":14,"t":1797211200000,"home":"9","away":"2","abbrH":"GB","abbrA":"BUF","side":"away","conf":0.653,"pHome":0.347,"qbH":"J.Love","qbA":"J.Allen","market":0.432,"spread":2.5,"mlH":122,"mlA":-145,"at":1796649056766},
+  "401873123": {"week":14,"t":1797297300000,"home":"30","away":"23","abbrH":"JAX","abbrA":"PIT","side":"home","conf":0.67,"pHome":0.67,"qbH":"T.Lawrence","qbA":"M.Rudolph","market":0.707,"spread":-6.5,"mlH":-278,"mlA":228,"at":1796649056766}
 },
 "sb.injuryLog": {
   "401909317": {"t":1795644000000,"players":{"3032977":{"name":"Giannis Antetokounmpo","team":"14","status":"Day-To-Day","usual":32.7},"3059318":{"name":"Joel Embiid","team":"20","status":"Day-To-Day","usual":31},"4871141":{"name":"Ariel Hukporti","team":"20","status":"Out","usual":0}}},
@@ -383,7 +400,11 @@
   "401937099": {"t":1796598000000,"players":{"2528426":{"name":"Jordan Clarkson","team":"18","status":"Out","usual":7.3},"3934719":{"name":"OG Anunoby","team":"18","status":"Out","usual":36.7},"4278129":{"name":"Deandre Ayton","team":"27","status":"Out","usual":9.8},"4432907":{"name":"Justin Champagnie","team":"27","status":"Out","usual":0},"4606840":{"name":"Jamir Watkins","team":"27","status":"Out","usual":0},"4683730":{"name":"Jaden Akins","team":"18","status":"Day-To-Day","usual":0},"4997537":{"name":"Tristan Vukcevic","team":"27","status":"Out","usual":0},"5105841":{"name":"Felix Okpara","team":"27","status":"Suspension","usual":0}},"at":1796595874779},
   "401937100": {"t":1796601600000,"players":{"6580":{"name":"Bradley Beal","team":"12","status":"Out","usual":0},"3934673":{"name":"Donte DiVincenzo","team":"16","status":"Out","usual":0},"4396818":{"name":"Jordan Miller","team":"12","status":"Out","usual":0},"4431671":{"name":"Jaden McDaniels","team":"16","status":"Day-To-Day","usual":33.9},"4432247":{"name":"Jaylen Clark","team":"16","status":"Out","usual":0},"4432816":{"name":"LaMelo Ball","team":"16","status":"Out","usual":30.2},"4594268":{"name":"Anthony Edwards","team":"16","status":"Out","usual":0},"5108024":{"name":"Yanic Konan Niederhauser","team":"12","status":"Out","usual":12.6}},"at":1796595874779},
   "401937101": {"t":1796601600000,"players":{"4432823":{"name":"Jaylin Williams","team":"25","status":"Out","usual":12.5},"4433255":{"name":"Chet Holmgren","team":"25","status":"Out","usual":0},"4593803":{"name":"Jalen Williams","team":"25","status":"Out","usual":0},"4683692":{"name":"Cason Wallace","team":"25","status":"Out","usual":0},"5061603":{"name":"Thomas Sorber","team":"25","status":"Out","usual":0}},"at":1796595874780},
-  "401937102": {"t":1796608800000,"players":{"3064440":{"name":"Zach LaVine","team":"23","status":"Out","usual":33.4},"3907387":{"name":"Ben Simmons","team":"23","status":"Out","usual":0},"4592427":{"name":"Spencer Jones","team":"7","status":"Out","usual":17.3}},"at":1796595874781}
+  "401937102": {"t":1796608800000,"players":{"3064440":{"name":"Zach LaVine","team":"23","status":"Out","usual":33.4},"3907387":{"name":"Ben Simmons","team":"23","status":"Out","usual":0},"4592427":{"name":"Spencer Jones","team":"7","status":"Out","usual":17.3}},"at":1796595874781},
+  "401937103": {"t":1796688000000,"players":{"3032977":{"name":"Giannis Antetokounmpo","team":"14","status":"Day-To-Day","usual":32.1},"4433076":{"name":"Ben Sheppard","team":"11","status":"Out","usual":0},"4592829":{"name":"Quenton Jackson","team":"11","status":"Out","usual":20.1},"4601025":{"name":"Pelle Larsson","team":"14","status":"Day-To-Day","usual":25.6},"5157066":{"name":"Johnny Furphy","team":"11","status":"Out","usual":0}},"at":1796649049200},
+  "401937104": {"t":1796689800000,"players":{"6450":{"name":"Kawhi Leonard","team":"28","status":"Out","usual":0},"4395625":{"name":"RJ Barrett","team":"28","status":"Out","usual":37.7},"4395651":{"name":"Coby White","team":"30","status":"Day-To-Day","usual":25.7},"4431684":{"name":"Trayce Jackson-Davis","team":"28","status":"Out","usual":10.7},"5061575":{"name":"Kon Knueppel","team":"30","status":"Out","usual":0}},"at":1796649049203},
+  "401937105": {"t":1796691600000,"players":{"2595516":{"name":"Norman Powell","team":"4","status":"Out","usual":30.5},"3150844":{"name":"Moritz Wagner","team":"17","status":"Out","usual":14.7},"5095151":{"name":"Caleb Wilson","team":"4","status":"Out","usual":0},"5175643":{"name":"Egor Demin","team":"17","status":"Day-To-Day","usual":23.2},"5279130":{"name":"Nolan Traore","team":"17","status":"Out","usual":22.8}},"at":1796649049204},
+  "401937106": {"t":1796691600000,"players":{"3975":{"name":"Stephen Curry","team":"9","status":"Out","usual":6},"6430":{"name":"Jimmy Butler III","team":"9","status":"Out","usual":0},"3102531":{"name":"Kristaps Porzingis","team":"9","status":"Out","usual":0},"4432171":{"name":"Moses Moody","team":"9","status":"Out","usual":0},"4683634":{"name":"Bennedict Mathurin","team":"3","status":"Day-To-Day","usual":6},"4683742":{"name":"Julian Reese","team":"3","status":"Day-To-Day","usual":5},"4997538":{"name":"Karlo Matkovic","team":"3","status":"Day-To-Day","usual":11.8}},"at":1796649049344}
 },
 "sb.stakesLog": {
   "401873095": {"t":1796580000000,"lg":"nfl","level":"po","value":0.118,"at":1796566884851},
@@ -398,6 +419,7 @@
   "401873105": {"t":1796592300000,"lg":"nfl","level":"po","value":0.277,"at":1796595882788},
   "401873106": {"t":1796592300000,"lg":"nfl","level":"po","value":0.189,"at":1796595882788},
   "401873107": {"t":1796606400000,"lg":"nfl","level":"po","value":0.461,"at":1796612088857},
+  "401873108": {"t":1796692500000,"lg":"nfl","level":"po","value":0.285,"at":1796649057509},
   "401878748": {"t":1796565600000,"lg":"eng.1","level":"po","value":0.027,"at":1796566901276},
   "401879209": {"t":1796574600000,"lg":"eng.1","level":"po","value":0.107,"at":1796566901276},
   "401879212": {"t":1796565600000,"lg":"eng.1","level":"po","value":0.007,"at":1796566901276},
@@ -407,12 +429,20 @@
   "401892874": {"t":1796601600000,"lg":"nhl","level":"po","value":0.006,"at":1796595875048},
   "401892875": {"t":1796605200000,"lg":"nhl","level":"po","value":0.178,"at":1796612080523},
   "401892876": {"t":1796605200000,"lg":"nhl","level":"po","value":0.184,"at":1796612080523},
+  "401892877": {"t":1796666400000,"lg":"nhl","level":"po","value":0.119,"at":1796649050716},
+  "401892878": {"t":1796688000000,"lg":"nhl","level":"po","value":0.105,"at":1796649050716},
+  "401892879": {"t":1796688000000,"lg":"nhl","level":"po","value":0.107,"at":1796649050717},
+  "401892880": {"t":1796695200000,"lg":"nhl","level":"po","value":0.097,"at":1796649050717},
   "401937096": {"t":1796589000000,"lg":"nba","level":"po","value":0.0695,"at":1796566892638},
   "401937097": {"t":1796594400000,"lg":"nba","level":"po","value":0.0101,"at":1796595876010},
   "401937098": {"t":1796598000000,"lg":"nba","level":"po","value":0.1759,"at":1796595876010},
   "401937099": {"t":1796598000000,"lg":"nba","level":"po","value":0.0747,"at":1796595876010},
   "401937100": {"t":1796601600000,"lg":"nba","level":"po","value":0.0482,"at":1796595876010},
   "401937101": {"t":1796601600000,"lg":"nba","level":"po","value":0.0669,"at":1796595876010},
-  "401937102": {"t":1796608800000,"lg":"nba","level":"po","value":0.0659,"at":1796612081618}
+  "401937102": {"t":1796608800000,"lg":"nba","level":"po","value":0.0659,"at":1796612081618},
+  "401937103": {"t":1796688000000,"lg":"nba","level":"po","value":0.0627,"at":1796649051877},
+  "401937104": {"t":1796689800000,"lg":"nba","level":"po","value":0.0683,"at":1796649051877},
+  "401937105": {"t":1796691600000,"lg":"nba","level":"po","value":0.0594,"at":1796649051877},
+  "401937106": {"t":1796691600000,"lg":"nba","level":"po","value":0.0902,"at":1796649051877}
 }
 }
