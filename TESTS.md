@@ -899,6 +899,36 @@ each, and the difference bootstrapped by game.
 50%. Sunday Dec 6 at noon: JAX–CHI (50%) 37, ahead of SF–NYG 33; the Plan builds the day on JAX–CHI, CAR–MIN,
 HOU–PIT. **Re-run** at the season's end.
 
+### I09: A finish bonus outside the matchup terms (Dec 7)
+**Basis.** Dec 6, 4 PM NFL window: PHI 38–39 ARI with 1:16 left rated 56–64, under BUF–NE (65–73) with 7–9 minutes
+left. Crunch time lives inside tension (capped at 1, weight 0.42), so a finish gains only a few points on a close
+mid-4th game, while quality, stars and stakes handed BUF–NE about 24 points (quality .84 vs .15, stars .44 vs 0,
+stakes 6.9 vs 0.6).
+**Procedure.** `crunchOf(g)` split out of `tension()` and exposed as `parts.crunch` (0 outside crunch time; up to
+0.95 × doubt × nearness at the horn). A test switch `CRUNCH.bonus` adds bonus × crunch index points outside the
+matchup, stars and stakes terms (default 0: no change). Replays with `SB.watch.rate` wrapped to capture every live
+game's index and parts: Dec 6 5:46 PM to the end (519 snapshots with 2+ live games, 30×) and Dec 5 1:53 PM to 1 AM
+(1,158 snapshots, 60×). Each bonus scored offline from the captured parts. A finish = crunch ≥ 0.7.
+**Result.**
+
+| Bonus | Dec 6: finish not on top (of 114) | Dec 6: top changed | Dec 5: finish not on top (of 145) | Dec 5: top changed |
+|---|---|---|---|---|
+| 0 | 32 | — | 1 | — |
+| 5 | 21 | 16 | 0 | 1 |
+| 10 | 17 | 39 | 0 | 6 |
+| **15** | **11** | **50** | **0** | **8** |
+| 20 | 8 | 58 | 0 | 8 |
+| 25 | 6 | 64 | 0 | 9 |
+
+Every distinct top change at 15 is a game in crunch time (most often its last 2 minutes) taking over from a mid-game
+one: PHI–ARI over BUF–NE at the finish; NSH–STL 3–4 late over mid-game NBA; LAC–MIN 102–101 over a tied OTT–MTL second
+period; OTT–MTL 2–1 late over SNF early; WPG–VGK 2–3 late over a tied COL–NYR. Two flips were between two finishes
+(LAL–OKC 106–107 vs NCSU–TENN 76–76), both fair. The 11 left at 15 on Dec 6 are LAL–OKC's last minutes holding off
+NCSU–TENN's (a finish under a finish with stars). At 20, SNF tied 10–10 in the 4th loses to BUF–SEA's last 2 minutes
+in hockey, the first change that looks like a judgment call; at 25 finishes start reordering among themselves.
+**Status.** **Adopted** at 15 (the user's call, Dec 7; js/watch.js `CRUNCH.bonus`, 0 turns it off). **Re-run**
+after a few nights.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -1607,3 +1637,4 @@ QBs log under 15 runs; the ranking barely changes.
 | N15 | Season's end | Counting the QB's runs helping the QB layer on both seasons |
 | N09 | Season's end | Our live chance falling behind ESPN's on either season, or timeouts left helping it |
 | I08 | Season's end | Records catching the pick on time in doubt |
+| I09 | A few nights | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
