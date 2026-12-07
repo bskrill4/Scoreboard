@@ -78,10 +78,13 @@ range for the change; when it includes 0, the change is within noise.
 | N15 | Dec 4 | NFL QB layer counting a quarterback's designed runs (and scrambles logged as runs) with his dropbacks | Mixed: 2025 +0.0009 / +0.0031 / +0.0033 (35 / 38 / 40 plays), 2026 −0.0002 / −0.0008 / −0.0008; the 38-play gain on 2025 beyond noise | Rejected; `tune.qbRuns` switch; **Re-run** |
 | N09 | Dec 2 | Our own live NFL win chance: lead + the ball's expected points + the pre-game line (margin + QB) fading with the clock | Beats ESPN's on both seasons, every snap (+0.003 / +0.018 log-loss, the second just short of noise); without our line it's worse early; the betting spread as the line does worse than ours | **Adopted** (engine, where a game has a pick); **Re-run** |
 | N10 | Dec 2 | Fourth downs: go, kick or punt priced in expected points | Conversion, field-goal and punt fits agree across seasons within a few points (1,426 tries, 1,678 kicks, 3,237 punts) | **Built** (Focus mode; descriptive) |
+| N16 | Dec 7 | NFL best bet: is the uncapped bet (no $50 edge cap) worth keeping? | Backtest on closing moneylines: where the two differ the uncapped bet is +8.1 / +0.8 units (11 / 4 slates, avg +450 to +500), noise; the model gives the market's 75%+ favorites 75% / 81% against the market's 81% / 83% (they won 81% / 79%) and loses to the market there on both seasons. Live: 1 differing slate (MIA +1060, lost, beat the close by 90 cents) | Kept, shown as a shadow (the user's call, Dec 7: capped is the basis); **Re-run** |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
 | S04 | Nov 25 | Soccer BONES and xBONES: keeper credit and the shape of the numbers | Charging keepers for every shot's missing xG made them −60 for 3 conceded; on-target rate fixes it (net +2.5 a match) | **Adopted** (on probation; no backtest yet) |
+| C01 | Dec 6 | College football: our projected playoff field against the committee's final bracket | Same 12 teams, same fifth champion (Boise State); 7 of 12 seeds differ: title-game winners moved up (Wake Forest 7 → 4 and a bye, Indiana 11 → 9), losers down (Texas 3 → 5, Texas Tech 9 → 10) | Informational; led to C02 and playoff-game stakes (both taken up, the user's call) |
+| C02 | Dec 6 | College football: re-rank after title weekend (winner up, loser down, more for an upset) before seeding | Fit on 2015–2025: out of sample the seed error falls from 1.25 to 0.74 places a team (+0.51, 90% +0.27 to +0.76), byes missed 9 → 5, field misses 7 → 4; better in 8 of 11 seasons, worse in 1. 2026 (held out): byes right, error 1.09 → 0.73 | **Adopted** (winner −2.5, loser +1.5, upset ±2); **Re-run** next December |
 
 ## The tests
 
@@ -899,6 +902,36 @@ each, and the difference bootstrapped by game.
 50%. Sunday Dec 6 at noon: JAX–CHI (50%) 37, ahead of SF–NYG 33; the Plan builds the day on JAX–CHI, CAR–MIN,
 HOU–PIT. **Re-run** at the season's end.
 
+### I09: A finish bonus outside the matchup terms (Dec 7)
+**Basis.** Dec 6, 4 PM NFL window: PHI 38–39 ARI with 1:16 left rated 56–64, under BUF–NE (65–73) with 7–9 minutes
+left. Crunch time lives inside tension (capped at 1, weight 0.42), so a finish gains only a few points on a close
+mid-4th game, while quality, stars and stakes handed BUF–NE about 24 points (quality .84 vs .15, stars .44 vs 0,
+stakes 6.9 vs 0.6).
+**Procedure.** `crunchOf(g)` split out of `tension()` and exposed as `parts.crunch` (0 outside crunch time; up to
+0.95 × doubt × nearness at the horn). A test switch `CRUNCH.bonus` adds bonus × crunch index points outside the
+matchup, stars and stakes terms (default 0: no change). Replays with `SB.watch.rate` wrapped to capture every live
+game's index and parts: Dec 6 5:46 PM to the end (519 snapshots with 2+ live games, 30×) and Dec 5 1:53 PM to 1 AM
+(1,158 snapshots, 60×). Each bonus scored offline from the captured parts. A finish = crunch ≥ 0.7.
+**Result.**
+
+| Bonus | Dec 6: finish not on top (of 114) | Dec 6: top changed | Dec 5: finish not on top (of 145) | Dec 5: top changed |
+|---|---|---|---|---|
+| 0 | 32 | — | 1 | — |
+| 5 | 21 | 16 | 0 | 1 |
+| 10 | 17 | 39 | 0 | 6 |
+| **15** | **11** | **50** | **0** | **8** |
+| 20 | 8 | 58 | 0 | 8 |
+| 25 | 6 | 64 | 0 | 9 |
+
+Every distinct top change at 15 is a game in crunch time (most often its last 2 minutes) taking over from a mid-game
+one: PHI–ARI over BUF–NE at the finish; NSH–STL 3–4 late over mid-game NBA; LAC–MIN 102–101 over a tied OTT–MTL second
+period; OTT–MTL 2–1 late over SNF early; WPG–VGK 2–3 late over a tied COL–NYR. Two flips were between two finishes
+(LAL–OKC 106–107 vs NCSU–TENN 76–76), both fair. The 11 left at 15 on Dec 6 are LAL–OKC's last minutes holding off
+NCSU–TENN's (a finish under a finish with stars). At 20, SNF tied 10–10 in the 4th loses to BUF–SEA's last 2 minutes
+in hockey, the first change that looks like a judgment call; at 25 finishes start reordering among themselves.
+**Status.** **Adopted** at 15 (the user's call, Dec 7; js/watch.js `CRUNCH.bonus`, 0 turns it off). **Re-run**
+after a few nights.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -1568,6 +1601,135 @@ QBs log under 15 runs; the ranking barely changes.
 **Status.** **Rejected:** helps 2025 (beyond noise at 38 plays), not 2026. `tune.qbRuns` stays false (a switch).
 **Re-run** at the season's end, with a full 2026.
 
+### N16: The uncapped NFL best bet (Dec 7)
+**Basis.** The desk's Dec 6 review: the uncapped NFL best bet keeps landing on long shots (MIA +810, then +1060 at
+the lock, on Dec 6's slate). Is it worth keeping? The capped bet stops at a $50 edge per $100 (`EDGE_CAP`).
+**Procedure.** `SB.nflStat.run({ year: 2026, variants: { margin, qb } })` (the QB layer as adopted, scale fit on the
+other season), each game's closing moneylines from the loader (2026: 143 games with week 13; 2025: the 92 with
+lines, 81 from week 4). A slate is a day of kickoffs, as live; on each, the highest-EV side with EV > 0, capped (EV
+≤ 50) and uncapped. Flat 1 unit a bet. Then the model against the market (no-vig closing moneylines) on games whose
+favorite the market had at 75%+. The backtest knows who started (as N04), and closing prices leave no closing line
+value to measure. Saved in localStorage `sb.nflTest.bestBetCap`, `sb.nflTest.longshotCalib`.
+**Result.** Best bets, margin + QB (units, record):
+
+| | 2026 (22–25 slates) | 2025 (14 slates) |
+|---|---|---|
+| Capped | +7.4 (12–10, avg +99) | +8.5 (8–6, avg +102) |
+| Uncapped | +18.5 (14–11, avg +228) | +3.5 (7–7, avg +165) |
+| Only the slates where they differ, uncapped | +8.1 (4–7, avg +453, 4.3 wins expected) | +0.8 (2–2, avg +496) |
+| Every +EV side at +300 or longer | +3.6 (4 of 18, 4.7 expected) | −3.5 (2 of 13, 2.9 expected) |
+
+On margin alone the differing slates go +9.6 / −6.0 (0–6 last season). The market's 75%+ favorites (31 / 29
+games): the market gave them 81.2% / 82.5%, the model 74.9% / 80.9%, and they won 80.6% / 79.3%; the model's
+log-loss there is worse than the market's by 0.022 / 0.025 a game. Where the model sees a long shot's value, it's
+mostly the model's own compression at the extremes (one scale, 7.75, for every gap), not information.
+Live so far (Nov 30–Dec 6): capped and uncapped picked the same side on 3 of 4 slates (CAR +159 won, KC −110 won;
+Dec 7 DAL +236 pending); on Dec 6 capped JAX +144 lost and closed +151 (the price drifted away from us), uncapped
+MIA +1060 lost and closed +970 (it beat the close).
+**Status.** **Kept as a shadow** (the user's call, Dec 7): it stays shown and tracked, the capped bet is the basis, and it
+only counts if it starts beating the capped one. The units favor neither on the slates where they differ (a few long shots
+landing decide them), and the market is better calibrated than the model on lopsided games on both seasons. A fix on the model side (a scale that lets
+big gaps go further) would need its own backtest. **Re-run** at the season's end and weekly with N05's grade.
+
+## College football
+
+Started Dec 6: the playoff projection (`js/standings-cfb.js`) against the committee. The projection seeds the field
+by the committee's latest ranking, held fixed: the five best-ranked conference champions are in, then the
+best-ranked teams left; a champion outside the Top 25 is placed by our rating. It doesn't model the committee
+re-ranking teams after a game, title weekend included.
+
+### C01: Our projected field against the committee's bracket (Dec 6)
+**Basis.** The first real check of the field rule. The user's view: seeding is a fool's errand, but it shows how
+our rule values things against the committee's.
+**Procedure.** Our field after every title game was played (seeds from the Dec 1 committee ranking, the actual
+champions) against the committee's final bracket, released Dec 6.
+**Result.**
+
+| Seed | Ours | Committee | Move | Title weekend |
+|---|---|---|---|---|
+| 1 | Georgia | Georgia | – | Won SEC, 34-17 over Texas |
+| 2 | Utah | Utah | – | Won Big 12, 34-33 over Texas Tech |
+| 3 | Texas | Notre Dame | ND +1 | Notre Dame idle (independent) |
+| 4 | Notre Dame | **Wake Forest** | WF +3 | Won ACC, 34-31 over Miami |
+| 5 | Tennessee | Texas | Texas −2 | Lost SEC title |
+| 6 | Miami | Tennessee | Tenn −1 | Idle |
+| 7 | Wake Forest | Miami | Miami −1 | Lost ACC title |
+| 8 | BYU | BYU | – | Idle |
+| 9 | Texas Tech | Indiana | IU +2 | Won Big Ten, 31-21 over UCLA |
+| 10 | Iowa | Texas Tech | TT −1 | Lost Big 12 title |
+| 11 | Indiana | Iowa | – | Idle |
+| 12 | Boise State | Boise State | – | Won Pac-12 (the fifth champion) |
+
+- **In and out:** the same 12 teams. The five automatic bids match (SEC, Big 12, ACC, Big Ten, Pac-12), including
+  our call that Boise State would be the fifth champion ahead of Georgia Southern, New Mexico, Jacksonville State,
+  Toledo and UTSA. The committee left all five of those out as well.
+- **Bracket shape:** the same pairings (5–12 to 4, 8–9 to 1, 6–11 to 3, 7–10 to 2; 4/5/12 meets 1/8/9 in the
+  semifinal).
+- **Seeds:** 7 of 12 differ, all from the committee re-ranking after the title games. Winners moved up (Wake Forest
+  three spots, Indiana two) and losers moved down (Texas two, Texas Tech one). Idle teams moved only when a title
+  game's winner or loser passed them. Utah and Georgia won but had no room to climb.
+- **Byes:** one difference that matters. The committee gave the #4 bye to Wake Forest, where we had Texas. A
+  three-point ACC title win was worth three seed lines and a bye, while Texas's 17-point loss to #1 Georgia cost it
+  two lines and its bye. Under our rule, a title game moves only the automatic bids, never the seeds.
+- **What it says:** the committee counts the last game heavily. A title game it rates as a quality win (or loss)
+  moves teams one to three spots, so our stakes undervalued both games: the ACC title game for Wake Forest's bye,
+  and the SEC title game for Texas's.
+- **Stakes log (side check):** the backed-up `sb.stakesLog` (ledger, Dec 6 8:22 CT) has no college football
+  entries, so none of this weekend's title games was recorded. The log only started Dec 5. It also won't fill
+  for playoff games: the projection loads only regular-season weeks (season type 2, which includes the title
+  games) and prices only unplayed title games. Bowl and playoff games (season type 3) never get stakes, live or in
+  a replay. Bowls outside the playoff should be zero; playoff games shouldn't.
+
+**Status.** Informational. Both proposals were taken up the same day (the user's call): the re-rank as C02, and
+playoff-game stakes, built. The proposals as written:
+1. **A title-weekend re-rank:** before seeding, move each title game's winner up and its loser down by an amount
+   fit on past seasons: ESPN's CFP rankings, 2014–2025, the ranking before title weekend against the final one.
+   Judge it on seed error and, above all, on byes. One bracket (this one) can't settle it.
+2. **Playoff-game stakes:** once the field is set, load season type 3 and price each playoff game by the swing in
+   each team's title chance. The bracket math in `finish()` (`P.knockout`) already computes that.
+
+**Re-run** next December with the 2027 bracket.
+
+### C02: Re-rank after title weekend (Dec 6)
+**Basis.** C01: every seed difference came from the committee moving title-game winners up and losers down, and
+one of them moved a bye (Wake Forest's). Our rule held the ranking fixed.
+**Procedure.** ESPN's committee rankings for 2015–2025: for each season, the last ranking before title weekend,
+the final one, and every FBS title game between them (2014 has no dated rankings in the feed; 2020's title
+weekend was Dec 19). The rule: each ranked team's score is its rank. A title game's winner gets −a, its loser
++b, and when the winner was ranked below the loser, u more each way. Then sort by score, ties by the old rank.
+Unranked teams stay unranked. Grid over a 0–4, b 0–6, u 0–4 in halves, graded on the final top 12: mean places
+off a team, top-4 teams missed (byes), top-12 teams missed (the field). Leave one season out; a 90% bootstrap
+over seasons. Scripts: `tools/cfp/pull.js`, `tools/cfp/fit.js`. Then 2026 as a holdout: the Dec 1 ranking against today's bracket (seeds 1–11; Boise State's 12 is
+a champion's place, not a rank).
+**Result.** The fit, nearly the same in every season left out: a 2.5, b 1.5, u 2.
+
+| Out of sample (11 seasons) | Fixed ranking (ours) | Re-rank |
+|---|---|---|
+| Places off, a top-12 team | 1.25 | **0.74** |
+| Byes missed (of 44) | 9 | **5** |
+| Field missed (of 132) | 7 | **4** |
+| Exact seeds (of 132) | 49 | **67** |
+
+The gain is +0.51 places a team (90% +0.27 to +0.76); better in 8 seasons, level in 2, worse in 1 (2025, 0.50
+→ 0.67). Raw moves: title winners rose 1.3 places on average and losers fell 2.0. Upsets moved both teams about 3
+places, favorites' wins about 1. On 2026 the rule gives Georgia, Utah, Wake Forest, Notre Dame, Texas, Tennessee,
+BYU, Indiana, Miami, Iowa, Texas Tech, Boise State. Both byes are right (Wake Forest and Notre Dame swapped at 3–4),
+and the error falls from 1.09 to 0.73.
+**Built** (`js/standings-cfb.js` `seedOrder`, `RERANK`). A title game moves the seeds only if it was played after
+the ranking came out (ESPN's ranking date), in the simulation's runs, the title games' stakes and the bracket
+shown. Before title weekend, the ACC, SEC and Big 12 title games between teams already in the field had no title
+stakes (a win or a loss changed no automatic bid). With the Dec 1 ranking they carry 4 to 13 points of title
+chance between the two teams. Also fixed (`js/api.js`): on selection day ESPN swaps the committee's Top 25 for
+the bracket's 12 seeds ("CFP Seedings"), and the feed fell back to the AP poll. It now takes the seeds as 1–12
+and the AP poll for 13–25 in its order.
+**Playoff-game stakes built (the user's call):** the projection now loads the postseason. Once every title game is
+played the field is set: the bracket is played out exactly, with the playoff games already played as they went,
+and each playoff game left is priced by what a win over a loss does to each team's title chance (cWPA's level).
+Bowls outside the playoff stay at none. Checked on a mock first round (ESPN hasn't filled the games yet): the
+first-round games carry 4–11 points of title chance a team.
+**Status.** **Adopted** (the user's call, backed by the backtest). **Re-run** next December with the 2027 bracket,
+and refit with each new season.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1586,6 +1748,7 @@ QBs log under 15 runs; the ranking barely changes.
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |
 | T24 | Mid-December | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
+| T35 | Mid-December, with T33 | Zero-sum rebounding (by position) beating V2 without it on both seasons: turn `V3.on.reb` back on |
 | T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
 | I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
 | I06 | A few nights | A comeback from 5–10% losing the top spot to a duller game while it happened |
@@ -1606,4 +1769,8 @@ QBs log under 15 runs; the ranking barely changes.
 | N13 | Season's end, with N11 | A corps term (level or change) helping margin + QB on the season it wasn't fit on |
 | N15 | Season's end | Counting the QB's runs helping the QB layer on both seasons |
 | N09 | Season's end | Our live chance falling behind ESPN's on either season, or timeouts left helping it |
+| N16 | Season's end (and weekly with N05) | The uncapped NFL bet beating the capped one on slates where they differ, in units and closing line value, on both seasons and live |
 | I08 | Season's end | Records catching the pick on time in doubt |
+| I09 | A few nights | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
+| C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
+| C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |

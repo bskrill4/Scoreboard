@@ -80,7 +80,10 @@
   // seconds left, down 8): just over 5% bought the whole crunch floor, so a game
   // all but over outrated every close finish of the night for a possession. Now
   // the floor fades from 10%, the same 1% bottom.
-  const CRUNCH = { sec: 120, floor: 0.6, top: 0.95, full: 0.1, none: 0.01, fade: 1 };
+  // bonus (I09, Dec 7): index points × the crunch value, added outside the matchup,
+  // stars and stakes terms, so a finish in doubt can outrank a better matchup's
+  // quieter minutes. 15 since Dec 7 (the user's call; 0 turns it off).
+  const CRUNCH = { sec: 120, floor: 0.6, top: 0.95, full: 0.1, none: 0.01, fade: 1, bonus: 15 };
   // How much doubt is left: 1 while the trailing side is `full`+ to come back,
   // 0 at `none`. Hockey, one goal down in regulation: what makes the extra-
   // attacker minutes worth watching is the tying goal, and a tie is only a
@@ -154,6 +157,13 @@
     const late = g.period > cfg.periods ? 1.1 : 0.4 + 0.6 * Math.pow(progressOf(g), cfg.lateExp || 1.6);
     // Crunch time (see CRUNCH): a close game late is must-watch even when the
     // favorite is 85% to hold on, and more so the closer the horn.
+    return clamp01(Math.max(close * late, crunchOf(g)));
+  }
+  // The crunch-time term on its own (0 outside crunch time).
+  function crunchOf(g) {
+    const cfg = SPORT[g.league];
+    if (g.state !== 'live') return 0;
+    const margin = Math.abs(g.home.score - g.away.score);
     const doubt = doubtOf(g);
     const win = cfg.crunchSec || CRUNCH.sec;
     // Overtime (since Nov 24): crunch time counts down to the end of the overtime
@@ -165,11 +175,9 @@
     const left = inOT ? cfg.otSec - ((g.elapsed - g.reg) % cfg.otSec) : g.reg - g.elapsed;
     const cm = cfg.crunchMargin ?? cfg.oneScore;
     const near = margin <= cm ? 1 : clamp01(1 - (margin - cm) / (cm * CRUNCH.fade));
-    const crunch =
-      (g.period <= cfg.periods || inOT) && left <= win && near > 0
-        ? (CRUNCH.floor + (CRUNCH.top - CRUNCH.floor) * (1 - left / win)) * doubt * near
-        : 0;
-    return clamp01(Math.max(close * late, crunch));
+    return (g.period <= cfg.periods || inOT) && left <= win && near > 0
+      ? (CRUNCH.floor + (CRUNCH.top - CRUNCH.floor) * (1 - left / win)) * doubt * near
+      : 0;
   }
 
   // Upset alert (ranked leagues): an unranked team within UPSET.margin of a top-
@@ -500,7 +508,10 @@
     // My teams (js/myteams.js): a small boost while a starred team's game is
     // live and still in doubt. It fades with the doubt, so a blowout gets none.
     const mine = g.mine?.length && g.state === 'live' ? Math.round(MY_TEAM.bonus * doubtOf(g)) : 0;
+    // Finish bonus (I09): the crunch term again, outside the matchup terms.
+    const crunch = crunchOf(g);
     const index = Math.round(
+      CRUNCH.bonus * crunch +
       goldBonus +
       mine +
       run +
@@ -581,9 +592,9 @@
     return {
       index: Math.max(0, Math.min(99, index)),
       reasons,
-      parts: { tension: t, volatility: vol, quality: q, stars: s.score, performance: perf.score, upset: up.score, run, redZone, ranked: ranked.bonus, cup: cup.bonus, stakes, alive, mine },
+      parts: { tension: t, volatility: vol, quality: q, stars: s.score, performance: perf.score, upset: up.score, crunch, run, redZone, ranked: ranked.bonus, cup: cup.bonus, stakes, alive, mine },
     };
   }
 
-  SB.watch = { STAKES, PRE_PICK, stakesBonus, FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET };
+  SB.watch = { STAKES, PRE_PICK, stakesBonus, FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET, CRUNCH };
 })();
