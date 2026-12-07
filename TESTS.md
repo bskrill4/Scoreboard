@@ -78,6 +78,7 @@ range for the change; when it includes 0, the change is within noise.
 | N15 | Dec 4 | NFL QB layer counting a quarterback's designed runs (and scrambles logged as runs) with his dropbacks | Mixed: 2025 +0.0009 / +0.0031 / +0.0033 (35 / 38 / 40 plays), 2026 −0.0002 / −0.0008 / −0.0008; the 38-play gain on 2025 beyond noise | Rejected; `tune.qbRuns` switch; **Re-run** |
 | N09 | Dec 2 | Our own live NFL win chance: lead + the ball's expected points + the pre-game line (margin + QB) fading with the clock | Beats ESPN's on both seasons, every snap (+0.003 / +0.018 log-loss, the second just short of noise); without our line it's worse early; the betting spread as the line does worse than ours | **Adopted** (engine, where a game has a pick); **Re-run** |
 | N10 | Dec 2 | Fourth downs: go, kick or punt priced in expected points | Conversion, field-goal and punt fits agree across seasons within a few points (1,426 tries, 1,678 kicks, 3,237 punts) | **Built** (Focus mode; descriptive) |
+| N16 | Dec 7 | NFL best bet: is the uncapped bet (no $50 edge cap) worth keeping? | Backtest on closing moneylines: where the two differ the uncapped bet is +8.1 / +0.8 units (11 / 4 slates, avg +450 to +500), noise; the model gives the market's 75%+ favorites 75% / 81% against the market's 81% / 83% (they won 81% / 79%) and loses to the market there on both seasons. Live: 1 differing slate (MIA +1060, lost, beat the close by 90 cents) | Kept, shown as a shadow (the user's call, Dec 7: capped is the basis); **Re-run** |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -1598,6 +1599,36 @@ QBs log under 15 runs; the ranking barely changes.
 **Status.** **Rejected:** helps 2025 (beyond noise at 38 plays), not 2026. `tune.qbRuns` stays false (a switch).
 **Re-run** at the season's end, with a full 2026.
 
+### N16: The uncapped NFL best bet (Dec 7)
+**Basis.** The desk's Dec 6 review: the uncapped NFL best bet keeps landing on long shots (MIA +810, then +1060 at
+the lock, on Dec 6's slate). Is it worth keeping? The capped bet stops at a $50 edge per $100 (`EDGE_CAP`).
+**Procedure.** `SB.nflStat.run({ year: 2026, variants: { margin, qb } })` (the QB layer as adopted, scale fit on the
+other season), each game's closing moneylines from the loader (2026: 143 games with week 13; 2025: the 92 with
+lines, 81 from week 4). A slate is a day of kickoffs, as live; on each, the highest-EV side with EV > 0, capped (EV
+≤ 50) and uncapped. Flat 1 unit a bet. Then the model against the market (no-vig closing moneylines) on games whose
+favorite the market had at 75%+. The backtest knows who started (as N04), and closing prices leave no closing line
+value to measure. Saved in localStorage `sb.nflTest.bestBetCap`, `sb.nflTest.longshotCalib`.
+**Result.** Best bets, margin + QB (units, record):
+
+| | 2026 (22–25 slates) | 2025 (14 slates) |
+|---|---|---|
+| Capped | +7.4 (12–10, avg +99) | +8.5 (8–6, avg +102) |
+| Uncapped | +18.5 (14–11, avg +228) | +3.5 (7–7, avg +165) |
+| Only the slates where they differ, uncapped | +8.1 (4–7, avg +453, 4.3 wins expected) | +0.8 (2–2, avg +496) |
+| Every +EV side at +300 or longer | +3.6 (4 of 18, 4.7 expected) | −3.5 (2 of 13, 2.9 expected) |
+
+On margin alone the differing slates go +9.6 / −6.0 (0–6 last season). The market's 75%+ favorites (31 / 29
+games): the market gave them 81.2% / 82.5%, the model 74.9% / 80.9%, and they won 80.6% / 79.3%; the model's
+log-loss there is worse than the market's by 0.022 / 0.025 a game. Where the model sees a long shot's value, it's
+mostly the model's own compression at the extremes (one scale, 7.75, for every gap), not information.
+Live so far (Nov 30–Dec 6): capped and uncapped picked the same side on 3 of 4 slates (CAR +159 won, KC −110 won;
+Dec 7 DAL +236 pending); on Dec 6 capped JAX +144 lost and closed +151 (the price drifted away from us), uncapped
+MIA +1060 lost and closed +970 (it beat the close).
+**Status.** **Kept as a shadow** (the user's call, Dec 7): it stays shown and tracked, the capped bet is the basis, and it
+only counts if it starts beating the capped one. The units favor neither on the slates where they differ (a few long shots
+landing decide them), and the market is better calibrated than the model on lopsided games on both seasons. A fix on the model side (a scale that lets
+big gaps go further) would need its own backtest. **Re-run** at the season's end and weekly with N05's grade.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1636,5 +1667,6 @@ QBs log under 15 runs; the ranking barely changes.
 | N13 | Season's end, with N11 | A corps term (level or change) helping margin + QB on the season it wasn't fit on |
 | N15 | Season's end | Counting the QB's runs helping the QB layer on both seasons |
 | N09 | Season's end | Our live chance falling behind ESPN's on either season, or timeouts left helping it |
+| N16 | Season's end (and weekly with N05) | The uncapped NFL bet beating the capped one on slates where they differ, in units and closing line value, on both seasons and live |
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | A few nights | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
