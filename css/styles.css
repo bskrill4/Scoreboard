@@ -2418,6 +2418,22 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 .cfb-side[disabled] { cursor: default; }
 .cfb-clear { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .cfb-clear:hover { border-color: var(--dim); }
+/* College football postseason, week by week (since Dec 8): playoff games apart from bowls. */
+.cfb-weeknav button[disabled] { opacity: .35; cursor: default; }
+.cfb-grp { margin: 12px 0 6px; font-size: 11px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
+.cfb-grp.cfp { color: var(--yellow); }
+.cfb-pgames { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
+.cfb-pmatch, .cfb-bmatch { display: grid; gap: 2px; }
+.cfb-pmatch { border-color: color-mix(in srgb, var(--yellow) 55%, var(--line)); }
+.cfb-pmatch h4, .cfb-bmatch h4 { margin: 0 0 2px; font-size: 11px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+.cfb-pmatch h4 { color: var(--yellow); }
+.cfb-pmatch h4 small, .cfb-bmatch h4 small { color: var(--dim); font-weight: 600; letter-spacing: 0; text-transform: none; margin-left: 4px; }
+.cfb-bmatch h4 { color: var(--dim); letter-spacing: .04em; text-transform: none; }
+.br-team b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.br-team b small { color: var(--dim); font-weight: 800; }
+.br-match small.cfb-stake { margin: 0 0 3px 44px; font-size: 10px; }
+.cfb-what { margin-left: 5px; padding: 0 5px; border: 1px solid var(--line); border-radius: 999px; font-style: normal; font-size: 10px; font-weight: 800; color: var(--dim); }
+.cfb-what.cfp { border-color: var(--yellow); color: var(--yellow); }
 /* Champions League bracket (js/standings-ucl.js; since Nov 29) */
 .ucl-bracket .br-team span { display: none; }
 .so-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

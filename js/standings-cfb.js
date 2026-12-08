@@ -21,6 +21,12 @@
 //  - The playoff (since Dec 6): once every title game is played the field is
 //    set; the bracket is played out exactly with the playoff games played so
 //    far, and each one left gets stakes (its swing in the title chances).
+//  - Week by week through the postseason (since Dec 8): once the field is set
+//    the page shows a week at a time (Tuesday to Monday): the week's playoff
+//    games (round, seeds, title chance with a win or a loss) apart from its
+//    bowls (the chance to win the game; nothing else rides on them), then the
+//    bracket and the Top 25 with each team's bowl or playoff game. The title-game
+//    picks and the conference races drop out.
 //  - Title games (since Nov 29): pick a winner and everything re-runs with it
 //    (picks kept in memory; the projection without them stays apart for the
 //    stakes, js/stakes.js).
@@ -133,13 +139,18 @@
       return g;
     });
   }
-  // The playoff's games: parseWeek's, with the round from ESPN's note.
+  // The postseason's games (since Dec 8, bowls too): parseWeek's, with ESPN's
+  // note (the bowl's name), whether it's a playoff game (cfp) and its round.
   function parsePost(j) {
     const ev = new Map((j.events || []).map((e) => [e.id, e]));
-    return parseWeek(j)
-      .map((g) => ({ ...g, note: ((ev.get(g.id)?.competitions?.[0]?.notes || []).map((n) => n.headline || '').join(' ')) }))
-      .filter((g) => /college football playoff/i.test(g.note))
-      .map(({ title, ...g }) => g);
+    return parseWeek(j).map(({ title, ...g }) => {
+      const note = (ev.get(g.id)?.competitions?.[0]?.notes || []).map((n) => n.headline || '').join(' ') || ev.get(g.id)?.name || 'Bowl';
+      const cfp = /college football playoff/i.test(note);
+      const round = !cfp ? '' : /first round/i.test(note) ? 'First round' : /quarterfinal/i.test(note) ? 'Quarterfinal' : /semifinal/i.test(note) ? 'Semifinal' : /national championship/i.test(note) ? 'National championship' : 'Playoff';
+      // The bowl hosting a playoff game ("... at the Vrbo Fiesta Bowl").
+      const bowl = cfp ? (/ at the (.+)$/i.exec(note)?.[1] || '') : note;
+      return { ...g, note, cfp, round, bowl };
+    });
   }
   async function loadGames() {
     if (games.loading) return;
@@ -387,7 +398,7 @@
     // is set, so the bracket is played out exactly, with the playoff games already
     // played as they went. Each playoff game left is priced both ways: what a win
     // over a loss does to each team's chance of the national title (cWPA's stakes).
-    const cfp = games.post.filter((g) => T.has(g.home) && T.has(g.away));
+    const cfp = games.post.filter((g) => g.cfp && T.has(g.home) && T.has(g.away));
     const setField = !slate.length && [...titles.values()].every((tg) => tg.done && !tg.picked);
     const field0 = setField ? seeded([...titles.values()].map((tg) => tg.done), [...titles.values()].filter((tg) => tg.fixed.length === 2 && moves(tg.game)).map((tg) => ({ w: tg.done, l: tg.fixed.find((id) => id !== tg.done) }))) : null;
     const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -531,6 +542,10 @@
     const out = [...state.teams.values()].filter((t) => rankOf(t.id) != null && !seedOf.has(t.id)).sort(F.byRank()).slice(0, 4);
     const src = state.ranks?.seeds ? 'the committee’s bracket' : state.ranks?.source === 'CFP' ? 'the committee’s rankings' : 'the AP poll (the committee hasn’t ranked yet)';
     const moved = shownResults(X, mode).length;
+    if (X.playoff?.set) return `<div class="st-brhead"><h3 class="ptable-sub st-sub">The bracket <small>the committee’s seeds; a game played shows its winner, one to come its favorite</small></h3></div>
+      <div class="bracket cfb-bracket"><section class="br-conf"><div class="br-grid">
+        ${col('First round', fr)}${col('Quarterfinals', qf)}${col('Semifinals', sf)}${col('Final', [fin])}
+      </div></section></div>`;
     return `<div class="st-brhead"><h3 class="ptable-sub st-sub">The playoff field <small>${mode === 'projected' ? 'with each conference’s most likely champion' : 'if the season ended today'}${picks.size ? ` · with your ${picks.size === 1 ? 'pick' : `${picks.size} picks`}` : ''}</small></h3>${seg}</div>
       <div class="bracket cfb-bracket"><section class="br-conf"><div class="br-grid">
         ${col('First round', fr)}${col('Quarterfinals', qf)}${col('Semifinals', sf)}${col('Final', [fin])}
@@ -545,6 +560,12 @@
   function weekGame(id) {
     const now = Date.now();
     let best = null;
+    // Once the field is set (since Dec 8): the team's bowl or playoff game, the
+    // next one to play (or the last one played).
+    if (projected()?.playoff?.set) {
+      const mine = games.post.filter((g) => g.home === id || g.away === id).sort((a, b) => a.start - b.start);
+      return mine.find((g) => g.state !== 'post') || mine[mine.length - 1] || null;
+    }
     for (const list of games.weeks.values())
       for (const g of list) {
         if (g.home !== id && g.away !== id) continue;
@@ -558,12 +579,16 @@
     if (!g) return '<td class="cfb-next"><small>—</small></td>';
     const home = g.home === t.id;
     const opp = state.teams.get(home ? g.away : g.home);
-    const oppName = opp ? `${rankOf(opp.id) ? `${rankOf(opp.id)} ` : ''}${opp.short}` : 'FCS';
-    const vs = `${g.neutral ? 'vs' : home ? 'vs' : 'at'} ${esc(oppName)}`;
+    // A postseason spot ESPN hasn't filled (a bye's quarterfinal) is TBD, not an FCS team.
+    const tbd = !opp && g.bowl != null && !/^\d+$/.test(home ? g.away : g.home);
+    const oppName = opp ? `${rankOf(opp.id) ? `${rankOf(opp.id)} ` : ''}${opp.short}` : tbd ? 'TBD' : 'FCS';
+    const when = g.bowl != null && g.state === 'pre' ? ` · ${new Date(g.start).toLocaleDateString([], { month: 'short', day: 'numeric' })}` : '';
+    const vs = `${g.neutral ? 'vs' : home ? 'vs' : 'at'} ${esc(oppName)}${g.bowl != null ? `<i class="cfb-what${g.cfp ? ' cfp' : ''}" title="${esc(g.note)}">${esc(g.cfp ? g.round : 'Bowl')}</i>` : ''}${when}`;
     if (g.state === 'post') {
       const [me, them] = home ? [g.hs, g.as] : [g.as, g.hs];
       return `<td class="cfb-next"><b class="${me > them ? 'pos' : 'neg'}">${me > them ? 'W' : 'L'} ${me}-${them}</b> <small>${vs}</small></td>`;
     }
+    if (tbd) return `<td class="cfb-next"><small>${vs}</small></td>`;
     const p = winP(X.M, g.home, g.away, g.neutral);
     const mine = home ? p : 1 - p;
     const live = g.state === 'in' ? `<b>${home ? g.hs : g.as}-${home ? g.as : g.hs}</b> ` : '';
@@ -594,7 +619,7 @@
         <th class="num" title="Chance of winning the conference">Champion</th>
         <th class="num" title="Chance of making the playoff: the field rebuilt from each run's conference champions, with today's rankings">Playoff</th>
         <th class="num" title="Chance of winning the national title: the playoff played out in each run">Title</th>
-        <th title="This week's game, and the chance to win it before kickoff">This week</th>
+        <th title="${X.playoff?.set ? 'Its bowl or playoff game (the next one; once played, the result), and the chance to win it before kickoff' : 'This week’s game, and the chance to win it before kickoff'}">${X.playoff?.set ? 'Postseason' : 'This week'}</th>
       </tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   // The title games, to pick (since Nov 29). Each side: its chance to win, and
@@ -647,6 +672,86 @@
     };
     return `<h3 class="ptable-sub st-sub">Conference races <small>${P.RUNS.toLocaleString()} runs of the ${X.left} conference games left and the title games</small></h3><div class="cfb-races">${confs.map(card).join('')}</div>`;
   }
+  // ---------- the postseason, week by week (since Dec 8) ----------
+  // Weeks run Tuesday to Monday (college football's), in local time.
+  let postWeek = null; // the week shown (its Tuesday, ms); null: this week
+  const tuesday = (t) => {
+    const d = new Date(t);
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 5) % 7));
+    return +d;
+  };
+  function postWeeks() {
+    const weeks = new Map();
+    for (const g of games.post.slice().sort((a, b) => a.start - b.start)) {
+      const k = tuesday(g.start);
+      if (!weeks.has(k)) weeks.set(k, []);
+      weeks.get(k).push(g);
+    }
+    return weeks;
+  }
+  // This week: the one with today in it, or the next one with games (bowl season
+  // starts mid-December), or past the last, the last.
+  function thisPostWeek(keys) {
+    const now = tuesday(Date.now());
+    return keys.find((k) => k >= now) ?? keys[keys.length - 1];
+  }
+  function postWeekHTML(X) {
+    const weeks = postWeeks();
+    const keys = [...weeks.keys()];
+    if (!keys.length) return '';
+    const cur = thisPostWeek(keys);
+    const k = keys.includes(postWeek) ? postWeek : cur;
+    const i = keys.indexOf(k);
+    const list = weeks.get(k);
+    const P = SB.proj;
+    const day = (t, opts = { weekday: 'short', month: 'short', day: 'numeric' }) => new Date(t).toLocaleDateString([], opts);
+    const end = new Date(k);
+    end.setDate(end.getDate() + 6);
+    const seedOf = new Map((X.playoff.seeds || []).map((id, n) => [id, n + 1]));
+    const team = (id) => state.teams.get(id);
+    const label = (id) => {
+      const t = team(id);
+      if (!t) return '<b>TBD</b>';
+      return `${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<b>${rankOf(id) && !seedOf.has(id) ? `<small>${rankOf(id)}</small> ` : ''}${esc(t.short)}</b>`;
+    };
+    // A game's two sides: before it, each team's chance; during, the score; after, the result.
+    const sides = (g, extra = () => '') =>
+      [g.away, g.home]
+        .map((id) => {
+          const home = id === g.home;
+          const known = team(g.home) && team(g.away);
+          const p = known ? winP(X.M, g.home, g.away, g.neutral) : NaN;
+          const mine = home ? p : 1 - p;
+          const won = g.state === 'post' && (home ? g.hs > g.as : g.as > g.hs);
+          const right = g.state === 'pre' ? (known ? `${Math.round(mine * 100)}%` : '') : home ? g.hs : g.as;
+          return `<div class="br-team${won || (g.state === 'pre' && mine > 0.5) ? ' won' : ''}"${team(id) && SB.drawers ? SB.drawers.team('ncaaf', team(id)) : ''}><i>${seedOf.get(id) || ''}</i>${label(id)}<span>${team(id) ? `${team(id).w}-${team(id).l}` : ''}</span><em>${right}</em></div>${extra(id, home)}`;
+        })
+        .join('');
+    const status = (g) => (g.state === 'post' ? 'final' : g.state === 'in' ? 'live' : `${day(g.start)} · ${new Date(g.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
+    // Playoff games: their round and bowl, and what each team's title chance is if it wins and if it loses.
+    const cfp = list.filter((g) => g.cfp);
+    const cfpCard = (g) => {
+      const S = X.stakes[g.id];
+      const stake = (id, home) => {
+        if (!S || g.state === 'post') return '';
+        const k2 = home ? 0 : 1;
+        const [win, lose] = [S.cond[home ? 'h' : 'a'].ti[k2], S.cond[home ? 'a' : 'h'].ti[k2]];
+        return `<small class="cfb-stake" title="Chance of winning the national title if ${esc(team(id)?.short || '')} wins this game, and if it loses">Title ${P.pct(win)} with a win · ${lose > 0 ? `${P.pct(lose)} with a loss` : 'out with a loss'}</small>`;
+      };
+      return `<section class="br-match cfb-pmatch"><h4>${esc(g.round)}${g.bowl ? ` <small>${esc(g.bowl)}</small>` : ''}</h4>${sides(g, stake)}<small>${esc(status(g))}${g.round === 'First round' ? ' · on the higher seed’s campus' : ''}</small></section>`;
+    };
+    // Bowls: nothing riding on them beyond the game.
+    const bowls = list.filter((g) => !g.cfp);
+    const bowlCard = (g) => `<section class="br-match cfb-bmatch"><h4>${esc(g.bowl)}</h4>${sides(g)}<small>${esc(status(g))}</small></section>`;
+    const nav = (d, text, aria) => `<button type="button" data-cfbweek="${d}" aria-label="${aria}"${keys[i + d] == null ? ' disabled' : ''}>${text}</button>`;
+    return `<div class="st-brhead"><h3 class="ptable-sub st-sub">${k !== cur ? 'Week' : k === tuesday(Date.now()) ? 'This week' : 'Next up'} <small>${day(k, { month: 'short', day: 'numeric' })}–${day(+end, { month: 'short', day: 'numeric' })} · postseason week ${i + 1} of ${keys.length} · ${[cfp.length && `${cfp.length} playoff game${cfp.length === 1 ? '' : 's'}`, bowls.length && `${bowls.length} bowl${bowls.length === 1 ? '' : 's'}`].filter(Boolean).join(', ')}</small></h3>
+        <div class="seg cfb-weeknav" role="group" aria-label="Postseason week">${nav(-1, '‹', 'Previous week')}${k !== cur ? '<button type="button" data-cfbweek="0">This week</button>' : ''}${nav(1, '›', 'Next week')}</div></div>
+      ${cfp.length ? `<h4 class="cfb-grp cfp">College Football Playoff</h4><div class="cfb-pgames">${cfp.map(cfpCard).join('')}</div>` : ''}
+      ${bowls.length ? `<h4 class="cfb-grp">Bowls</h4><div class="cfb-pgames">${bowls.map(bowlCard).join('')}</div>` : ''}
+      <p class="st-note">Playoff games (seeds beside the teams) decide the national title: under each team, its chance of the title if it wins and if it loses, from the bracket played out with the ratings. Bowls are exhibitions: the chance is to win the game, and nothing else rides on it (the board gives them no stakes). Rankings beside bowl teams are the committee’s seeds 1–12, then the AP poll. TBD: ESPN hasn’t filled the spot yet.</p>`;
+  }
+
   function html(sportSeg) {
     if (!state.loading && Date.now() - state.at > FRESH_MS) loadStandings();
     loadGames();
@@ -654,6 +759,10 @@
     let body;
     if (state.error && !state.confs) body = `<p class="st-note">${esc(state.error)}</p>`;
     else if (!X) body = `<p class="st-note">${games.error ? esc(games.error) : 'Reading the season…'}</p>`;
+    // Once every title game is played (since Dec 8) the page runs week by week
+    // through the postseason: the week's playoff games and bowls, the bracket, the
+    // Top 25. The title-game picks and the conference races are done.
+    else if (X.playoff?.set) body = `${postWeekHTML(X)}${bracketHTML(X)}${top25HTML(X)}`;
     else body = `${picksHTML(X)}${bracketHTML(X)}${top25HTML(X)}${racesHTML(X)}`;
     return `<div class="players-head st-head">
         <div><h2>Standings</h2><p>College football${state.ranks?.name ? ` · ${esc(state.ranks.name)}` : ''}</p></div>
@@ -672,6 +781,14 @@
     }
     if (e.target.closest('[data-cfbclear]')) {
       picks.clear();
+      return true;
+    }
+    const wk = e.target.closest('[data-cfbweek]');
+    if (wk && !wk.disabled) {
+      const keys = [...postWeeks().keys()];
+      const d = +wk.dataset.cfbweek;
+      const at = keys.indexOf(keys.includes(postWeek) ? postWeek : thisPostWeek(keys));
+      postWeek = d === 0 ? null : keys[at + d] ?? postWeek;
       return true;
     }
     const m = e.target.closest('[data-cfbmode]');
