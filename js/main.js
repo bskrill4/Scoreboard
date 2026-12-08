@@ -1594,7 +1594,10 @@
         if (b && left > 0 && left <= 18 * 36e5 && (!b.at || b.busy)) pending.push('best bets');
       }
       if (nfl.length && SB.nflStat?.live && !SB.nflStat.live.at()) pending.push('NFL picks');
-      return { day: SB.days.today(), nba: nba.length, nfl: nfl.length, pending };
+      // lastTip: the last NBA or NFL start still ahead today, so the logger (tools/logger
+      // --watch) knows how long to stay open; null once everything has started.
+      const starts = [...nba, ...nfl].map((ev) => Date.parse(ev.date)).filter((t) => t > Date.now());
+      return { day: SB.days.today(), nba: nba.length, nfl: nfl.length, pending, lastTip: starts.length ? Math.max(...starts) : null };
     };
     SB.logger = { status };
     const check = setInterval(() => {
@@ -1610,7 +1613,9 @@
   // Before Nov 18 only asking the Bone Zone's skull did this, and no pick from
   // Nov 16-17 had been graded.
   if (!replay) {
-    const settle = () => SB.bones.picks.settleOld().catch(() => {});
+    // Best bets too (since Dec 8): before, they settled only inside a night's pre-tip
+    // refresh, so a page (or the logger) that wasn't open then left them open.
+    const settle = () => Promise.all([SB.bones.picks.settleOld(), SB.boneZone?.bets?.settle?.()]).catch(() => {});
     settle();
     setInterval(settle, 30 * 60e3);
   }

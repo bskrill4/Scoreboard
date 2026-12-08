@@ -68,7 +68,7 @@ range for the change; when it includes 0, the change is within noise.
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
-| N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Built; first graded after week 13 | **Built**; grade Dec 8 |
+| N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Week 13 (14 games): 8–6, the market's favorite 9–5; log-loss −0.144 a game against the market [−0.242, −0.058], all 6 games 5+ points off the market went its way; margin alone −0.030; the QB layer cost most where it moved 3+ points | **Built**; flagged (re-run trigger hit after one week, no change); graded weekly |
 | N07 | Dec 1 | QB rating: garbage-time dropbacks at partial weight; a planned starter's own prior instead of a backup's | Garbage time: no gain (0.000 / −0.001 at half weight). Planned starter at league −0.1: +0.0038 / +0.0035 a game over N04, both seasons, within noise | Garbage time rejected; planned prior **Adopted** (−0.1); **Re-run** |
 | N08 | Dec 2 | NFL rest: short weeks, long rest and byes on top of margin + QB | Short weeks untestable (every Thursday game had both teams short); bye and long rest flip sign between seasons and hurt the other season | Rejected; **Re-run** |
 | N11 | Dec 3 | Receivers: who's targeted, what a target is worth, and teams missing their top targets | Target share repeats (r .55–.86), value a target barely (r .08–.27); teams missing 20%+ of their targets do what margin + QB expects; no term helps the other season | Rejected (as a pick term); target parsing **built**; **Re-run** |
@@ -79,6 +79,9 @@ range for the change; when it includes 0, the change is within noise.
 | N09 | Dec 2 | Our own live NFL win chance: lead + the ball's expected points + the pre-game line (margin + QB) fading with the clock | Beats ESPN's on both seasons, every snap (+0.003 / +0.018 log-loss, the second just short of noise); without our line it's worse early; the betting spread as the line does worse than ours | **Adopted** (engine, where a game has a pick); **Re-run** |
 | N10 | Dec 2 | Fourth downs: go, kick or punt priced in expected points | Conversion, field-goal and punt fits agree across seasons within a few points (1,426 tries, 1,678 kicks, 3,237 punts) | **Built** (Focus mode; descriptive) |
 | N16 | Dec 7 | NFL best bet: is the uncapped bet (no $50 edge cap) worth keeping? | Backtest on closing moneylines: where the two differ the uncapped bet is +8.1 / +0.8 units (11 / 4 slates, avg +450 to +500), noise; the model gives the market's 75%+ favorites 75% / 81% against the market's 81% / 83% (they won 81% / 79%) and loses to the market there on both seasons. Live: 1 differing slate (MIA +1060, lost, beat the close by 90 cents) | Kept, shown as a shadow (the user's call, Dec 7: capped is the basis); **Re-run** |
+| N17 | Dec 8 | NFL pick confidence on lopsided games: a lighter or heavier ridge on the margin ratings, and win-chance curves that let big gaps go further | Ridge 1 / 2: +0.0062 / +0.0029 on 2026, −0.0047 / −0.0016 on 2025 (ridge 5 the reverse); every curve worse on both seasons (−0.0025 to −0.0065), the two seasons fit opposite shapes | Rejected; **Re-run** |
+| N18 | Dec 8 | NFL recency: recent games weigh more in the team margin and in each QB's dropbacks (half-lives 4–12 weeks) | Team margin: −0.016 to −0.005 on 2026 (beyond noise at every half-life), +0.002 on 2025; QB dropbacks: +0.0005 / +0.0005 at 6–8 weeks, nothing | Rejected; `half`, `qbHalf` switches; **Re-run** |
+| N19 | Dec 8 | NFL QB layer: passers rated net of the defenses they faced, and a cap on a team's QB move | Defense-net: −0.0005 / −0.0008 (shrink 300); cap 4 / 6 / 8 points: +0.004 / +0.003 / +0.002 on 2026, −0.016 / −0.008 / −0.003 on 2025 (beyond noise) | Rejected; `qbDef`, `qbCap` switches; **Re-run** |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -932,6 +935,38 @@ in hockey, the first change that looks like a judgment call; at 25 finishes star
 **Status.** **Adopted** at 15 (the user's call, Dec 7; js/watch.js `CRUNCH.bonus`, 0 turns it off). **Re-run**
 after a few nights.
 
+**Re-run, night 1 (Dec 7, live at 15).** 6 PM to the end, 280 snapshots at 60×. Three finishes: CBJ–TB (2–2 into
+overtime), CHA–TOR (Barnes's 54; 111–110 with ~3 minutes left), GS–NO (Curry's 47; 120–119). All three held the top
+spot through every snapshot of their finish (25 of 25); at 0 they'd have lost 4, CHA 86–95 TOR mid-4th (Barnes chasing
+50) over CBJ–TB tied in regulation's last 2 minutes. No near-decided finish took the top spot. Two more nights to go.
+
+### I10: The recap's sport adjustment at the top (Dec 8)
+**Basis.** Dec 7's recap had Curry (47 PTS) and Mikheyev (2 G) tied at exactly +48.4, and Barnes (54 PTS, +25.1)
+below Darren Harris (24 PTS in a 20-point college win, +28.7). The morning read blamed the small-sport fallback
+(under `ADJ_MIN` = 20 regulars: raw value minus the sport's average). That read was wrong: NCAAM had 20+ regulars that
+night, so all four came from the rarity rule (js/ui.js `sportAdjusted`). The best of a 4-game sport is "0.125
+better players per game" in either sport, so Curry and Mikheyev get the same quantile and the raw sliver orders them.
+Harris (the best of 2 college games, 0.25) is rarer than Barnes (2nd of 4 NBA games, 0.375).
+**Procedure.** Rankings' Players view, Nov 25 to Dec 7 (13 nights), each night's games and players captured as the
+view rendered them; the recap's leagues only (no soccer). Scored with a copy of `sportAdjusted`. The rule's own goal is
+top spots in proportion to each sport's games, so each sport's top-5 and top-10 count is compared with its share of
+games. Variant: no small-sport fallback (`ADJ_MIN` 1, rarity for every sport).
+**Result.**
+
+| Top 5, 13 nights | NBA | NHL | NCAAM | NCAAF | NFL | χ² (4 df) |
+|---|---|---|---|---|---|---|
+| Expected by games | 16.8 | 20.4 | 15.5 | 5.8 | 6.5 | |
+| Current (`ADJ_MIN` 20) | 15 | 24 | 12 | 5 | 9 | 2.69 |
+| No fallback (`ADJ_MIN` 1) | 16 | 23 | 12 | 5 | 9 | 2.23 |
+
+Top 10 is just as close (NBA 33 / 33.6, NHL 42 / 40.8, NCAAM 26 / 30.9, NCAAF 11 / 11.7, NFL 18 / 13). Both are well
+within noise (p ≈ .6 to .7). The fallback fired on 4 nights (a 1-game NCAAM slate three times, a 2-game NBA slate once)
+and moved one top-5 slot in 13 nights. Exact ties inside the top 5: 6 in 13 nights, always the best of sports with
+the same number of games, ordered by raw value.
+**Status.** **Informational; no change.** The rule does what it was built to do. The ties and the Harris-over-Barnes
+order are its design (rarity by place, not by margin). Making it margin-aware at the top would be a judgment about what
+the recap should reward, and nothing here can test it.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -1141,6 +1176,27 @@ against each team's last: S. Sanders (CLE), B. Purdy (SF), J. Herbert (LAC), C. 
 **Status.** **Built.** Graded the Tuesday after week 13 (Dec 8): record, log-loss against the market's
 chances on the same games, and which side of the market each disagreement landed on. One week is 14 games, so
 it's a first look, not a verdict; the season's remaining weeks are the test.
+
+**Week 13 grade (Dec 8).** The 14 locked picks of week 13 (Thursday's KC at LAR through Monday's DAL at SEA), each
+against the market's no-vig chance at the same lock, from the shared ledger (`ledger` branch, `sb.nflPicks`). The
+one week-12 pick (CAR at TB, locked before the week-13 start, lost) is left out of the weekly table.
+
+| Week | Games | Picks right | Market's favorite right | Log-loss, ours / market | Ours against the market (90%) | Brier, ours / market |
+|---|---|---|---|---|---|---|
+| 13 | 14 | 8–6 | 9–5 | 0.791 / 0.647 | **−0.144 [−0.242, −0.058]** | .278 / .229 |
+| To date | 14 | 8–6 | 9–5 | 0.791 / 0.647 | −0.144 | .278 / .229 |
+
+Six games had us 5+ points off the market (CIN at CLE, JAX at CHI, WSH at TEN, MIA at DEN, BUF at NE, DAL at SEA); the
+market was closer on all six. The split (week-12 margin ratings, the QB layer as what's left at scale 7.75): margin
+alone would have scored 0.677 (−0.030 against the market). On the 5 games the QB layer moved 3+ points, ours 0.995,
+margin alone 0.769, market 0.738; on the other 9, 0.678 / 0.625 / 0.597. The two lost 86–88% calls were QB reads:
+CIN at CLE (margin 24.6% for Cleveland, the market 24.0%; the QB layer took 5.8 points more for S. Sanders, 13.3%) and
+BUF at NE (margin 31.4%, market 21.4%; −9.7 points for T. DeVito, 11.6%; Patriots won 26–24). With week 13 in, the
+backtest's QB layer against margin falls on 2026 from +0.0204 to +0.0105 a game (2025 still +0.037).
+**Reading.** The re-run trigger ("falling well behind the market") is hit on one week, beyond noise. No change: one
+week of 14 games, the QB layer still ahead of margin on both seasons' backtests, and the user's read (Dec 7) that
+a week holds bad nights and cold streaks the model doesn't see. Watched weekly: the QB-moved games apart, and whether
+the gap holds as weeks add up.
 
 ### N06: The quarterback layer weeks ahead, for the season projection (Nov 30)
 **Basis.** The Standings › NFL projection played every game left on point margin alone, while the picks (N04/N05)
@@ -1626,6 +1682,15 @@ mostly the model's own compression at the extremes (one scale, 7.75, for every g
 Live so far (Nov 30–Dec 6): capped and uncapped picked the same side on 3 of 4 slates (CAR +159 won, KC −110 won;
 Dec 7 DAL +236 pending); on Dec 6 capped JAX +144 lost and closed +151 (the price drifted away from us), uncapped
 MIA +1060 lost and closed +970 (it beat the close).
+**Week 13 (Dec 8).** Monday's slate: capped and uncapped the same, DAL +236 (p .444), lost (SEA 36–10), closed
++225 (DraftKings): the price moved our way. Live record, 4 settled slates, 1 unit a bet:
+
+| | Record | Units | Closing line value (implied chance, points) |
+|---|---|---|---|
+| Capped | 2–2 | +0.50 | CAR 0, KC +0.2, JAX −1.1, DAL +1.0: avg 0.0 |
+| Uncapped | 2–2 | +0.50 | CAR 0, KC +0.2, MIA +0.7, DAL +1.0: avg +0.5 |
+
+One slate differs (Dec 6, both lost); nothing to change. Dec 10's (Thursday) is again the same bet for both.
 **Status.** **Kept as a shadow** (the user's call, Dec 7): it stays shown and tracked, the capped bet is the basis, and it
 only counts if it starts beating the capped one. The units favor neither on the slates where they differ (a few long shots
 landing decide them), and the market is better calibrated than the model on lopsided games on both seasons. A fix on the model side (a scale that lets
@@ -1730,6 +1795,73 @@ first-round games carry 4–11 points of title chance a team.
 **Status.** **Adopted** (the user's call, backed by the backtest). **Re-run** next December with the 2027 bracket,
 and refit with each new season.
 
+### N17: Confidence on lopsided games (Dec 8)
+**Basis.** N16: on games whose favorite the market had at 75%+, the model gave it 75% / 81% (2026 / 2025) against the
+market's 81% / 83%; they won 81% / 79%. The proposal (Dec 8): the margin ratings' ridge (3) or the single logistic
+scale may hold big gaps back.
+**Procedure.** `SB.nflStat.run({ year: 2026, variants })` as N04 (margin + QB as adopted, from week 4, EP and scale
+from the other season; 2026 through week 13, 144 games; 2025, 223), paired bootstrap 90% against the adopted model.
+(a) Ridge 1, 2, 5 (`ridge` on the qb variant). (b) The adopted gaps through three curves fit on the other season:
+gap/s + b·gap³/10, a stretch c·(|gap| − k) beyond k = 5, 7 or 9 points, and |gap|^a / s. Then the 75%+ favorites again.
+**Result.** Log-loss a game against the adopted model:
+
+| Variant | 2026 (144) | 2025 (223) |
+|---|---|---|
+| Ridge 1 | +0.0062 [−0.0015, +0.0137] | −0.0047 [−0.0106, +0.0010] |
+| Ridge 2 | +0.0029 [−0.0003, +0.0063] | −0.0016 [−0.0040, +0.0008] |
+| Ridge 5 | −0.0056 [−0.0104, −0.0007] | +0.0014 [−0.0025, +0.0053] |
+| Cubic curve | −0.0065 [−0.0170, +0.0031] | −0.0062 [−0.0115, −0.0007] |
+| Stretch beyond k | −0.0060 [−0.0168, +0.0038] | −0.0025 [−0.0075, +0.0025] |
+| Power curve | −0.0051 [−0.0130, +0.0026] | −0.0026 [−0.0079, +0.0026] |
+
+The seasons fit opposite curves (2025's stretches big gaps, b +0.003, a 1.38; 2026's shrinks them, b −0.0026, a 0.72),
+so each hurts the other. The 75%+ favorites barely move (2026: 74.9% → 75.5%, market 81.2%, won 80.6%; 2025: 80.9% →
+78–79%, market 82.5%, won 79.3%). The shortfall is this season's: last season the model's big favorites were about
+right and the market's a touch high.
+**Status.** **Rejected:** the ridge trades one season for the other, and no curve helps either out of sample. What the
+market sees on lopsided games is information about the teams, not a shape the gap is missing. **Re-run** at the
+season's end.
+
+### N18: Recent games weigh more (Dec 8)
+**Basis.** The user (Dec 7): some week-to-week consistency the model misses, QBs cold for weeks (Allen, Lawrence).
+Every game and dropback this season counts the same.
+**Procedure.** As N17. Weights 0.5^(weeks ago / half-life): `half` on the team margin (in `solve`, a weight per
+game; the ridge unchanged), 4, 6, 8, 12 weeks; `qbHalf` on this season's dropbacks in each passer's history (last
+season's half weight unchanged), 4, 6, 8; and both at 8.
+**Result.** Against the adopted model:
+
+| Half-life | 2026 | 2025 |
+|---|---|---|
+| Team margin 4 / 6 / 8 / 12 | −0.0159 / −0.0107 / −0.0080 / −0.0053 (all beyond noise) | +0.0015 / +0.0026 / +0.0025 / +0.0021 (within) |
+| QB dropbacks 4 / 6 / 8 | +0.0006 / +0.0005 / +0.0004 | 0.0000 / +0.0005 / +0.0005 |
+| Both at 8 | −0.0073 [−0.0128, −0.0021] | +0.0034 [−0.0027, +0.0102] |
+
+**Status.** **Rejected:** weighting a team's recent games hurts this season at every half-life (last season it helps a
+little, within noise). A passer's recent dropbacks change almost nothing: a QB's form over a few weeks is no
+better a guide than his season. Switches `half`, `qbHalf` on a qb variant (off). **Re-run** at the season's end.
+
+### N19: A steadier QB move (Dec 8)
+**Basis.** N05's week 13: the two 86–88% losses were QB moves (−5.8 points for CLE's new starter, −9.7 for NE's
+backup, where the market moved about 4), and the QB-moved games scored worst. Two candidates: passers rated without
+the defenses they faced, and a cap on the move.
+**Procedure.** As N17. `qbDef`: each defense's EPA a dropback allowed above the league this season (shrunk by 150,
+300 or 600 dropbacks; last season's history against last season's defenses), and each passer's dropbacks credited
+net of it. `qbCap`: each team's QB move capped at 4, 6 or 8 points. And defense-net with a cap of 6.
+**Result.** Against the adopted model:
+
+| Variant | 2026 | 2025 |
+|---|---|---|
+| Defense-net 150 / 300 / 600 | −0.0004 / −0.0005 / −0.0006 | −0.0011 / −0.0008 / −0.0005 |
+| Cap 4 | +0.0043 [−0.0059, +0.0157] | −0.0159 [−0.0245, −0.0079] |
+| Cap 6 | +0.0033 [−0.0026, +0.0104] | −0.0076 [−0.0117, −0.0039] |
+| Cap 8 | +0.0020 [−0.0015, +0.0062] | −0.0028 [−0.0050, −0.0008] |
+| Defense-net 300, cap 6 | +0.0022 | −0.0093 [−0.0145, −0.0044] |
+
+**Status.** **Rejected:** the defenses a passer faced change nothing; a cap helps this season a little (within noise)
+and costs last season beyond noise, where the big QB moves were right. The backtest knows who started; live, the
+starter is named before kickoff (N05), so week 13's misses may be partly the call, not the size. Switches `qbDef`,
+`qbCap` (off). **Re-run** at the season's end, with N05's QB-moved games.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1760,7 +1892,7 @@ and refit with each new season.
 | T44 | Season's end, with T37 | Lower-half creators' absences costing 3+ points beyond the model on both seasons |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
-| N05 | Dec 8 (after week 13), then weekly | The locked picks' log-loss falling well behind the market's on the same games as weeks add up |
+| N05 | Weekly (graded through week 13, Dec 8) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |
 | N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
 | N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |
 | N08 | Season's end, or a third season | A rest term (bye, long rest) helping on the season it wasn't fit on, with the same sign on both |
@@ -1770,6 +1902,9 @@ and refit with each new season.
 | N15 | Season's end | Counting the QB's runs helping the QB layer on both seasons |
 | N09 | Season's end | Our live chance falling behind ESPN's on either season, or timeouts left helping it |
 | N16 | Season's end (and weekly with N05) | The uncapped NFL bet beating the capped one on slates where they differ, in units and closing line value, on both seasons and live |
+| N17 | Season's end | A ridge or curve helping on both seasons, or the model's big favorites staying short of the market's as 2026 fills in |
+| N18 | Season's end, or a third season | Recency (team or QB) helping on the season it wasn't fit on, both seasons |
+| N19 | Season's end, with N05 | A cap or defense-net QB rating helping on both seasons, or N05's QB-moved games staying well behind the market |
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | A few nights | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
