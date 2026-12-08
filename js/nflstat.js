@@ -340,7 +340,8 @@
     return { r, hfa: 2 * hfa, O, D };
   }
   // Ratings from finished games, the margin solver's way, on any game value.
-  function solve(games, ids, val, { ridge = 3 } = {}) {
+  // wt (N18, test setting): a weight per game (recency); none = every game 1.
+  function solve(games, ids, val, { ridge = 3, wt = null } = {}) {
     const r = new Map(ids.map((id) => [id, 0]));
     let hfa = 1.5;
     for (let it = 0; it < 100; it++) {
@@ -351,11 +352,12 @@
       for (const g of games) {
         const m = val(g);
         const edge = g.neutral ? 0 : hfa;
-        sum.set(g.home, (sum.get(g.home) || 0) + m - edge + r.get(g.away));
-        cnt.set(g.home, (cnt.get(g.home) || 0) + 1);
-        sum.set(g.away, (sum.get(g.away) || 0) - m + edge + r.get(g.home));
-        cnt.set(g.away, (cnt.get(g.away) || 0) + 1);
-        if (!g.neutral) (hs += m - (r.get(g.home) - r.get(g.away))), hn++;
+        const w = wt ? wt(g) : 1;
+        sum.set(g.home, (sum.get(g.home) || 0) + w * (m - edge + r.get(g.away)));
+        cnt.set(g.home, (cnt.get(g.home) || 0) + w);
+        sum.set(g.away, (sum.get(g.away) || 0) + w * (-m + edge + r.get(g.home)));
+        cnt.set(g.away, (cnt.get(g.away) || 0) + w);
+        if (!g.neutral) (hs += w * (m - (r.get(g.home) - r.get(g.away)))), (hn += w);
       }
       for (const id of ids) r.set(id, (sum.get(id) || 0) / ((cnt.get(id) || 0) + ridge));
       const mean = ids.reduce((s, id) => s + r.get(id), 0) / (ids.length || 1);
@@ -411,16 +413,37 @@
   const PLANNED_SHIFT = -0.1; // N07: a planned starter's prior, against the league's average
   // QB history: name -> { e, n } (EPA and dropbacks), from games (weight w).
   // gw (N07, test setting): garbage-time dropbacks count gw of a dropback.
-  function addQB(hist, g, ep, w = 1, clip = 0, gw = 1) {
+  // def (N19, test setting): defense id -> EPA a dropback it allowed above the league
+  // (defTable); each passer's dropbacks are credited net of the defense he faced.
+  function addQB(hist, g, ep, w = 1, clip = 0, gw = 1, def = null) {
     for (const x of qbOf(g, ep).per) {
       const h = hist.get(x.name) || { e: 0, n: 0 };
-      const e0 = x.e - x.eG + gw * x.eG;
+      const dAdj = def ? (def.get(x.team === g.home ? g.away : g.home) || 0) : 0;
+      const e0 = x.e - x.eG + gw * x.eG - dAdj * (x.n - x.nG + gw * x.nG);
       const n0 = x.n - x.nG + gw * x.nG;
       const e = clip ? Math.max(-clip * n0, Math.min(clip * n0, e0)) : e0;
       h.e += w * e;
       h.n += w * n0;
       hist.set(x.name, h);
     }
+  }
+  // N19 (test): each defense's EPA a dropback allowed above the league, shrunk by `shrink` dropbacks.
+  function defTable(games, ep, shrink = 300) {
+    const t = new Map();
+    let E = 0;
+    let N = 0;
+    for (const g of games)
+      for (const x of qbOf(g, ep).per) {
+        const d = x.team === g.home ? g.away : g.home;
+        const a = t.get(d) || { e: 0, n: 0 };
+        a.e += x.e;
+        a.n += x.n;
+        t.set(d, a);
+        E += x.e;
+        N += x.n;
+      }
+    const lg = N ? E / N : 0;
+    return new Map([...t].map(([d, a]) => [d, (a.e - a.n * lg) / (a.n + shrink)]));
   }
   // A team's adjustment for today's starter: his value (EPA a dropback, shrunk by
   // n0 dropbacks toward the league's average + shift, a backup's level) minus the
@@ -468,13 +491,16 @@
     // N04: QB history from the season before (opts.prior, at opts.priorWeight).
     const qbVariants = Object.values(variants).filter((v) => v.model === 'qb');
     const priorOf = new Map(); // garbage weight -> last season's history
-    const priorHist = (gw = 1) => {
-      if (!priorOf.has(gw)) {
+    let priorDef = null;
+    const priorHist = (gw = 1, qbDef = 0) => {
+      const key = `${gw}|${qbDef}`;
+      if (!priorOf.has(key)) {
         const h = new Map();
-        for (const g of opts.prior || []) addQB(h, g, ep, opts.priorWeight ?? 0.5, 0, gw);
-        priorOf.set(gw, h);
+        if (qbDef && !priorDef) priorDef = defTable(opts.prior || [], ep, qbDef);
+        for (const g of opts.prior || []) addQB(h, g, ep, opts.priorWeight ?? 0.5, 0, gw, qbDef ? priorDef : null);
+        priorOf.set(key, h);
       }
-      return priorOf.get(gw);
+      return priorOf.get(key);
     };
     for (const w of weeks) {
       const past = games.filter((g) => g.week < w);
@@ -493,9 +519,13 @@
       for (const [name, v] of Object.entries(variants)) {
         if (v.blend) continue;
         if (v.model === 'qb') {
-          const hist = new Map([...priorHist(v.gw ?? 1)].map(([k, h]) => [k, { ...h }]));
-          for (const g of past) addQB(hist, g, ep, 1, v.clip || 0, v.gw ?? 1);
-          sol[name] = { ...solve(past, ids, MODELS.margin(), { ridge: v.ridge ?? 3 }), qb: { hist, v } };
+          // N18 (tests): half-lives in weeks for the team margin (half) and this season's QB dropbacks (qbHalf).
+          // N19 (tests): qbDef = dropbacks net of the defense faced (its shrink, in dropbacks).
+          const age = (g, h) => (h ? Math.pow(0.5, (w - g.week) / h) : 1);
+          const hist = new Map([...priorHist(v.gw ?? 1, v.qbDef || 0)].map(([k, h]) => [k, { ...h }]));
+          const def = v.qbDef ? defTable(past, ep, v.qbDef) : null;
+          for (const g of past) addQB(hist, g, ep, age(g, v.qbHalf), v.clip || 0, v.gw ?? 1, def);
+          sol[name] = { ...solve(past, ids, MODELS.margin(), { ridge: v.ridge ?? 3, wt: v.half ? (g) => age(g, v.half) : null }), qb: { hist, v } };
           continue;
         }
         if (v.model === 'od') {
@@ -517,7 +547,9 @@
             const vo = { ...v, planned: qbCtx.planned };
             const aH = qbAdjust(S.qb.hist, qbCtx.starters, g.home, q.home, vo);
             const aA = qbAdjust(S.qb.hist, qbCtx.starters, g.away, q.away, vo);
-            row.gap[name] += (v.k ?? 1) * (v.db ?? 35) * (aH - aA);
+            // N19 (test): qbCap caps each team's QB move, in points.
+            const cap = (x) => (v.qbCap ? Math.max(-v.qbCap, Math.min(v.qbCap, x)) : x);
+            row.gap[name] += cap((v.k ?? 1) * (v.db ?? 35) * aH) - cap((v.k ?? 1) * (v.db ?? 35) * aA);
             row.qbMove = Math.max(row.qbMove || 0, Math.abs(aH), Math.abs(aA));
           }
         }

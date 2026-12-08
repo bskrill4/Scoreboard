@@ -942,6 +942,9 @@ starts from expected points:
   starters' average, × 35 dropbacks. Better than margin on both seasons and level with the closing spread.
   `SB.nflStat.tune.qbRuns` (off; N15, rejected Dec 4) also counts a quarterback's runs, read from the rusher on run
   plays (`rush`, row index 16) when he passed for that offense in the same game.
+  Test switches on a `model: 'qb'` variant of `run` (all off, all rejected Dec 8): `half` / `qbHalf` (recency
+  half-lives for the team margin and the QB's dropbacks, N18), `qbDef` (dropbacks net of the defense faced) and
+  `qbCap` (a cap on a team's QB move, N19).
 - **Live win chance** (N09, since Dec 2; `runWP`, `wpOf`, `live.wpFn`): lead + 0.865 × the ball's expected points + 1.6 ×
   the pre-game line (margin + QB, from the pick) × the share of the game left, over a spread of 19.5 × √(share left +
   0.0053). It beats ESPN's feed on every snap of both seasons (+0.003 / +0.018 log-loss), so js/engine-nfl.js uses it
