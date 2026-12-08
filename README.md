@@ -17,20 +17,31 @@ log and the stakes log (`sb.stakesLog`, `js/stakes.js`: each game's stakes as la
 shows a title game at its real weight) live in the browser's localStorage. Two shared copies are merged into it:
 
 - **The shared ledger** (since Dec 6): a scheduled GitHub Action, `.github/workflows/ledger.yml`, logs each day with
-  every PC off. Through the day (hourly from 6 AM Central, every half hour from about 4 to 9 PM, the last at 11 PM) it
-  serves the repo, opens the board headless with `?logger` (`tools/logger/run.mjs`, Playwright's Chromium) and waits
-  for `SB.loggerDone`: set once today's board has loaded, every NBA game still to tip has its injury report read and its
-  three picks locked, the night's best bets have been read (inside the 18 hours before its first tip) and, on a day
-  with kickoffs, the NFL picks have been read (`SB.logger.status()` lists what's pending). It then waits for the
-  ledger to sit still for a minute (the stakes log fills in last) and commits `ledger.json` to the **`ledger`
+  every PC off. It serves the repo, opens the board headless with `?logger` (`tools/logger/run.mjs`, Playwright's
+  Chromium) and waits for `SB.loggerDone`: set once today's board has loaded, every NBA game still to tip has its injury
+  report read and its three picks locked, the night's best bets have been read (inside the 18 hours before its first
+  tip) and, on a day with kickoffs, the NFL picks have been read (`SB.logger.status()` lists what's pending, and
+  `lastTip`, the day's last NBA or NFL start still ahead). **Since Dec 8 each run then watches** (`--watch`): the board
+  stays open until 5 minutes after the day's last start (at most 5.4 hours; a GitHub job stops at 6), so picks, injury
+  reports and best bets keep being re-read up to each lock on the page's own schedule (reports every 10 minutes, every
+  2 in the last half hour, every minute in the last 10; best bets every 10 minutes in the last hour), and the ledger is
+  pushed every 10 minutes (`tools/logger/push.mjs`, which merges into the branch's copy first, so a push never drops
+  anything). Before, each run was a snapshot, and GitHub's cron fired about 4 of ~22 times on Dec 7, hours late: every
+  Dec 7 pick, best bet and injury report stayed at its 7 AM read and missed Giannis sitting and Curry playing. The cron
+  (hourly, 6 AM to 11 PM Central) is now only a set of chances to start: while a run watches, the next trigger waits in
+  the queue (GitHub keeps the newest waiting run and marks older ones cancelled) and takes over when the watch ends, so
+  one trigger firing by the afternoon covers the evening. Each run's summary lists today's games and bets with when
+  each was last read. Logger runs also settle past best bets (with their closing price), which before happened only in
+  a page open before a night's tips. Each best bet keeps `first` (side, price, time of the night's first reading)
+  next to the last price before the lock (`ml`, `at`), so the first price, the last price before the lock and the closing line (`close`) can be compared. The
+  ledger is committed to the **`ledger`
   branch**, one entry per line. Every page, on GitHub Pages or localhost, reads that file
   (`raw.githubusercontent.com/<owner>/<repo>/ledger/ledger.json`) at load and every 20 minutes (GitHub caches it up to 5 minutes) and merges it in, so
   the locked picks no longer depend on which browser was open. Read-only from the page: only the Action writes it.
   `localStorage['sb.ledgerRepo']` = `owner/repo` points a page at another copy, `off` stops it;
   `SB.ledger.remote()` says when it was last read. The browser profile is kept between runs (Actions cache), so the
   season's game rows are cached and the models build in about a minute; a cold profile reads ~325 NBA game summaries
-  first (several minutes; the run waits up to 25). Scheduled runs can start 5-30 minutes late, so the runs are dense
-  before the evening tips (best bets lock at the night's first tip). Setup: none beyond pushing the workflow to the
+  first (several minutes; the run waits up to 25). Setup: none beyond pushing the workflow to the
   default branch (scheduled runs only fire from there; Actions > Ledger > Run workflow runs one by hand). To log with a
   branch's code before it's merged, set the repository variable `LEDGER_BOARD_REF` to that branch. No secrets: the
   job's own token pushes the `ledger` branch. The repo is public, so the ledger is too (picks, bets and injury
@@ -49,7 +60,9 @@ keeping a result the older copy already settled for the same call; with nothing 
 **Logging from a PC** (replaces `tools/log-slate.ps1`, Dec 5): the same runner works locally, into
 `data/ledger.json`: `cd tools/logger`, `npm install`, then `node run.mjs --channel msedge` (Edge, no browser download;
 or `npx playwright install chromium` and leave `--channel` off). Options: `--ledger <file>`, `--minutes 25`,
-`--profile <dir>` (default `data/logger-profile`), `--tz America/Chicago` (the board's day turns at 6 AM local).
+`--profile <dir>` (default `data/logger-profile`), `--tz America/Chicago` (the board's day turns at 6 AM local),
+`--watch` with `--hours`, `--push-every` and `--push-cmd "node push.mjs"` (pushes to the `ledger` branch; leave it
+off to keep the file local).
 
 - `?replay` replays last night's slate from its play-by-play (handy when nothing is live).
 - `?replay=20261108&speed=30&skip=120` picks the date, the speed, and how many minutes to skip ahead.

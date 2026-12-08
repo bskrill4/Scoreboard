@@ -388,7 +388,10 @@
         const key = `${b.night}|${v}|${tag}`;
         const cur = tracked[key];
         if (cur && (cur.lock ?? cur.t) <= now) continue;
-        tracked[key] = { id: b.g.id, side: b.side, ml: b.ml, p: +b.p.toFixed(3), ev: Math.round(b.ev), t: b.g.t, abbr: b.g[b.side].abbr, lock, at: now };
+        // first: the night's first reading of this bet slot (since Dec 8), kept as the
+        // price moves so the opening and the last price before the lock can be compared.
+        const first = cur?.first || (cur ? { abbr: cur.abbr, ml: cur.ml, at: cur.at } : { abbr: b.g[b.side].abbr, ml: b.ml, at: now });
+        tracked[key] = { id: b.g.id, side: b.side, ml: b.ml, p: +b.p.toFixed(3), ev: Math.round(b.ev), t: b.g.t, abbr: b.g[b.side].abbr, lock, at: now, first };
       }
     saveTracked();
   }
@@ -450,7 +453,9 @@
       if (!b || !(b.ev > 0) || now >= b.lock) continue;
       const key = `${b.day}|nfl|${tag}`;
       if (tracked[key] && (tracked[key].lock ?? tracked[key].t) <= now) continue;
-      tracked[key] = { id: b.g.id, side: b.side, ml: b.ml, p: +b.p.toFixed(3), ev: Math.round(b.ev), t: b.g.t, abbr: b.abbr, lock: b.lock, at: now, lg: 'nfl' };
+      const cur = tracked[key];
+      const first = cur?.first || (cur ? { abbr: cur.abbr, ml: cur.ml, at: cur.at } : { abbr: b.abbr, ml: b.ml, at: now });
+      tracked[key] = { id: b.g.id, side: b.side, ml: b.ml, p: +b.p.toFixed(3), ev: Math.round(b.ev), t: b.g.t, abbr: b.abbr, lock: b.lock, at: now, lg: 'nfl', first };
     }
     saveTracked();
     const slot = root?.querySelector('.bz-nfl');
