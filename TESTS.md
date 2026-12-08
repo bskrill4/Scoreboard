@@ -932,6 +932,38 @@ in hockey, the first change that looks like a judgment call; at 25 finishes star
 **Status.** **Adopted** at 15 (the user's call, Dec 7; js/watch.js `CRUNCH.bonus`, 0 turns it off). **Re-run**
 after a few nights.
 
+**Re-run, night 1 (Dec 7, live at 15).** 6 PM to the end, 280 snapshots at 60×. Three finishes: CBJ–TB (2–2 into
+overtime), CHA–TOR (Barnes's 54; 111–110 with ~3 minutes left), GS–NO (Curry's 47; 120–119). All three held the top
+spot through every snapshot of their finish (25 of 25); at 0 they'd have lost 4, CHA 86–95 TOR mid-4th (Barnes chasing
+50) over CBJ–TB tied in regulation's last 2 minutes. No near-decided finish took the top spot. Two more nights to go.
+
+### I10: The recap's sport adjustment at the top (Dec 8)
+**Basis.** Dec 7's recap had Curry (47 PTS) and Mikheyev (2 G) tied at exactly +48.4, and Barnes (54 PTS, +25.1)
+below Darren Harris (24 PTS in a 20-point college win, +28.7). The morning read blamed the small-sport fallback
+(under `ADJ_MIN` = 20 regulars: raw value minus the sport's average). That read was wrong: NCAAM had 20+ regulars that
+night, so all four came from the rarity rule (js/ui.js `sportAdjusted`). The best of a 4-game sport is "0.125
+better players per game" in either sport, so Curry and Mikheyev get the same quantile and the raw sliver orders them.
+Harris (the best of 2 college games, 0.25) is rarer than Barnes (2nd of 4 NBA games, 0.375).
+**Procedure.** Rankings' Players view, Nov 25 to Dec 7 (13 nights), each night's games and players captured as the
+view rendered them; the recap's leagues only (no soccer). Scored with a copy of `sportAdjusted`. The rule's own goal is
+top spots in proportion to each sport's games, so each sport's top-5 and top-10 count is compared with its share of
+games. Variant: no small-sport fallback (`ADJ_MIN` 1, rarity for every sport).
+**Result.**
+
+| Top 5, 13 nights | NBA | NHL | NCAAM | NCAAF | NFL | χ² (4 df) |
+|---|---|---|---|---|---|---|
+| Expected by games | 16.8 | 20.4 | 15.5 | 5.8 | 6.5 | |
+| Current (`ADJ_MIN` 20) | 15 | 24 | 12 | 5 | 9 | 2.69 |
+| No fallback (`ADJ_MIN` 1) | 16 | 23 | 12 | 5 | 9 | 2.23 |
+
+Top 10 is just as close (NBA 33 / 33.6, NHL 42 / 40.8, NCAAM 26 / 30.9, NCAAF 11 / 11.7, NFL 18 / 13). Both are well
+within noise (p ≈ .6 to .7). The fallback fired on 4 nights (a 1-game NCAAM slate three times, a 2-game NBA slate once)
+and moved one top-5 slot in 13 nights. Exact ties inside the top 5: 6 in 13 nights, always the best of sports with
+the same number of games, ordered by raw value.
+**Status.** **Informational; no change.** The rule does what it was built to do. The ties and the Harris-over-Barnes
+order are its design (rarity by place, not by margin). Making it margin-aware at the top would be a judgment about what
+the recap should reward, and nothing here can test it.
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
