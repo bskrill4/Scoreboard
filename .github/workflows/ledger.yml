@@ -5,13 +5,20 @@
 #
 # Since Dec 8 each run WATCHES: it keeps the board open until the day's last NBA or
 # NFL start (at most about 5.4 hours), so every pick, injury report and best bet is
-# re-read up to its lock, and pushes the ledger every 10 minutes as it goes. GitHub's
-# cron is unreliable (on Dec 7 about 4 of ~22 runs fired, hours late, and the day's
-# picks froze at their 7 AM read), so the triggers below are only chances to start:
-# while one run watches, the next trigger waits in the queue (only the newest waiting
-# one is kept; GitHub marks the older one cancelled) and starts when the watch ends,
-# carrying on if games are still to come and finishing in a few minutes if not. One
-# trigger firing in the afternoon is enough to cover the evening.
+# re-read up to its lock, and pushes the ledger every 10 minutes as it goes.
+#
+# Since Dec 9 each run also STARTS THE NEXT ONE (the last step, with the job's own
+# token: GitHub lets a workflow_dispatch from GITHUB_TOKEN start a run). GitHub's cron
+# is too unreliable to count on: on Dec 8 no scheduled run fired between 10:57 and
+# 23:36 UTC, so the watch began 24 minutes before the first tip. So the runs form a
+# chain: a run with games still ahead hands over after about 5.4 hours; a run whose
+# games have all started sleeps (browser closed) until the board's 6 AM day turn and
+# then hands over, so a fresh run reads the new slate first thing. The cron triggers
+# below only restart the chain if it ever breaks (a failed first read doesn't hand
+# over, so a broken board can't start runs back to back). While one run is going, a
+# trigger waits in the queue; GitHub keeps only the newest waiting run and marks the
+# older one cancelled, so there is never more than one chain. To stop the chain, set
+# the repository variable LEDGER_CHAIN to off (or disable the workflow).
 #
 # Scheduled runs only fire from the default branch's copy of this file. The board
 # it runs comes from the repository variable LEDGER_BOARD_REF (Settings > Secrets and
@@ -20,8 +27,8 @@ name: Ledger
 
 on:
   schedule:
-    # UTC. US Central is UTC-6 in winter (UTC-5 in summer). Hourly chances to start,
-    # 6 AM to 11 PM Central; a running watch makes most of them wait.
+    # UTC. US Central is UTC-6 in winter (UTC-5 in summer). Hourly chances to restart
+    # the chain, 6 AM to 11 PM Central; while it runs they wait and are dropped.
     - cron: '17 12-23 * * *'
     - cron: '17 0-5 * * *'
   workflow_dispatch:
@@ -31,7 +38,8 @@ on:
         default: '5.4'
 
 permissions:
-  contents: write
+  contents: write # push the ledger branch
+  actions: write # start the next run
 
 concurrency:
   group: ledger
@@ -81,7 +89,7 @@ jobs:
         working-directory: tools/logger
         env:
           LEDGER_WORKTREE: ${{ runner.temp }}/ledger-branch
-        run: node run.mjs --ledger "$RUNNER_TEMP/ledger/ledger.json" --profile "$RUNNER_TEMP/profile" --watch --hours "${{ inputs.hours || '5.4' }}" --push-every 10 --push-cmd "node push.mjs"
+        run: node run.mjs --ledger "$RUNNER_TEMP/ledger/ledger.json" --profile "$RUNNER_TEMP/profile" --watch --hours "${{ inputs.hours || '5.4' }}" --push-every 10 --push-cmd "node push.mjs" --chain "$RUNNER_TEMP/chain"
 
       # Only localStorage is worth keeping; the HTTP and code caches would bloat every saved copy.
       - name: Trim the browser profile
@@ -102,3 +110,12 @@ jobs:
         env:
           LEDGER_WORKTREE: ${{ runner.temp }}/ledger-branch
         run: node push.mjs "$RUNNER_TEMP/ledger/ledger.json"
+
+      # The chain: run.mjs leaves this file when the next run should start.
+      - name: Start the next run
+        if: ${{ !cancelled() && vars.LEDGER_CHAIN != 'off' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/chain" ]; then echo 'no hand-over asked for; the cron triggers restart the chain'; exit 0; fi
+          gh workflow run ledger.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" -f hours="${{ inputs.hours || '5.4' }}"

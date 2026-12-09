@@ -26,7 +26,7 @@ const tryGit = (args, cwd) => {
 };
 
 function checkout() {
-  const remote = tryGit(['fetch', '-q', '--depth=1', 'origin', 'ledger:refs/remotes/origin/ledger']) != null && tryGit(['rev-parse', '-q', '--verify', 'refs/remotes/origin/ledger']);
+  const remote = tryGit(['fetch', '-q', '--depth=1', 'origin', '+ledger:refs/remotes/origin/ledger']) != null && tryGit(['rev-parse', '-q', '--verify', 'refs/remotes/origin/ledger']);
   if (!existsSync(path.join(DIR, '.git'))) {
     tryGit(['worktree', 'prune']);
     if (remote) git(['worktree', 'add', '-q', '-B', 'ledger', DIR, 'origin/ledger']);
