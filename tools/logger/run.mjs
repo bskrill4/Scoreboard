@@ -46,12 +46,24 @@ const HOURS = Number(arg('hours', 5.4)); // the longest a watch lasts (a GitHub 
 const GRACE = Number(arg('grace', 5)); // minutes a watch stays open after the last start
 const PUSH_EVERY = Number(arg('push-every', 10)); // minutes between pushes while watching
 const PUSH_CMD = arg('push-cmd', ''); // e.g. "node push.mjs": run with the ledger file as LEDGER_FILE
+// --chain <file> (since Dec 9): the Action starts the next run itself when this run
+// writes the file, so the logger never waits on GitHub's cron (Dec 8: no scheduled run
+// fired between 10:57 and 23:36 UTC). A watch that ends with nothing left to start
+// today first sleeps, browser closed, until the board's next 6 AM day turn (or --hours).
+const CHAIN = arg('chain', '');
 const started = Date.now();
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const readLedger = () => readFileLedger(LEDGER);
 const counts = (d) => Object.fromEntries(KEYS.map((k) => [k, Object.keys(d[k] || {}).length]));
 const hash = (s) => createHash('sha1').update(s).digest('hex');
 const hhmm = (t) => (t ? new Date(t).toISOString().slice(11, 16) : '-');
+// The board's next 6 AM in --tz: when tomorrow's slate becomes today's.
+function nextTurn(now = Date.now()) {
+  const hour = (t) => +new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(t);
+  let t = Math.ceil((now + 1) / 36e5) * 36e5;
+  for (let i = 0; i < 30 && hour(t) !== 6; i++) t += 36e5;
+  return t;
+}
 
 // Today's entries and when each was last read: the run's own check that picks and
 // bets keep moving up to their locks.
@@ -195,8 +207,9 @@ await save();
 await push('first read');
 
 // 2. The watch: the page keeps re-reading on its own; save and push as it goes.
+const stop = started + HOURS * 36e5;
+let idle = !WATCH; // the watch ended with nothing left to start today
 if (WATCH && done) {
-  const stop = started + HOURS * 36e5;
   let lastPush = Date.now();
   let lastReport = 0;
   let allStarted = 0;
@@ -218,6 +231,7 @@ if (WATCH && done) {
     else allStarted = 0;
     if (allStarted && Date.now() - allStarted >= GRACE * 60e3) {
       log('every game today has started; the watch is over');
+      idle = true;
       break;
     }
     if (Date.now() >= stop) {
@@ -267,5 +281,18 @@ const summary = [
 ].join('\n');
 console.log(summary);
 if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+// 4. With --chain: sleep to the day turn when today is over, then ask for the next run.
+// Not after a failed first read, so a broken board can't start runs back to back.
+if (CHAIN && WATCH && done) {
+  if (idle) {
+    const until = Math.min(stop, nextTurn() + 3 * 60e3);
+    if (until > Date.now()) {
+      log(`nothing left to start today; sleeping until ${new Date(until).toISOString().slice(11, 16)} UTC`);
+      await wait(until - Date.now());
+    }
+  }
+  await writeFile(CHAIN, new Date().toISOString() + '\n');
+  log('the next run is asked for');
+}
 // Exit 0 either way: a partial run's entries are still worth committing.
 process.exit(0);
