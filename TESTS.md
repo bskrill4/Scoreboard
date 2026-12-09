@@ -65,6 +65,7 @@ range for the change; when it includes 0, the change is within noise.
 | T42 | Dec 4 | MOUSSA V2's guard tilt: its assist-by-difficulty and late-clock-miss parts re-run, each switched off | Assist: last season +0.0016 (helps, beyond noise), this season −0.0028 (hurts, beyond noise). Late misses: +0.0020 (beyond noise) / −0.0002 (noise) | Both kept (assist: the user's call, Dec 4); **Re-run** |
 | T43 | Dec 5 | Do MOUSSA's low-minute bigs (R. Williams, Bamba, Kalkbrenner, Sharpe) rate high because they face bench units? | Opponent fives barely differ (sd 1.7 on a 60 sum a 36); a player's rating vs his opponents' r .10 (better players face better fives); Kalkbrenner/Sharpe −0.7 sd, worth ~0.2 of a 23 rating | No bias found; no change |
 | T44 | Dec 6 | Teams missing a high-usage creator the model rates only middling (the user's read of Celtics–Pistons, Dec 5) | Last season: sat creators rated in the lower half, −0.8 / −4.1 / −1.7 ± 3.7 win % against the model (BONES / MOUSSA / V2), the upper half +2.1 to +2.7. This season (n 13–16) +21 to +27 ± 10–13, the other way | Rejected (informational); **Re-run** |
+| T45 | Dec 9 | Why MOUSSA had ATL 69% (BONES 61%) over BOS in the Cup semifinal, Dec 8, against the market's 37%; then how hard thin samples are shrunk (`SHRINK_MIN`, 150 minutes) | No bug: ATL's absences applied, ids right, not neutral (home edge as usual). MOUSSA rated ATL above BOS at full health (60%), and McCollum and Dort (9.0 / 8.8 a 36) giving way to higher-rated Kispert, Ejiofor and Daniels added 9 points; actual minutes change it by under 1. Shrink 300–1000: better on both seasons, last season beyond noise (500: +0.0032 / +0.0037 / +0.0028), this season +0.0025 to +0.0040 within noise; doesn't change this game | No bug; `SHRINK_MIN` 500 **Adopted** (the user's call, Dec 9); **Re-run** |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -1871,6 +1872,69 @@ and costs last season beyond noise, where the big QB moves were right. The backt
 starter is named before kickoff (N05), so week 13's misses may be partly the call, not the size. Switches `qbDef`,
 `qbCap` (off). **Re-run** at the season's end, with N05's QB-moved games.
 
+### T45: Atlanta over Boston, and how hard thin samples are shrunk (Dec 9)
+**Basis.** The desk's Dec 8 review: Celtics 111, Hawks 97 (NBA Cup semifinal, 401937079, at State Farm Arena).
+The picks had Atlanta at 69% (MOUSSA), 61% (BONES) and 49% (V2); the market had 37% (BOS −205, by 5.5). MOUSSA's
+uncapped best bet (ATL +171, edge +87) and V2's capped bet lost. Questions: were McCollum's and Dort's absences
+applied, were Boston's newer players and Tatum's minutes valued right, and is anything Cup-specific?
+**Procedure.** The three models rebuilt from the 340 games before the tip (as the picks saw them), the game's
+injury report run through `injuries()`, then `predict` with it, without it (full health), and with each side's
+actual minutes. Each team's projected rotation against who played. Then, as the shrinkage behind Atlanta's
+replacements is untested, the game backtest with `opts.shrink` (`SHRINK_MIN`, 150 now) at 75–2,000 minutes on
+both seasons (1,152 games last season, 264 this one), per-game log-loss against 150, paired bootstrap (2,000
+draws, 90% range).
+**Result.** The rebuild matches the ledger: 0.607 / 0.691 / 0.492. **No bug.** All five Atlanta players listed Out
+were applied to Atlanta (`missing`: Dort, Newell, McCollum); the game isn't neutral (ESPN `neutralSite` false), so
+the usual home edge applied (log-odds 0.122, about 3 points of win chance). Nothing Cup-specific in the model.
+Boston's newer players were on Boston (George 19 games, Robinson 17; Tatum 21).
+
+| | MOUSSA | BONES | V2 |
+|---|---|---|---|
+| Atlanta, full health | 60.4% | 59.3% | 40.6% |
+| As listed (the pick) | 69.1% | 60.7% | 49.2% |
+| As listed, actual minutes for both | 69.9% | 62.7% | 50.0% |
+| Without home court | 66.4% | 57.7% | 46.2% |
+
+- **Minutes aren't the cause.** Boston's projection spread about 39 minutes over five reserves who didn't play
+  (Garza, Conley, Cenac, Harper, Carter, each averaging ~10 in the games they played), which cut Tatum to 31 (played
+  37), George to 27 (34), White and Pritchard to 26 and 25 (32, 33). Atlanta's starters were cut the same way (its
+  top four projected 126, played 146). With the minutes actually played, the picks move less than 2 points.
+- **The absences made Atlanta stronger.** MOUSSA rates McCollum 9.0 and Dort 8.8 a 36 (league 11.8); their 41
+  minutes went to Kispert (+8.3, 14.2 a 36 on 205 minutes), Ejiofor (+7.6, 13.2 on 222), Johnson (+6.7) and Daniels
+  (+5.7, 17.1). Atlanta's MOUSSA 74.5 at full health, 78.7 as listed: +9 points of win chance. V2 the same (+9);
+  BONES +1 (it rates McCollum 12.8). The T44 question again, the other way round: here the absent creator rates
+  below his replacements.
+- **The base gap is T31's.** At full health MOUSSA rates Atlanta #15 of 30 and Boston #19, while Boston's point
+  differential (+8.3) is #4 and Atlanta's (+3.4) #9. T31 found Boston's defense belongs to no player. In this
+  season's backtest (who sat known) Boston has won about what each model expected (MOUSSA +1.2 wins over 18, BONES
+  −0.2, V2 −0.4), so it isn't a steady miss yet; Atlanta has beaten it (+1.7 to +3.7 over 16).
+
+Shrinkage, log-loss per game against 150 minutes (BONES / MOUSSA / V2):
+
+| `SHRINK_MIN` | Last season (1,152) | This season (264) |
+|---|---|---|
+| 75 | −0.0022 / −0.0024 / −0.0023, all beyond noise | −0.0024 / −0.0023 / −0.0023 |
+| 300 | **+0.0020 / +0.0023 / +0.0019**, all beyond noise | +0.0025 / +0.0019 / +0.0018 |
+| 500 | **+0.0032 / +0.0037** / +0.0028 (V2 [−0.0003, +0.0058]) | +0.0040 / +0.0027 / +0.0025 |
+| 750 | +0.0039 [0.0000, +0.0076] / **+0.0046** / +0.0031 | +0.0048 / +0.0029 / +0.0026 |
+| 1,000 | +0.0041 / **+0.0050** / +0.0030 | +0.0052 / +0.0027 / +0.0025 |
+| 2,000 | +0.0036 / +0.0048 / +0.0018 | +0.0051 / +0.0012 / +0.0011 |
+
+Every model, both seasons, the same way: heavier is better up to about 500–1,000, then flat or falling. This
+season's ranges all include 0 (e.g. MOUSSA at 500 [−0.0044, +0.0098]). It doesn't fix this game: at 500 the picks
+are 61.1% / 72.1% / 49.8% (Kispert and Ejiofor still rate above McCollum and Dort; the refit slope is steeper).
+**Status.** The Atlanta pick is model behavior (T31's Boston defense, plus replacements rated above the absent
+creators), not a bug; the user accepts it (Dec 9): a model that charges missed shots won't love Boston's
+three-heavy offense. **`SHRINK_MIN` 500 adopted** (the user's call, Dec 9): better on both seasons for all three
+models, beyond noise last season for BONES and MOUSSA. It moves every rating with under ~1,000 minutes; the cache
+doesn't need re-reading (ratings are built at load). **Re-run** mid-December with T20 (the shrink target, as the
+two interact), and again at the season's end: back to 150 (or another value) if the data changes.
+**The user's read, for later (Dec 9).** Starters play more in high-stakes games: Tatum 37 and George 34 here against
+31 and 27 projected, and much more so in the playoffs, where rotations shrink to 7–8. The projection averages the
+last 10 regular-season games, so it spreads minutes over a deep bench. Test when there are games to test on: Cup
+knockout games (both seasons, about a dozen) and the playoffs (last season's first, as a backtest of a tighter
+rotation: the top 7–8 by minutes scaled up to 240, against the usual projection).
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1899,6 +1963,7 @@ starter is named before kickoff (N05), so week 13's misses may be partly the cal
 | T39 | Mid-December, with T33/T34 | Charges only (adopted Dec 4 on this season's sign) losing its gain this season: back to 'fouls' |
 | T42 | Mid-December, with T33 | The assist part's split between seasons settling one way; late-miss sharing falling behind on this season |
 | T44 | Season's end, with T37 | Lower-half creators' absences costing 3+ points beyond the model on both seasons |
+| T45 | Mid-December, with T20; and the season's end | `SHRINK_MIN` 500 falling behind 150 (or another value) on this season as games add up: change it back. Playoffs (last season now, this one in April): a 7–8-man rotation beating the usual minutes projection in high-stakes games |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
 | N05 | Weekly (graded through week 13, Dec 8) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |

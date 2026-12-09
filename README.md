@@ -856,7 +856,7 @@ expected-value defense 64.6% / 66.1% / 68.8% (log-loss −0.648 / −0.645 / −
 differential's −0.616); no defense credit 67.7% / 65.4% / 70.3%. Better than make-or-miss, still a shade behind none.
 
 **Ask the skull** reads NBA games in the next 36 hours with BONES and nothing else. Team strength is each player's
-BONES a minute (shrunk toward league average over his first 150 minutes) times his average minutes over the team's last 10
+BONES a minute (shrunk toward 70% of league average over his first 500 minutes; 150 until Dec 9, TESTS.md T45) times his average minutes over the team's last 10
 games, counting only the games he played (since Nov 25, TESTS.md T30: a game missed injured counted as a zero and
 under-projected him on his return; log-loss better for both metrics, within noise). Players listed out or doubtful are
 removed (out counts as 92% gone since Dec 4, T30's log: 8 of 94 listed out played), questionable players count at half and day-to-day at 30%. Since Nov 25 each pregame report is logged as the

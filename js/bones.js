@@ -14,7 +14,10 @@
   const SB = (window.SB = window.SB || {});
 
   const RECENT = 10; // a team's last N games set each player's minutes
-  const SHRINK_MIN = 150; // a player's rate is pulled toward SHRINK_TO until he has minutes
+  // A player's rate is pulled toward SHRINK_TO until he has minutes: 500 since Dec 9
+  // (TESTS.md T45: 300-1,000 better than 150 for all three metrics on both seasons,
+  // beyond noise last season; this season within noise). Was 150.
+  const SHRINK_MIN = 500;
   // ...toward 70% of the league average, not all of it (since Nov 22): players with
   // few minutes really are below average (second half of the season: under 100 prior
   // minutes 8.8 MOUSSA per 36, 100-200 minutes 10.2, league 11.4), so a thin bench
