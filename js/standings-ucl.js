@@ -29,6 +29,19 @@
 //    final is one match on neutral ground.
 // In the simulation every run draws its own bracket; the bracket on the page is
 // one draw (Redo the draw for another). Kept in memory only.
+//
+// The feed (since Dec 9): the top of the page follows the competition a round
+// at a time, like college football's postseason weeks: a league-phase
+// matchday (its two nights together), then each knockout round's first legs,
+// second legs, and the final, from ESPN's scoreboard: kickoff times, live
+// scores, finals. ‹ › step through the rounds ESPN has listed. League-phase
+// cards are the Premier League's (js/gameday.js): each club's chance of the
+// top 24 (or the top 8, whichever its result moves more) going in and what a
+// win, draw or loss would change it by; the projection plays the whole
+// matchday each way for this (a top-8 level beside the top 24 and the
+// trophy). Knockout cards show each club's chance of going through the tie,
+// exactly (Poisson goals over the legs left, extra time, then penalties as a
+// coin flip), now and with a win, draw or loss in this match.
 (function () {
   const SB = (window.SB = window.SB || {});
 
@@ -41,23 +54,49 @@
   const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
   const esc = (s) => SB.ui.esc(String(s ?? ''));
 
-  const sched = { day: null, at: 0, games: null, loading: false, error: null };
+  const sched = { day: null, at: 0, games: null, all: null, loading: false, error: null };
   let memo = { key: null, out: null };
   let drawNo = 1; // the draw on the page (Redo the draw: the next one)
   let order = 'current'; // the bracket from today's table or the projected one
 
+  // The months to read: the league phase's (through January), and for the feed
+  // last month (a matchday or a tie across the turn of a month) and the next two.
+  function months() {
+    const now = new Date();
+    const near = [-1, 0, 1, 2].map((k) => SB.days.ymd(new Date(now.getFullYear(), now.getMonth() + k, 1)).slice(0, 6));
+    return [...new Set([...near, ...SB.proj.monthsTo(0)])].sort();
+  }
+  // Every match, for the feed: gameday's shape (js/gameday.js parse) plus the
+  // stage, the leg and ESPN's advance flags.
+  function feedGame(e) {
+    const g = SB.gameday.parse(e);
+    const c = e.competitions?.[0] || {};
+    const adv = (h) => c.competitors?.find((x) => x.homeAway === h)?.advance === true;
+    g.slug = e.season?.slug || '';
+    g.leg = c.leg?.value || 0;
+    g.title = c.series?.title || '';
+    g.home.adv = adv('home');
+    g.away.adv = adv('away');
+    g.left = g.state === 'in' ? Math.max(0, (MATCH_MIN - Math.min(MATCH_MIN, Math.round((e.status?.clock || 0) / 60))) / MATCH_MIN) : g.state === 'pre' ? 1 : 0;
+    return g;
+  }
   async function loadSchedule() {
     const today = SB.days.today();
-    if (sched.loading || (sched.day === today && Date.now() - sched.at < 120e3)) return;
+    // Every 2 minutes; every minute while a match is on.
+    const live = sched.all?.some((g) => g.state === 'in');
+    if (sched.loading || (sched.day === today && Date.now() - sched.at < (live ? 60e3 : 120e3))) return;
     sched.loading = true;
     try {
-      const boards = await Promise.all(SB.proj.monthsTo(0).map((m) => getJSON(`${SITE}/${LEAGUE}/scoreboard?dates=${m}&limit=500`)));
+      const boards = await Promise.all(months().map((m) => getJSON(`${SITE}/${LEAGUE}/scoreboard?dates=${m}&limit=500`)));
       const games = [];
+      const all = [];
       const seen = new Set();
       for (const b of boards)
         for (const e of b.events || []) {
-          if (seen.has(e.id) || (e.season?.slug && e.season.slug !== 'league-phase')) continue;
+          if (seen.has(e.id)) continue;
           seen.add(e.id);
+          if (SB.gameday) all.push(feedGame(e));
+          if (e.season?.slug && e.season.slug !== 'league-phase') continue;
           const st = e.status?.type || {};
           if (st.state === 'post' && st.completed !== false) continue;
           const c = e.competitions?.[0]?.competitors || [];
@@ -71,7 +110,7 @@
           }
           games.push(g);
         }
-      Object.assign(sched, { day: today, at: Date.now(), games, error: null });
+      Object.assign(sched, { day: today, at: Date.now(), games, all: all.sort((a, b) => a.t - b.t || a.id - b.id), error: null });
     } catch (e) {
       sched.error = 'Couldn’t load the rest of the league phase.';
       sched.at = Date.now();
@@ -167,11 +206,14 @@
       return fm.get(k);
     };
     const today = SB.days.today();
+    // The stakes: today's matches and the rest of the feed's matchday (both nights), each played every way.
+    const md = new Set(currentRound()?.lp ? currentRound().games.map((g) => g.id) : []);
     const slate = [];
     sched.games.forEach((g) => {
-      if (g.day === today && idx.has(g.home) && idx.has(g.away)) slate.push({ id: g.id, h: idx.get(g.home), a: idx.get(g.away), k: left.findIndex((x) => x[6] === g.id) });
+      if ((g.day === today || md.has(g.id)) && idx.has(g.home) && idx.has(g.away)) slate.push({ id: g.id, h: idx.get(g.home), a: idx.get(g.away), k: left.findIndex((x) => x[6] === g.id) });
     });
-    const st = P.stakes(slate, ['h', 'd', 'a'], ['po', 'ti']);
+    // top8 (since Dec 9): a top-8 place as a third level, for the feed's cards.
+    const st = P.stakes(slate, ['h', 'd', 'a'], ['po', 'ti', 'top8']);
     const rand = P.rng(P.hash(`${sched.day}|${LEAGUE}`));
     const pts = rows.map(() => new Uint8Array(P.RUNS));
     const top8 = new Float64Array(n);
@@ -193,16 +235,18 @@
       else (p[h] += s), (p[a] += s);
     };
     const rank = () => rows.map((_, i) => i).sort((i, j) => p[j] - p[i] || gd[j] - gd[i] || gf[j] - gf[i] || tb[j] - tb[i]);
-    const res = { po: new Float64Array(n), ti: new Float64Array(n) };
+    const res = { po: new Float64Array(n), ti: new Float64Array(n), top8: new Float64Array(n) };
     // A run's knockouts: its own draw (the coins from the run's seed, the same
     // whichever way today's matches go), then every tie's chance, exactly (P.knockout).
     function finish(r) {
       res.po.fill(0);
       res.ti.fill(0);
+      res.top8.fill(0);
       const o = rank();
       const place = new Int32Array(n);
       o.forEach((i, k) => (place[i] = k + 1));
       for (let k = 0; k < 24; k++) res.po[o[k]] = 1;
+      for (let k = 0; k < 8; k++) res.top8[o[k]] = 1;
       const coin = () => (r() < 0.5 ? 1 : 0);
       // x's chance through two legs, the better place at home second.
       const two = (x, y) => (place[x] < place[y] ? 1 - tie(y, x) : tie(x, y));
@@ -259,9 +303,162 @@
   function projected() {
     const table = SB.soccer?.tableRows(LEAGUE);
     if (!table?.rows?.length || !sched.games) return null;
-    const key = `${table.at}|${sched.at}`;
+    const key = `${table.at}|${sched.at}|${currentRound()?.key || ''}`;
     if (memo.key !== key) memo = { key, out: simulate(table) };
     return memo.out;
+  }
+
+
+  // ---------- the feed (since Dec 9) ----------
+  const STAGES = { 'knockout-round-playoffs': 'Knockout playoffs', 'round-of-16': 'Round of 16', quarterfinals: 'Quarterfinals', semifinals: 'Semifinals', final: 'Final' };
+  const LEGS = ['', 'first legs', 'second legs'];
+  const daysApart = (a, b) => Math.round((SB.days.parseDay(b) - SB.days.parseDay(a)) / 864e5);
+  // The rounds ESPN lists: a league-phase matchday (its nights within 3 days of
+  // each other), else a knockout stage's leg. { key, lp, games, first, last, name }.
+  function rounds() {
+    const out = [];
+    for (const g of sched.all || []) {
+      const lp = !g.slug || g.slug === 'league-phase';
+      const key = lp ? 'lp' : `${g.slug}|${g.leg}`;
+      const r = out[out.length - 1];
+      if (r && r.k === key && (!lp || daysApart(r.last, g.day) <= 3)) {
+        r.games.push(g);
+        r.last = g.day;
+      } else out.push({ k: key, lp, games: [g], first: g.day, last: g.day });
+    }
+    // League-phase matchdays numbered back from the eighth (ESPN gives no number;
+    // the months read run through January, the league phase's last).
+    const lps = out.filter((r) => r.lp);
+    lps.forEach((r, j) => {
+      const n = 8 - (lps.length - 1 - j);
+      r.name = n >= 1 ? `Matchday ${n} of 8` : 'League phase';
+    });
+    for (const r of out) {
+      r.key = `${r.k}|${r.first}`;
+      if (!r.lp) {
+        const stage = STAGES[r.games[0].slug] || r.games[0].title || 'Knockouts';
+        r.name = r.games[0].slug === 'final' ? stage : `${stage}${LEGS[r.games[0].leg] ? `, ${LEGS[r.games[0].leg]}` : ''}`;
+      }
+    }
+    return out;
+  }
+  // The round on now: the one with today in it (or that ended yesterday, so its
+  // results stay up a day), else the next one, else the last.
+  let feedAt = null; // the round shown (its key); null: the current one
+  function currentRound(list = rounds()) {
+    const yday = SB.days.shiftDay(SB.days.today(), -1);
+    return list.find((r) => r.last >= yday) || list[list.length - 1] || null;
+  }
+
+  // Knockouts: the home club's chance of going through, now and given this
+  // match's result. Exact over Poisson goals: this match (what's left of it if
+  // it's on), the leg after it (a first leg), extra time in the last match, a
+  // shootout a coin flip. d0: the home club's aggregate lead from legs already played.
+  function shift(d, by) {
+    const out = new Map();
+    for (const [k, p] of d) out.set(k + by, p);
+    return out;
+  }
+  function koOdds(R, g, d0) {
+    const P = SB.proj;
+    const fin = g.slug === 'final';
+    const [mh, ma] = P.expGoals(R, g.home.id, g.away.id, fin ? 1 : HOME_EDGE);
+    const f = g.left;
+    const cur = g.state === 'post' ? new Map([[g.home.score - g.away.score, 1]]) : shift(diff(mh * f, ma * f), g.home.score - g.away.score);
+    let rest = new Map([[0, 1]]);
+    let et = [mh * ET, ma * ET];
+    if (g.leg === 1) {
+      const [x, y] = P.expGoals(R, g.away.id, g.home.id, HOME_EDGE); // the second leg, at the away club's
+      rest = diff(y, x);
+      et = [y * ET, x * ET];
+    }
+    const etd = diff(et[0], et[1]);
+    const level = ahead(etd) + (etd.get(0) || 0) * 0.5;
+    const pass = (k) => (k > 0 ? 1 : k < 0 ? 0 : level);
+    const acc = { h: [0, 0], d: [0, 0], a: [0, 0] };
+    for (const [k, pk] of cur) {
+      const o = k > 0 ? 'h' : k < 0 ? 'a' : 'd';
+      acc[o][1] += pk;
+      for (const [r, pr] of rest) acc[o][0] += pk * pr * pass(d0 + k + r);
+    }
+    const mass = acc.h[1] + acc.d[1] + acc.a[1];
+    const cond = Object.fromEntries(Object.entries(acc).map(([o, [x, m]]) => [o, m > 1e-9 ? x / m : NaN]));
+    return { now: (acc.h[0] + acc.d[0] + acc.a[0]) / mass, cond };
+  }
+  // The legs before this one, for the aggregate: { h, a } the home club's and the away club's goals.
+  function firstLeg(g) {
+    if (g.leg !== 2) return null;
+    const f = (sched.all || []).find((x) => x.slug === g.slug && x.leg === 1 && x.home.id === g.away.id && x.away.id === g.home.id);
+    return f && f.state === 'post' ? { h: f.away.score, a: f.home.score } : null;
+  }
+  function koCard(g, X, date) {
+    const pc = SB.proj.pct;
+    const done = g.state === 'post';
+    const live = g.state === 'in';
+    const known = g.home.id && g.away.id && X?.R && X.teams[g.home.id] && X.teams[g.away.id];
+    const fl = firstLeg(g);
+    const agg = fl ? { h: fl.h + (done || live ? g.home.score : 0), a: fl.a + (done || live ? g.away.score : 0) } : null;
+    let O = null;
+    if (known && !(done && g.leg !== 1)) {
+      try {
+        O = koOdds(X.R, g, fl ? fl.h - fl.a : 0);
+      } catch (e) {
+        O = null;
+      }
+    }
+    const side = (k) => {
+      const t = k === 0 ? g.home : g.away;
+      const mine = (p) => (k === 0 ? p : 1 - p);
+      const [win, lose] = k === 0 ? ['h', 'a'] : ['a', 'h'];
+      const through = done && g.leg !== 1 ? t.adv : null;
+      const pre = O ? mine(O.now) : null;
+      let body = '';
+      if (O && !done && g.slug !== 'final') {
+        const c = (o) => mine(O.cond[o]);
+        const r = (x) => (Number.isFinite(x) ? Math.round(x * 100) : '–');
+        body = `<span class="nw-d" title="${esc(`${t.abbr}'s chance of going through: ${pc(pre)} now; win this match ${pc(c(win))}, draw ${pc(c('d'))}, lose ${pc(c(lose))}`)}">W${r(c(win))} D${r(c('d'))} L${r(c(lose))}</span>`;
+      } else body = `<span class="nw-d">${through === true ? '<b>through</b>' : ''}</span>`;
+      const score = done || live ? `<em class="nw-score">${t.score}</em>` : '';
+      const rowCls = through === true ? ' won' : through === false ? ' lost' : '';
+      const label = g.slug === 'final' ? 'trophy' : 'through';
+      return `<div class="nw-team${rowCls}">
+          ${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : '<span></span>'}<b>${esc(t.abbr || 'TBD')}</b>${score}
+          <span class="nw-pre" title="Chance of ${g.slug === 'final' ? 'winning the final (extra time, then penalties)' : 'going through the tie'}${done ? ' after this match' : ''}">${pre == null || (done && g.leg !== 1) ? '' : `${pc(pre)} <small>${label}</small>`}</span>${body}
+        </div>`;
+    };
+    const when = done ? esc(g.detail || 'FT') : live ? `<span class="nw-live">${esc(g.detail)}</span>` : esc(new Date(g.t).toLocaleString([], { hour: 'numeric', minute: '2-digit' }));
+    const aggTag = agg ? `<small title="Aggregate over the two legs (${esc(g.away.abbr)} first, as listed)">agg ${agg.a}–${agg.h}</small>` : g.leg === 2 ? '<small>2nd leg</small>' : g.leg === 1 ? '<small>1st leg</small>' : '';
+    const swing = O && !done ? 1 - Math.abs(O.now - 0.5) * 2 : 0; // the closer the tie, the brighter the card
+    const dateLine = `<p class="gd-date${date ? '' : ' blank'}">${date ? esc(date) : '&nbsp;'}</p>`;
+    return `<section class="nw-game" style="--p:${(swing * 0.5).toFixed(3)}">${dateLine}<h4>${when}${aggTag}</h4>${side(1)}${side(0)}</section>`;
+  }
+  function feedHTML() {
+    loadSchedule();
+    if (!SB.gameday) return '';
+    const list = rounds();
+    const head = (title, sub = '', nav = '') => `<div class="st-brhead"><h3 class="ptable-sub st-sub">${title}${sub ? ` <small>${sub}</small>` : ''}</h3>${nav}</div>`;
+    if (!sched.all) return head('Matches') + `<p class="st-note">${sched.error ? esc(sched.error) : 'Loading the matches…'}</p>`;
+    if (!list.length) return head('Matches') + '<p class="st-note">No Champions League matches listed between last month and the next two.</p>';
+    const cur = currentRound(list);
+    const r = list.find((x) => x.key === feedAt) || cur;
+    const i = list.indexOf(r);
+    const X = projected();
+    const today = SB.days.today();
+    const dl = (d, o = { weekday: 'short', month: 'short', day: 'numeric' }) => SB.days.parseDay(d).toLocaleDateString([], o);
+    const span = r.first === r.last ? dl(r.first, { month: 'short', day: 'numeric' }) : `${dl(r.first, { month: 'short', day: 'numeric' })}–${dl(r.last, { month: 'short', day: 'numeric' })}`;
+    const games = r.games.slice().sort((a, b) => a.t - b.t || a.id - b.id);
+    const nLive = games.filter((g) => g.state === 'in').length;
+    const nDone = games.filter((g) => g.state === 'post').length;
+    const status = nLive ? `${nLive} on now` : nDone === games.length ? 'all played' : r.first > today ? (r === cur ? 'next up' : 'to come') : nDone ? `${nDone} played` : 'today';
+    const nav = (d, text, aria) => `<button type="button" data-uclround="${d}" aria-label="${aria}"${list[i + d] == null ? ' disabled' : ''}>${text}</button>`;
+    const navHTML = `<div class="seg cfb-weeknav" role="group" aria-label="Round">${nav(-1, '‹', 'Previous round')}${r !== cur ? '<button type="button" data-uclround="0">Now</button>' : ''}${nav(1, '›', 'Next round')}</div>`;
+    const sub = `${esc(span)} · ${games.length} match${games.length === 1 ? '' : 'es'} · ${esc(status)}`;
+    const dateOf = (g, k) => (k === 0 || games[k - 1].day !== g.day ? dl(g.day) : null);
+    const cards = games.map((g, k) => (r.lp ? SB.gameday.card(LEAGUE, g, X, dateOf(g, k)) : koCard(g, X, dateOf(g, k)))).join('');
+    const note = r.lp
+      ? `The percentage is the club's chance of the top 24 (on to the knockouts) or, where its result moves that more, the top 8 (straight to the round of 16), going into the match, from the projection below${r === cur ? ', which plays every match of this matchday each way' : ''}; before the match, what a win, a draw or a loss would change it by; after it, the change it made, if this page saw the match before it ended. Hover for the trophy odds. Swing: the most either club's chance turns on the match.${r === cur ? '' : ' Only the current matchday’s matches get stakes.'}`
+      : `${r.games[0].slug === 'final' ? 'The percentage is each club’s chance of winning the final (level after 90 minutes: extra time, then penalties as a coin flip).' : 'The percentage is each club’s chance of going through the tie, from the league-phase goal ratings: the legs left played out exactly (the better-placed club at home second; level on aggregate, extra time, then penalties as a coin flip), with what has been scored already. W D L: its chance if it wins, draws or loses this match.'} After the second leg, ESPN’s result: who went through.`;
+    return `${head(esc(r.name), sub, navHTML)}${X ? '' : '<p class="st-note">Running the projection…</p>'}<div class="nfl-week gd-week">${cards}</div><p class="st-note">${note}</p>`;
   }
 
   // ---------- the page ----------
@@ -348,6 +545,15 @@
       <p class="st-note">Numbers are league-phase places${order === 'projected' ? ' (by average projected place)' : ''}; the ${out} below 24th are out. Percentages are each club's chance to go through the tie (two legs, the better-placed club at home second; level on aggregate, extra time then penalties), from the same goal ratings, and the favorite moves on. The draw only decides which of each pair of places goes where; Redo the draw for another. The <b>Win</b> column above plays every tie in every run, each run with its own draw, so it won't match one bracket.</p>`;
   }
   function click(e) {
+    const rd = e.target.closest('[data-uclround]');
+    if (rd && !rd.disabled) {
+      const list = rounds();
+      const d = +rd.dataset.uclround;
+      const at = list.findIndex((x) => x.key === (feedAt ?? currentRound(list)?.key));
+      feedAt = d === 0 ? null : list[at + d]?.key ?? feedAt;
+      if (feedAt === currentRound(list)?.key) feedAt = null;
+      return true;
+    }
     if (e.target.closest('[data-ucldraw]')) {
       drawNo++;
       return true;
@@ -364,5 +570,5 @@
     loadSchedule();
   }
 
-  SB.uclProj = { extra, note, projected, bracketHTML, click, ensure, LEAGUE };
+  SB.uclProj = { extra, note, projected, bracketHTML, feedHTML, click, ensure, LEAGUE };
 })();

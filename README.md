@@ -27,10 +27,18 @@ shows a title game at its real weight) live in the browser's localStorage. Two s
   2 in the last half hour, every minute in the last 10; best bets every 10 minutes in the last hour), and the ledger is
   pushed every 10 minutes (`tools/logger/push.mjs`, which merges into the branch's copy first, so a push never drops
   anything). Before, each run was a snapshot, and GitHub's cron fired about 4 of ~22 times on Dec 7, hours late: every
-  Dec 7 pick, best bet and injury report stayed at its 7 AM read and missed Giannis sitting and Curry playing. The cron
-  (hourly, 6 AM to 11 PM Central) is now only a set of chances to start: while a run watches, the next trigger waits in
-  the queue (GitHub keeps the newest waiting run and marks older ones cancelled) and takes over when the watch ends, so
-  one trigger firing by the afternoon covers the evening. Each run's summary lists today's games and bets with when
+  Dec 7 pick, best bet and injury report stayed at its 7 AM read and missed Giannis sitting and Curry playing.
+  **Since Dec 9 each run starts the next one** (`--chain`; the workflow's last step dispatches it with the job's own
+  token), because GitHub's cron couldn't be counted on even for a start: on Dec 8 no scheduled run fired between 10:57
+  and 23:36 UTC, 24 minutes before the first tip. A run with games still ahead hands over after 5.4 hours; one whose
+  games have all started sleeps (browser closed) until the board's 6 AM day turn and then hands over, so the new slate
+  is read first thing. That keeps one runner going around the clock, free on a public repository. The hourly cron
+  (6 AM to 11 PM Central) only restarts the chain if it breaks (a failed first read doesn't hand over); while a run is
+  going, a trigger waits in the queue (GitHub keeps the newest waiting run and marks older ones cancelled), so there is
+  never more than one chain. Repository variable `LEDGER_CHAIN` = `off` stops it. Since Dec 9 a pick is also final
+  30 minutes after its start (and the merge ranks a later reading below it): a board left open overnight wakes with
+  the game still "pre" and used to re-lock it.
+  Each run's summary lists today's games and bets with when
   each was last read. Logger runs also settle past best bets (with their closing price), which before happened only in
   a page open before a night's tips. Each best bet keeps `first` (side, price, time of the night's first reading)
   next to the last price before the lock (`ml`, `at`), so the first price, the last price before the lock and the closing line (`close`) can be compared. The
@@ -62,7 +70,8 @@ keeping a result the older copy already settled for the same call; with nothing 
 or `npx playwright install chromium` and leave `--channel` off). Options: `--ledger <file>`, `--minutes 25`,
 `--profile <dir>` (default `data/logger-profile`), `--tz America/Chicago` (the board's day turns at 6 AM local),
 `--watch` with `--hours`, `--push-every` and `--push-cmd "node push.mjs"` (pushes to the `ledger` branch; leave it
-off to keep the file local).
+off to keep the file local), `--chain <file>` (sleep to the day turn when today is over, then write the file). A PC
+that sleeps stops the watch: on Dec 8 this PC slept from 5:39 PM to 6 AM, 21 minutes before the first tip.
 
 - `?replay` replays last night's slate from its play-by-play (handy when nothing is live).
 - `?replay=20261108&speed=30&skip=120` picks the date, the speed, and how many minutes to skip ahead.
@@ -847,7 +856,7 @@ expected-value defense 64.6% / 66.1% / 68.8% (log-loss −0.648 / −0.645 / −
 differential's −0.616); no defense credit 67.7% / 65.4% / 70.3%. Better than make-or-miss, still a shade behind none.
 
 **Ask the skull** reads NBA games in the next 36 hours with BONES and nothing else. Team strength is each player's
-BONES a minute (shrunk toward league average over his first 150 minutes) times his average minutes over the team's last 10
+BONES a minute (shrunk toward 70% of league average over his first 500 minutes; 150 until Dec 9, TESTS.md T45) times his average minutes over the team's last 10
 games, counting only the games he played (since Nov 25, TESTS.md T30: a game missed injured counted as a zero and
 under-projected him on his return; log-loss better for both metrics, within noise). Players listed out or doubtful are
 removed (out counts as 92% gone since Dec 4, T30's log: 8 of 94 listed out played), questionable players count at half and day-to-day at 30%. Since Nov 25 each pregame report is logged as the
