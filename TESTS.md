@@ -940,6 +940,15 @@ overtime), CHA–TOR (Barnes's 54; 111–110 with ~3 minutes left), GS–NO (Cur
 spot through every snapshot of their finish (25 of 25); at 0 they'd have lost 4, CHA 86–95 TOR mid-4th (Barnes chasing
 50) over CBJ–TB tied in regulation's last 2 minutes. No near-decided finish took the top spot. Two more nights to go.
 
+**Re-run, night 2 (Dec 8, replayed at 30× with the bonus set to 0 and added back).** 5:30 PM to the end, 1,027
+snapshots with two or more games live, 68 with a finish (crunch ≥ 0.7). Both NBA Cup semifinals were one-sided (BOS
+by 14, SA by 18), so the finishes were hockey and college: NSH–CGY 5–6, PHI–WPG 3–4, VGK–MTL 4–3, CHI–PIT 3–4, USC–USD
+63–59, SEA–SJ 4–4 into overtime. At 15 every finish held the top spot (68 of 68); at 0, 8 were lost and at 5, 5 (those
+read were NSH–CGY's last 2 minutes under UGA–DUKE tied mid-second-half, with the #3 and #13 prospects). One top change at 15 went to a game
+not yet in a finish: NSH 5–6 CGY at crunch 0.66 (just under 2 minutes, one-goal) over UGA 43–44 DUKE by 54 to 53, fair.
+No near-decided finish took the top spot. The afternoon's Champions League games aren't covered (soccer has its own
+index; no crunch bonus) and ended before the first evening tip. One more night to go.
+
 ### I10: The recap's sport adjustment at the top (Dec 8)
 **Basis.** Dec 7's recap had Curry (47 PTS) and Mikheyev (2 G) tied at exactly +48.4, and Barnes (54 PTS, +25.1)
 below Darren Harris (24 PTS in a 20-point college win, +28.7). The morning read blamed the small-sport fallback
