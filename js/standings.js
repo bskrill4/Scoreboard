@@ -723,7 +723,7 @@
           <div><h2>Standings</h2><p>${esc(name)}</p></div>
           ${sportSeg}
         </div>
-        ${sport === 'eng.1' && SB.gameday ? SB.gameday.html(sport) : ''}
+        ${sport === 'eng.1' && SB.gameday ? SB.gameday.html(sport) : ''}${sp?.feedHTML ? sp.feedHTML() : ''}
         <div class="st-soccer">${SB.soccer ? SB.soccer.tableHTML(sport, sp ? sp.extra() : null) : ''}</div>
         <p class="players-note st-note">From ESPN's standings feed. Click a column to sort; the colored edge marks each team's zone (${sport === 'uefa.champions' ? 'straight to the round of 16, the knockout playoff, out' : 'Champions League places, relegation and the rest'}).${sp ? ` ${sp.note()}` : ''}</p>
         ${sp?.bracketHTML ? sp.bracketHTML() : ''}`;
