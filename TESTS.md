@@ -933,8 +933,8 @@ period; OTT–MTL 2–1 late over SNF early; WPG–VGK 2–3 late over a tied CO
 (LAL–OKC 106–107 vs NCSU–TENN 76–76), both fair. The 11 left at 15 on Dec 6 are LAL–OKC's last minutes holding off
 NCSU–TENN's (a finish under a finish with stars). At 20, SNF tied 10–10 in the 4th loses to BUF–SEA's last 2 minutes
 in hockey, the first change that looks like a judgment call; at 25 finishes start reordering among themselves.
-**Status.** **Adopted** at 15 (the user's call, Dec 7; js/watch.js `CRUNCH.bonus`, 0 turns it off). **Re-run**
-after a few nights.
+**Status.** **Adopted** at 15 (the user's call, Dec 7; js/watch.js `CRUNCH.bonus`, 0 turns it off). Re-run on
+three nights (below): kept at 15 (the user's call, Dec 10). **Re-run** at the season's end.
 
 **Re-run, night 1 (Dec 7, live at 15).** 6 PM to the end, 280 snapshots at 60×. Three finishes: CBJ–TB (2–2 into
 overtime), CHA–TOR (Barnes's 54; 111–110 with ~3 minutes left), GS–NO (Curry's 47; 120–119). All three held the top
@@ -949,6 +949,12 @@ read were NSH–CGY's last 2 minutes under UGA–DUKE tied mid-second-half, with
 not yet in a finish: NSH 5–6 CGY at crunch 0.66 (just under 2 minutes, one-goal) over UGA 43–44 DUKE by 54 to 53, fair.
 No near-decided finish took the top spot. The afternoon's Champions League games aren't covered (soccer has its own
 index; no crunch bonus) and ended before the first evening tip. One more night to go.
+
+**Re-run, night 3 (Dec 9, replayed at 60×).** No NBA games (between the Cup semifinals and the final); six evening
+games, all decided early (NJ 7–1, DAL 3–0, LA 6–3, WVU by 34, USU by 13, MSU by 10). 301 snapshots, no finish:
+the closest was MSU 66–61 at MD with about 4 minutes left (crunch 0.67, index 81 with the bonus, the top game
+throughout). Nothing to test. **Three nights in all:** with the bonus at 15 every finish held the top spot (25 of 25
+and 68 of 68); at 0, 12 would have been lost. No finish that was all but decided took the top spot.
 
 ### I10: The recap's sport adjustment at the top (Dec 8)
 **Basis.** Dec 7's recap had Curry (47 PTS) and Mikheyev (2 G) tied at exactly +48.4, and Barnes (54 PTS, +25.1)
@@ -1980,6 +1986,6 @@ rotation: the top 7–8 by minutes scaled up to 240, against the usual projectio
 | N18 | Season's end, or a third season | Recency (team or QB) helping on the season it wasn't fit on, both seasons |
 | N19 | Season's end, with N05 | A cap or defense-net QB rating helping on both seasons, or N05's QB-moved games staying well behind the market |
 | I08 | Season's end | Records catching the pick on time in doubt |
-| I09 | A few nights | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
+| I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
 | C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |
