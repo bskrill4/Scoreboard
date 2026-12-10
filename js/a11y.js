@@ -51,6 +51,9 @@
       if (!name) continue;
       parts.push(`${rk ? `No. ${rk} ` : ''}${name}${score && score !== '–' ? ` ${score}` : ''}`);
     }
+    // The soccer top card (ui.js soccerHeroHTML) puts the home side in the left slot, styled
+    // "away" (since Dec 10: it read "Liverpool at FC Porto" for Porto at Anfield).
+    if (card.querySelector('[data-home-first]')) parts.reverse();
     // Soccer cards (js/soccer.js) list the home side first: read them as "away at home".
     if (!parts.length) {
       const ms = [...card.querySelectorAll('.ms-team')].slice(0, 2).map((t) => `${text(t.querySelector('.ms-name b'))}${text(t.querySelector('.ms-score')) ? ` ${text(t.querySelector('.ms-score'))}` : ''}`);

@@ -968,7 +968,7 @@
         <span class="chips">${chips(g.reasons)}</span>
         <span class="widx" title="Watch index (soccer's own: closeness and the minute, then team quality)"><small>Watch index</small>${g.index}</span>
       </div>
-      <div class="h-score">
+      <div class="h-score" data-home-first>
         ${heroTeam(view, 'away', false)}
         <div class="h-mid">${mid}</div>
         ${heroTeam(view, 'home', false)}
