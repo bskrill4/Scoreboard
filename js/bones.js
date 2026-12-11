@@ -823,11 +823,12 @@
       // (the board opened mid-game), from the model as of before the game.
       lock(id, p) {
         const cur = picks[id];
-        // Locked for good once the game is well past its start (since Dec 9). A board
-        // left open overnight wakes with the game still "pre" and re-read it: on Dec 9
-        // a PC waking at 6 AM replaced the night's picks with ones from a model that had
-        // been rebuilt since the games. The 30 minutes allow for tips that run late.
-        if (cur && cur.t && Date.now() > cur.t + 30 * 60e3) return;
+        // Locked for good at the scheduled tip: side, conf and injAt (since Dec 9; the
+        // 30 minutes' grace for late tips went on Dec 11). The board keeps a game "pre"
+        // until it actually tips, so it kept re-reading: Dec 10's injAt ran 10 minutes
+        // past every tip while the injury log (which stops at the tip) didn't; and on
+        // Dec 9 a PC waking at 6 AM replaced the night's picks with a rebuilt model's.
+        if (cur && cur.t && Date.now() >= cur.t) return;
         if (cur && cur.side === p.side && Math.abs(cur.conf - p.conf) < 0.005 && (cur.fav === p.fav || !p.fav)) {
           // Same pick on a newer report: keep the pick, note how fresh its report is.
           if (p.injAt && p.injAt > (cur.injAt || 0)) {
