@@ -148,7 +148,7 @@
   "401937114": {"side":"away","conf":0.593,"t":1796958000000,"home":"GS","away":"DEN","fav":"away","injAt":1796958628288},
   "401937115": {"side":"home","conf":0.706,"t":1796958000000,"home":"LAL","away":"UTAH","fav":"home","injAt":1796958690243},
   "401937116": {"side":"away","conf":0.912,"t":1796958000000,"home":"SAC","away":"MIN","fav":"away","injAt":1796958628312},
-  "401937117": {"side":"away","conf":0.838,"t":1796959800000,"home":"LAC","away":"HOU","fav":"away","injAt":1796958969111},
+  "401937117": {"side":"away","conf":0.838,"t":1796959800000,"home":"LAC","away":"HOU","fav":"away","injAt":1796959569084},
   "401938680": {"side":"home","conf":0.586,"t":1796947200000,"home":"PHI","away":"DET","fav":"home","injAt":1796947822277,"won":false},
   "401938765": {"side":"away","conf":0.635,"t":1796950800000,"home":"DAL","away":"POR","fav":"home","injAt":1796951432199}
 },
@@ -225,7 +225,7 @@
   "401937114": {"side":"home","conf":0.586,"t":1796958000000,"home":"GS","away":"DEN","fav":"away","injAt":1796958628288},
   "401937115": {"side":"home","conf":0.72,"t":1796958000000,"home":"LAL","away":"UTAH","fav":"home","injAt":1796958690243},
   "401937116": {"side":"away","conf":0.865,"t":1796958000000,"home":"SAC","away":"MIN","fav":"away","injAt":1796958628312},
-  "401937117": {"side":"away","conf":0.896,"t":1796959800000,"home":"LAC","away":"HOU","fav":"away","injAt":1796958969111},
+  "401937117": {"side":"away","conf":0.896,"t":1796959800000,"home":"LAC","away":"HOU","fav":"away","injAt":1796959569084},
   "401938680": {"side":"away","conf":0.531,"t":1796947200000,"home":"PHI","away":"DET","fav":"home","injAt":1796947822277,"won":true},
   "401938765": {"side":"away","conf":0.604,"t":1796950800000,"home":"DAL","away":"POR","fav":"home","injAt":1796951432199}
 },
@@ -354,7 +354,7 @@
   "401937114": {"side":"home","conf":0.504,"t":1796958000000,"home":"GS","away":"DEN","fav":"away","injAt":1796958628288},
   "401937115": {"side":"home","conf":0.547,"t":1796958000000,"home":"LAL","away":"UTAH","fav":"home","injAt":1796958690243},
   "401937116": {"side":"away","conf":0.812,"t":1796958000000,"home":"SAC","away":"MIN","fav":"away","injAt":1796958628312},
-  "401937117": {"side":"away","conf":0.625,"t":1796959800000,"home":"LAC","away":"HOU","fav":"away","injAt":1796958969111},
+  "401937117": {"side":"away","conf":0.625,"t":1796959800000,"home":"LAC","away":"HOU","fav":"away","injAt":1796959569084},
   "401938680": {"side":"away","conf":0.534,"t":1796947200000,"home":"PHI","away":"DET","fav":"home","injAt":1796947822277,"won":true},
   "401938765": {"side":"away","conf":0.557,"t":1796950800000,"home":"DAL","away":"POR","fav":"home","injAt":1796951432199}
 },
@@ -488,7 +488,7 @@
   "401937114": {"t":1796958000000,"players":{"6430":{"name":"Jimmy Butler III","team":"9","status":"Out","usual":0},"3102531":{"name":"Kristaps Porzingis","team":"9","status":"Out","usual":0},"4432171":{"name":"Moses Moody","team":"9","status":"Out","usual":0},"4592427":{"name":"Spencer Jones","team":"7","status":"Out","usual":18}},"at":1796957956048},
   "401937115": {"t":1796958000000,"players":{"3133602":{"name":"Svi Mykhailiuk","team":"26","status":"Out","usual":30},"3945274":{"name":"Luka Doncic","team":"13","status":"Out","usual":37.1},"4277961":{"name":"Jaren Jackson Jr.","team":"26","status":"Out","usual":0},"4432811":{"name":"Josh Green","team":"26","status":"Out","usual":21}},"at":1796957956049},
   "401937116": {"t":1796958000000,"players":{"3064440":{"name":"Zach LaVine","team":"23","status":"Out","usual":32.8},"3907387":{"name":"Ben Simmons","team":"23","status":"Out","usual":0},"3934673":{"name":"Donte DiVincenzo","team":"16","status":"Out","usual":0},"4432247":{"name":"Jaylen Clark","team":"16","status":"Out","usual":0},"4432816":{"name":"LaMelo Ball","team":"16","status":"Out","usual":31.4},"4594268":{"name":"Anthony Edwards","team":"16","status":"Out","usual":0},"5279133":{"name":"Joan Beringer","team":"16","status":"Out","usual":19.9}},"at":1796957956050},
-  "401937117": {"t":1796959800000,"players":{"6580":{"name":"Bradley Beal","team":"12","status":"Out","usual":0},"4396818":{"name":"Jordan Miller","team":"12","status":"Out","usual":0},"5108024":{"name":"Yanic Konan Niederhauser","team":"12","status":"Out","usual":12.6}},"at":1796958969121},
+  "401937117": {"t":1796959800000,"players":{"6580":{"name":"Bradley Beal","team":"12","status":"Out","usual":0},"4396818":{"name":"Jordan Miller","team":"12","status":"Out","usual":0},"5108024":{"name":"Yanic Konan Niederhauser","team":"12","status":"Out","usual":12.6}},"at":1796959569085},
   "401938680": {"t":1796947200000,"players":{"2596112":{"name":"Javonte Green","team":"8","status":"Out","usual":20.3},"2990962":{"name":"Taurean Prince","team":"8","status":"Out","usual":0},"3912848":{"name":"Dean Wade","team":"20","status":"Out","usual":28.7},"3917376":{"name":"Jaylen Brown","team":"20","status":"Out","usual":26.3},"4278562":{"name":"Paul Reed","team":"8","status":"Out","usual":23.2},"4432166":{"name":"Cade Cunningham","team":"8","status":"Out","usual":35.7},"4433621":{"name":"Jalen Duren","team":"8","status":"Out","usual":0},"4871141":{"name":"Ariel Hukporti","team":"20","status":"Out","usual":0}},"at":1796947150023},
   "401938765": {"t":1796950800000,"players":{"3995":{"name":"Jrue Holiday","team":"22","status":"Out","usual":30.9},"6606":{"name":"Damian Lillard","team":"22","status":"Out","usual":32.4},"4578893":{"name":"Vit Krejci","team":"22","status":"Out","usual":0},"4683688":{"name":"Dereck Lively II","team":"6","status":"Out","usual":0},"4914336":{"name":"Shaedon Sharpe","team":"22","status":"Out","usual":0},"5148538":{"name":"Tarik Biberovic","team":"6","status":"Out","usual":0},"5279129":{"name":"Sergio de Larrea","team":"6","status":"Out","usual":0}},"at":1796950755517}
 },
@@ -541,9 +541,9 @@
   "401892899": {"t":1796947200000,"lg":"nhl","level":"po","value":0.105,"at":1796956850125},
   "401892900": {"t":1796947200000,"lg":"nhl","level":"po","value":0.06,"at":1796956850125},
   "401892901": {"t":1796947200000,"lg":"nhl","level":"po","value":0.085,"at":1796956368161},
-  "401892902": {"t":1796954400000,"lg":"nhl","level":"po","value":0.179,"at":1796958780575},
-  "401892903": {"t":1796954400000,"lg":"nhl","level":"po","value":0.089,"at":1796958901050},
-  "401892904": {"t":1796957400000,"lg":"nhl","level":"po","value":0.192,"at":1796958901050},
+  "401892902": {"t":1796954400000,"lg":"nhl","level":"po","value":0.184,"at":1796959504081},
+  "401892903": {"t":1796954400000,"lg":"nhl","level":"po","value":0.081,"at":1796959504081},
+  "401892904": {"t":1796957400000,"lg":"nhl","level":"po","value":0.171,"at":1796959504081},
   "401915281": {"t":1796846400000,"lg":"uefa.champions","level":"po","value":0.881,"at":1796840622240},
   "401915282": {"t":1796838300000,"lg":"uefa.champions","level":"po","value":0.454,"at":1796840622240},
   "401915283": {"t":1796838300000,"lg":"uefa.champions","level":"po","value":0,"at":1796820754018},
