@@ -205,7 +205,7 @@
           sum = await SB.api.summary(e.id, 'nba');
         } catch (err) {}
         const out = SB.bones.injuries(sum).out;
-        const prs = Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, SB.bones.predict(models[v], String(home.team.id), String(away.team.id), out)]));
+        const prs = Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, SB.bones.predict(models[v], String(home.team.id), String(away.team.id), out, { neutral: !!comp.neutralSite })]));
         const pr = prs[1] || prs[2] || prs[3];
         if (!pr) return null;
         const call = (x) => (x ? { pick: x.pHome >= 0.5 ? 'home' : 'away', conf: Math.max(x.pHome, 1 - x.pHome) } : null);

@@ -92,7 +92,7 @@
         const seen = new Set();
         for (const b of boards) {
           for (const e of b.events || []) {
-            if (seen.has(e.id) || e.season?.slug !== 'regular-season' || e.status?.type?.state !== 'post') continue;
+            if (seen.has(e.id) || e.season?.slug !== 'regular-season' || SB.api.isCupFinal(e) || e.status?.type?.state !== 'post') continue; // the Cup final isn't a season game (T46)
             seen.add(e.id);
             state.games.push({ id: e.id, t: Date.parse(e.date) });
             for (const c of e.competitions?.[0]?.competitors || []) {

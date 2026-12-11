@@ -187,7 +187,8 @@
     const games = (sched.events || [])
       .filter((e) => {
         const day = dayOf(Date.parse(e.date));
-        return (!start || day >= start) && day <= endDay && e.competitions?.[0]?.status?.type?.state === 'post';
+        // The Cup final isn't a season game (T46): left out of the drawer's numbers.
+        return (!start || day >= start) && day <= endDay && e.competitions?.[0]?.status?.type?.state === 'post' && !SB.api.isCupFinal(e);
       })
       .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
     const rows = games.map((e) => {

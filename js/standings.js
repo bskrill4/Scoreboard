@@ -290,7 +290,7 @@
     const seen = new Set();
     for (const b of boards)
       for (const e of b.events || []) {
-        if (seen.has(e.id) || e.season?.slug !== 'regular-season') continue;
+        if (seen.has(e.id) || e.season?.slug !== 'regular-season' || SB.api.isCupFinal(e)) continue; // the Cup final adds no W-L (T46)
         seen.add(e.id);
         const day = SB.days.dayOf(Date.parse(e.date));
         if (day < today) continue;

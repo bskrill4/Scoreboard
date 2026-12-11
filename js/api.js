@@ -194,6 +194,16 @@
   const schedules = new Map(); // "league:teamId" -> Promise of the team's schedule
 
   SB.api = {
+    // The NBA Cup final: ESPN files it as a regular-season game (season type 2),
+    // but it isn't one (it doesn't count in the standings or players' season
+    // stats), unlike the Cup's group games, quarterfinals and semifinals. Its
+    // competition type is "CC" (Commissioner's Cup), note "NBA Cup Championship".
+    // Season-based loaders skip it; the board, recap and picks keep it (TESTS.md T46).
+    isCupFinal(e) {
+      const c = e?.competitions?.[0];
+      if (!c) return false;
+      return c.type?.abbreviation === 'CC' || c.type?.slug === 'commissioners-cup' || (c.notes || []).some((n) => /cup championship/i.test(n.headline || ''));
+    },
     // A team's schedule, cached per page load (for counting games a player missed).
     teamScheduleCached(teamId, league = 'nba') {
       const key = `${league}:${teamId}`;
@@ -352,7 +362,8 @@
           for (const c of reg.categories || []) {
             for (const e of c.events || []) {
               const meta = d.events?.[e.eventId];
-              if (!meta) continue;
+              // ESPN logs the NBA Cup final in the regular season; it isn't one (T46).
+              if (!meta || /cup championship/i.test(meta.eventNote || '')) continue;
               const stats = {};
               names.forEach((n, i) => (stats[n] = Number(e.stats?.[i]) || 0));
               games.push({
