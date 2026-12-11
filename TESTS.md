@@ -983,6 +983,33 @@ the same number of games, ordered by raw value.
 order are its design (rarity by place, not by margin). Making it margin-aware at the top would be a judgment about what
 the recap should reward, and nothing here can test it.
 
+### I11: Non-regulars past their sport's best (Dec 11)
+**Basis.** Dec 10's recap and Rankings had the one NFL game's Jacob Thomas (MIN, one interception: +17.4 raw, +74.1
+sport-adjusted) and Andy Borregales (NE's kicker, 3 field goals in a loss: +11.0, +67.7) first and second, over Keyonte
+George (26 PTS, 13 AST in a one-point win: +63.2, +57.5) on a night of 1 NFL and 13 NBA games. `sportAdjusted`
+(js/ui.js) placed a player above his sport's best regular at the top of
+everyone's scale plus his raw gap over that regular. A regular can't be past the regulars' best, so the rule only ever
+fired for non-regulars (under the sport's median involvement: a cornerback, a kicker, a third-pair defenseman), and
+it skipped the rarity rule: a 1-game sport's one big play went over a 13-game sport's best night.
+**Procedure.** Rankings' Players view, Nov 28 to Dec 10 (13 nights, all sports, soccer included), each night's games
+captured as the view rendered them, scored on BONES with the old rule (`opts.gap`) and the new one: a player past the
+sport's best (or below its worst) counts as one more of its players, above (or below) all of them, q = (n + ½)/(n + 1)
+(or ½/(n + 1)), and gets the rarity place that goes with it. The rule's goal is top spots in proportion to games
+(I10's measure: top 5 against games' share, χ²), plus how often a non-regular makes the top 5.
+
+| Top 5, 13 nights | NBA | NHL | NCAAM | Soccer | NCAAF | NFL | χ² |
+|---|---|---|---|---|---|---|---|
+| Expected (games' share) | 15.7 | 20.2 | 10.6 | 9.1 | 4.6 | 4.8 | |
+| Old (raw gap) | 14 | 21 | 11 | 7 | 5 | 7 | 1.74 |
+| New (rarity) | 14 | 24 | 11 | 7 | 5 | 4 | 1.55 |
+
+Non-regulars in the top 5: 6 of 65 (old), 4 (new; each now the best of his sport by rarity, e.g. Nov 30's Del Bel
+Belluz). The top 3 changed on two nights: Dec 10 (now George, Hutson, Young; Thomas and Borregales 13th and 14th at
++29.0, tied as the NFL's best and ordered by raw) and Dec 3 (an NFL defender's +0.1 raw out of first).
+**Status.** **Adopted** (the user's call, Dec 11): closer to the rule's goal, within noise (as I10's were); the Dec 10
+case is a mistake in the rule, not a judgment about what to reward. `opts.gap` keeps the old rule for tests. **Re-run**
+after a few NFL Sundays (football's non-regulars are the most likely to be past their sport's best).
+
 ## Soccer
 
 The soccer tests use 629 finished matches (Premier League, Champions League, La Liga, Serie A, Bundesliga, Ligue 1;
@@ -1987,5 +2014,6 @@ rotation: the top 7–8 by minutes scaled up to 240, against the usual projectio
 | N19 | Season's end, with N05 | A cap or defense-net QB rating helping on both seasons, or N05's QB-moved games staying well behind the market |
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
+| I11 | A few NFL Sundays | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
 | C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |
