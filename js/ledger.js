@@ -60,12 +60,13 @@
   // The copy that knows more: settled beats open, then a closing price, then more fields.
   const known = (x) => (isObj(x) ? (x.won != null ? 100 : 0) + (x.close != null ? 10 : 0) + Object.keys(x).length : 0);
   // When the entry was last read before its lock.
-  // A pick read more than 30 minutes after its start (a stale board waking up, Dec 9)
-  // ranks below any reading from before: it can't replace the locked pick.
+  // A pick read at or after its scheduled start (a board still showing the game "pre",
+  // or one waking up the next morning) ranks below any reading from before: it can't
+  // replace the locked pick (since Dec 9; at the start itself since Dec 11).
   const fresh = (x) => {
     if (!isObj(x)) return 0;
     const r = Number(x.at || x.injAt) || 0;
-    return !x.at && x.injAt && x.t && r > x.t + 30 * 60e3 ? -1 : r;
+    return !x.at && x.injAt && x.t && r >= x.t ? -1 : r;
   };
   const sameCall = (a, b) => a.side === b.side && (a.id == null || b.id == null || String(a.id) === String(b.id));
   const SETTLED = ['won', 'close', 'final'];

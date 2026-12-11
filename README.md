@@ -36,8 +36,9 @@ shows a title game at its real weight) live in the browser's localStorage. Two s
   (6 AM to 11 PM Central) only restarts the chain if it breaks (a failed first read doesn't hand over); while a run is
   going, a trigger waits in the queue (GitHub keeps the newest waiting run and marks older ones cancelled), so there is
   never more than one chain. Repository variable `LEDGER_CHAIN` = `off` stops it. Since Dec 9 a pick is also final
-  30 minutes after its start (and the merge ranks a later reading below it): a board left open overnight wakes with
-  the game still "pre" and used to re-lock it.
+  at its scheduled start, `injAt` included (Dec 11; it had 30 minutes' grace, and Dec 10's `injAt` ran 10 minutes
+  past every tip while the injury log stopped at it), and the merge ranks a later reading below it: the board keeps a
+  game "pre" until it actually tips, and a board left open overnight wakes with it still "pre" and used to re-lock it.
   Each run's summary lists today's games and bets with when
   each was last read. Logger runs also settle past best bets (with their closing price), which before happened only in
   a page open before a night's tips. Each best bet keeps `first` (side, price, time of the night's first reading)
