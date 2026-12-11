@@ -66,6 +66,8 @@ range for the change; when it includes 0, the change is within noise.
 | T43 | Dec 5 | Do MOUSSA's low-minute bigs (R. Williams, Bamba, Kalkbrenner, Sharpe) rate high because they face bench units? | Opponent fives barely differ (sd 1.7 on a 60 sum a 36); a player's rating vs his opponents' r .10 (better players face better fives); Kalkbrenner/Sharpe −0.7 sd, worth ~0.2 of a 23 rating | No bias found; no change |
 | T44 | Dec 6 | Teams missing a high-usage creator the model rates only middling (the user's read of Celtics–Pistons, Dec 5) | Last season: sat creators rated in the lower half, −0.8 / −4.1 / −1.7 ± 3.7 win % against the model (BONES / MOUSSA / V2), the upper half +2.1 to +2.7. This season (n 13–16) +21 to +27 ± 10–13, the other way | Rejected (informational); **Re-run** |
 | T45 | Dec 9 | Why MOUSSA had ATL 69% (BONES 61%) over BOS in the Cup semifinal, Dec 8, against the market's 37%; then how hard thin samples are shrunk (`SHRINK_MIN`, 150 minutes) | No bug: ATL's absences applied, ids right, not neutral (home edge as usual). MOUSSA rated ATL above BOS at full health (60%), and McCollum and Dort (9.0 / 8.8 a 36) giving way to higher-rated Kispert, Ejiofor and Daniels added 9 points; actual minutes change it by under 1. Shrink 300–1000: better on both seasons, last season beyond noise (500: +0.0032 / +0.0037 / +0.0028), this season +0.0025 to +0.0040 within noise; doesn't change this game | No bug; `SHRINK_MIN` 500 **Adopted** (the user's call, Dec 9); **Re-run** |
+| T46 | Dec 11 | The NBA Cup final left out of the season (ESPN files it as a regular-season game; it isn't one) | Marked by competition type "CC" / note "NBA Cup Championship": exactly the three finals in three seasons. Last season's was in the backtests: without it 1,151 games, log-loss +0.0001 / +0.0001 / +0.0001 (BONES / MOUSSA / V2), slope unchanged; its players move up to 0.6 a 36 (M. Robinson) | **Data fix** (no backtest gain needed); no re-read |
+| T47 | Dec 11 | No home edge at a neutral site (the Cup final, the semifinals in Las Vegas, games abroad) | 6 neutral games in two seasons (5 last season, 1 this one): last season −0.10 log-loss in all (−0.0001 a game), this season +0.06; the season's home record without them barely moves (0.210 → 0.209, 0.111 → 0.114). Tonight BOS 44.5 → 41.7% (BONES), 31.5 → 29.1% (MOUSSA), 30.8 → 28.5% (V2); no pick flips | **Correctness fix** (the user's call, Dec 11); too few games to judge |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -982,6 +984,33 @@ the same number of games, ordered by raw value.
 **Status.** **Informational; no change.** The rule does what it was built to do. The ties and the Harris-over-Barnes
 order are its design (rarity by place, not by margin). Making it margin-aware at the top would be a judgment about what
 the recap should reward, and nothing here can test it.
+
+### I11: Non-regulars past their sport's best (Dec 11)
+**Basis.** Dec 10's recap and Rankings had the one NFL game's Jacob Thomas (MIN, one interception: +17.4 raw, +74.1
+sport-adjusted) and Andy Borregales (NE's kicker, 3 field goals in a loss: +11.0, +67.7) first and second, over Keyonte
+George (26 PTS, 13 AST in a one-point win: +63.2, +57.5) on a night of 1 NFL and 13 NBA games. `sportAdjusted`
+(js/ui.js) placed a player above his sport's best regular at the top of
+everyone's scale plus his raw gap over that regular. A regular can't be past the regulars' best, so the rule only ever
+fired for non-regulars (under the sport's median involvement: a cornerback, a kicker, a third-pair defenseman), and
+it skipped the rarity rule: a 1-game sport's one big play went over a 13-game sport's best night.
+**Procedure.** Rankings' Players view, Nov 28 to Dec 10 (13 nights, all sports, soccer included), each night's games
+captured as the view rendered them, scored on BONES with the old rule (`opts.gap`) and the new one: a player past the
+sport's best (or below its worst) counts as one more of its players, above (or below) all of them, q = (n + ½)/(n + 1)
+(or ½/(n + 1)), and gets the rarity place that goes with it. The rule's goal is top spots in proportion to games
+(I10's measure: top 5 against games' share, χ²), plus how often a non-regular makes the top 5.
+
+| Top 5, 13 nights | NBA | NHL | NCAAM | Soccer | NCAAF | NFL | χ² |
+|---|---|---|---|---|---|---|---|
+| Expected (games' share) | 15.7 | 20.2 | 10.6 | 9.1 | 4.6 | 4.8 | |
+| Old (raw gap) | 14 | 21 | 11 | 7 | 5 | 7 | 1.74 |
+| New (rarity) | 14 | 24 | 11 | 7 | 5 | 4 | 1.55 |
+
+Non-regulars in the top 5: 6 of 65 (old), 4 (new; each now the best of his sport by rarity, e.g. Nov 30's Del Bel
+Belluz). The top 3 changed on two nights: Dec 10 (now George, Hutson, Young; Thomas and Borregales 13th and 14th at
++29.0, tied as the NFL's best and ordered by raw) and Dec 3 (an NFL defender's +0.1 raw out of first).
+**Status.** **Adopted** (the user's call, Dec 11): closer to the rule's goal, within noise (as I10's were); the Dec 10
+case is a mistake in the rule, not a judgment about what to reward. `opts.gap` keeps the old rule for tests. **Re-run**
+after a few NFL Sundays (football's non-regulars are the most likely to be past their sport's best).
 
 ## Soccer
 
@@ -1941,6 +1970,61 @@ last 10 regular-season games, so it spreads minutes over a deep bench. Test when
 knockout games (both seasons, about a dozen) and the playoffs (last season's first, as a backtest of a tighter
 rotation: the top 7–8 by minutes scaled up to 240, against the usual projection).
 
+### T46: The NBA Cup final isn't a season game (Dec 11)
+**Basis.** The desk's Dec 11 review, the user's call: the Cup final (tonight, SA vs BOS) isn't part of the regular
+season, unlike the group games, quarterfinals and semifinals, so it shouldn't count in standings or players' season
+MOUSSA (or BONES / V2). It should stay on the board, in the recap and in the picks.
+**Procedure.** How ESPN marks it, in the monthly scoreboards, a team's schedule and a player's game log. Then the
+filter (`SB.api.isCupFinal(e)`) on every season loader, and last season's backtest at `SHRINK_MIN` 500 with and
+without its final (401809839, SA vs NY, Dec 16, 2025).
+**Result.** ESPN files the final under the regular season (season type 2, slug `regular-season`) like any other
+game; only its competition type gives it away: `{ id: "39", abbreviation: "CC", slug: "commissioners-cup" }`, note
+"NBA Cup Championship" (the other Cup games are "STD"). Game logs list it in the regular season too, with
+`eventNote` "NBA Cup Championship". Over three seasons' scoreboards the filter catches exactly the three finals
+(401734908 MIL vs OKC, 401809839 SA vs NY, 401909456 SA vs BOS). Left out of: the pick model's season and the
+backtests (`seasonGames`, `pastSeason`; so Standings' records, the team page and the Bone Zone, which read it),
+Standings' games left (Proj would otherwise have played tonight's final as a regular-season W-L), Rankings › NBA
+season (totals, per 36, Movers), the player drawer's games, and `SB.api.gamelog` (season highs, streaks).
+Last season's final was in the backtests and the ratings:
+
+| | BONES | MOUSSA | V2 |
+|---|---|---|---|
+| Log-loss with it (1,152 games) | −0.6144 | −0.6070 | −0.5922 |
+| Without it (1,151) | −0.6143 | −0.6069 | −0.5921 |
+| Largest per-36 move | M. Robinson −0.57 | M. Robinson −0.60 | M. Robinson −0.58 |
+
+The other 1,151 games' predictions don't move beyond 0.0002 a game; the fitted slope is the same.
+**Status.** **Data fix**, no backtest gain needed (the user's rule for correctness changes). Nothing needs
+re-reading: the filter works on the game list at every load, and the per-game cache keeps the final's rows for the
+board. Not changed: the expected-points table (`js/xpts.js`) still takes the final's shots, which are shots like any
+other. Found along the way, not changed: the picks give the listed home team the home edge at neutral sites too
+(tonight BOS, about 3 points; last season's semifinals and final were all neutral): dropped the same day by the
+user's call, T47.
+
+### T47: No home edge at a neutral site (Dec 11)
+**Basis.** Found in T46: the picks gave ESPN's listed home team the home edge (log-odds ~0.11, about 3 points)
+even at a neutral site, such as tonight's Cup final in Las Vegas, where BOS is only listed as home. The user's call
+(Dec 11): drop it.
+**Procedure.** `predict(..., ctx)` takes `ctx.neutral` (the board's picks, the late-locked picks and the Bone Zone
+pass ESPN's `neutralSite`); the season and last-season loaders keep each game's `neutral`, the backtest gives a
+neutral game no home term (`hl` 0) and leaves it out of the home record the edge is fit from. Backtest with and
+without, at `SHRINK_MIN` 500, the Cup final left out (T46).
+**Result.** Last season had 5 neutral games (Nov 2, 2025 abroad; the two Cup semifinals, Dec 13–14; Jan 15 and 18,
+2026 abroad), this season 1 so far (Nov 7, 2026). Log-loss on them:
+
+| | BONES | MOUSSA | V2 |
+|---|---|---|---|
+| Last season, 5 games, in all | −0.099 | −0.096 | −0.099 |
+| This season, 1 game | +0.058 | +0.057 | +0.061 |
+| Per game, every game (last / this season) | −0.0001 / +0.0002 | −0.0001 / +0.0002 | −0.0001 / +0.0002 |
+
+The season's home edge barely moves without them (last season 0.210 → 0.209, this one 0.111 → 0.114). Tonight
+(SA vs BOS, BOS listed home): BOS 44.5% → 41.7% (BONES), 31.5% → 29.1% (MOUSSA), 30.8% → 28.5% (V2); every
+metric already had SA. The board shows SA 58% (BONES).
+**Status.** **Adopted** as a correctness fix (the user's call, Dec 11): six games can't judge it either way
+(last season's listed home teams won more of theirs than an even edge says, this season's didn't). Nothing needs
+re-reading.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -1987,5 +2071,6 @@ rotation: the top 7–8 by minutes scaled up to 240, against the usual projectio
 | N19 | Season's end, with N05 | A cap or defense-net QB rating helping on both seasons, or N05's QB-moved games staying well behind the market |
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
+| I11 | A few NFL Sundays | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
 | C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |

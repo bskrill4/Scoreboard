@@ -76,14 +76,14 @@
     const seen = new Set();
     for (const b of boards) {
       for (const e of b.events || []) {
-        if (seen.has(e.id) || e.season?.slug !== 'regular-season' || e.status?.type?.state !== 'post') continue;
+        if (seen.has(e.id) || e.season?.slug !== 'regular-season' || SB.api.isCupFinal(e) || e.status?.type?.state !== 'post') continue;
         seen.add(e.id);
         const score = {};
         for (const c of e.competitions[0].competitors) score[String(c.team.id)] = Number(c.score) || 0;
         // Home and away explicitly: score's keys are team ids, which JavaScript
         // orders numerically, not as the feed lists them.
         const side = (h) => String(e.competitions[0].competitors.find((c) => c.homeAway === h)?.team.id);
-        games.push({ id: e.id, t: Date.parse(e.date), score, home: side('home'), away: side('away') });
+        games.push({ id: e.id, t: Date.parse(e.date), score, home: side('home'), away: side('away'), neutral: !!e.competitions[0].neutralSite });
       }
     }
     games.sort((a, b) => a.t - b.t);
@@ -353,13 +353,15 @@
 
   // The home team's chance to win, BONES only. null if either team has no season yet.
   // ctx (optional): { b2bHome, b2bAway } — a team on the second night of a
-  // back-to-back, for a model that carries a rest term (MOUSSA V2, T41).
+  // back-to-back, for a model that carries a rest term (MOUSSA V2, T41); neutral:
+  // a neutral site (Cup semifinals, games abroad), where nobody gets the home edge
+  // (since Dec 11, TESTS.md T47; "home" is only how ESPN lists the teams).
   function predict(m, homeId, awayId, out = new Map(), ctx = null) {
     const h = teamStrength(m, homeId, out);
     const a = teamStrength(m, awayId, out);
     if (!h || !a) return null;
     const rest = m.restLogit && ctx ? m.restLogit * ((ctx.b2bHome ? 1 : 0) - (ctx.b2bAway ? 1 : 0)) : 0;
-    return { pHome: 1 / (1 + Math.exp(-(m.k * (h.bones - a.bones) + (m.homeLogit ?? HOME_LOGIT) + rest))), home: h, away: a };
+    return { pHome: 1 / (1 + Math.exp(-(m.k * (h.bones - a.bones) + (ctx?.neutral ? 0 : m.homeLogit ?? HOME_LOGIT) + rest))), home: h, away: a };
   }
 
   // A team's top players tonight by BONES per 36 (players ruled out left off),
@@ -489,7 +491,7 @@
         const [sh, sa] = [strength(home), strength(away)];
         const [ph, pa] = [pd.get(home), pd.get(away)];
         if (sh != null && sa != null && ph && pa)
-          rows.push({ id: g.id, hl: homeEdge(homeRec.w, homeRec.n), b: sh - sa, p: ph.sum / ph.n - pa.sum / pa.n, win: g.score[home] > g.score[away] ? 1 : 0, margin: g.score[home] - g.score[away], outH: missing(home), outA: missing(away), t: g.t, b2bH: b2b(home, g.t) ? 1 : 0, b2bA: b2b(away, g.t) ? 1 : 0 });
+          rows.push({ id: g.id, hl: g.neutral ? 0 : homeEdge(homeRec.w, homeRec.n), neutral: !!g.neutral, b: sh - sa, p: ph.sum / ph.n - pa.sum / pa.n, win: g.score[home] > g.score[away] ? 1 : 0, margin: g.score[home] - g.score[away], outH: missing(home), outA: missing(away), t: g.t, b2bH: b2b(home, g.t) ? 1 : 0, b2bA: b2b(away, g.t) ? 1 : 0 });
       }
       const L = g.rows._lineups;
       if (L && leagueMin) {
@@ -539,7 +541,8 @@
         leagueImp += imp;
         leagueMin += effMin(r, scale);
       }
-      if (g.home && g.score[home] !== g.score[away]) {
+      // A neutral site isn't a home game: left out of the home record (T47).
+      if (g.home && !g.neutral && g.score[home] !== g.score[away]) {
         homeRec.n++;
         homeRec.w += g.score[home] > g.score[away] ? 1 : 0;
       }
@@ -823,11 +826,12 @@
       // (the board opened mid-game), from the model as of before the game.
       lock(id, p) {
         const cur = picks[id];
-        // Locked for good once the game is well past its start (since Dec 9). A board
-        // left open overnight wakes with the game still "pre" and re-read it: on Dec 9
-        // a PC waking at 6 AM replaced the night's picks with ones from a model that had
-        // been rebuilt since the games. The 30 minutes allow for tips that run late.
-        if (cur && cur.t && Date.now() > cur.t + 30 * 60e3) return;
+        // Locked for good at the scheduled tip: side, conf and injAt (since Dec 9; the
+        // 30 minutes' grace for late tips went on Dec 11). The board keeps a game "pre"
+        // until it actually tips, so it kept re-reading: Dec 10's injAt ran 10 minutes
+        // past every tip while the injury log (which stops at the tip) didn't; and on
+        // Dec 9 a PC waking at 6 AM replaced the night's picks with a rebuilt model's.
+        if (cur && cur.t && Date.now() >= cur.t) return;
         if (cur && cur.side === p.side && Math.abs(cur.conf - p.conf) < 0.005 && (cur.fav === p.fav || !p.fav)) {
           // Same pick on a newer report: keep the pick, note how fresh its report is.
           if (p.injAt && p.injAt > (cur.injAt || 0)) {
@@ -955,12 +959,12 @@
       const seen = new Set();
       for (const b of boards)
         for (const e of b?.events || []) {
-          if (seen.has(e.id) || e.season?.slug !== 'regular-season' || e.status?.type?.state !== 'post') continue;
+          if (seen.has(e.id) || e.season?.slug !== 'regular-season' || SB.api.isCupFinal(e) || e.status?.type?.state !== 'post') continue;
           seen.add(e.id);
           const score = {};
           for (const c of e.competitions[0].competitors) score[String(c.team.id)] = Number(c.score) || 0;
           const side = (h) => String(e.competitions[0].competitors.find((c) => c.homeAway === h)?.team.id);
-          games.push({ id: e.id, t: Date.parse(e.date), score, home: side('home'), away: side('away') });
+          games.push({ id: e.id, t: Date.parse(e.date), score, home: side('home'), away: side('away'), neutral: !!e.competitions[0].neutralSite });
         }
       games.sort((a, b) => a.t - b.t);
       let done = 0;

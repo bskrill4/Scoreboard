@@ -995,11 +995,12 @@
     if (ev._league === 'nba') {
       if (bonesModel) {
         const out = inj?.out || new Map();
-        const pr = SB.bones.predict(bonesModel, g.home.id, g.away.id, out);
+        const site = { neutral: !!ev.competitions?.[0]?.neutralSite }; // no home edge at a neutral site (T47)
+        const pr = SB.bones.predict(bonesModel, g.home.id, g.away.id, out, site);
         // Each metric locks its own pick (BONES, MOUSSA and MOUSSA V2 are graded side by side).
         if (!replay && bonesModels)
           for (const v of SB.impact.VERSIONS) {
-            const pv = SB.bones.predict(bonesModels[v], g.home.id, g.away.id, out);
+            const pv = SB.bones.predict(bonesModels[v], g.home.id, g.away.id, out, site);
             if (pv)
               SB.bones.picksOf(v).lock(ev.id, {
                 side: pv.pHome >= 0.5 ? 'home' : 'away',
@@ -1036,7 +1037,7 @@
       for (const v of SB.impact.VERSIONS) {
         const store = SB.bones.picksOf(v);
         if (store.get(ev.id)) continue;
-        const pr = SB.bones.predict(bonesModels[v], g.home.id, g.away.id, pregame.get(ev.id).inj.out);
+        const pr = SB.bones.predict(bonesModels[v], g.home.id, g.away.id, pregame.get(ev.id).inj.out, { neutral: !!ev.competitions?.[0]?.neutralSite });
         if (pr) store.lock(ev.id, { side: pr.pHome >= 0.5 ? 'home' : 'away', conf: Math.max(pr.pHome, 1 - pr.pHome), t: g.start, home: g.home.abbr, away: g.away.abbr, late: true, fav: favoriteOf(ev) || undefined });
       }
     if (!replay && evState === 'post' && ev.status.type.completed) {

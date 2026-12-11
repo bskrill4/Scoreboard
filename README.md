@@ -36,8 +36,9 @@ shows a title game at its real weight) live in the browser's localStorage. Two s
   (6 AM to 11 PM Central) only restarts the chain if it breaks (a failed first read doesn't hand over); while a run is
   going, a trigger waits in the queue (GitHub keeps the newest waiting run and marks older ones cancelled), so there is
   never more than one chain. Repository variable `LEDGER_CHAIN` = `off` stops it. Since Dec 9 a pick is also final
-  30 minutes after its start (and the merge ranks a later reading below it): a board left open overnight wakes with
-  the game still "pre" and used to re-lock it.
+  at its scheduled start, `injAt` included (Dec 11; it had 30 minutes' grace, and Dec 10's `injAt` ran 10 minutes
+  past every tip while the injury log stopped at it), and the merge ranks a later reading below it: the board keeps a
+  game "pre" until it actually tips, and a board left open overnight wakes with it still "pre" and used to re-lock it.
   Each run's summary lists today's games and bets with when
   each was last read. Logger runs also settle past best bets (with their closing price), which before happened only in
   a page open before a night's tips. Each best bet keeps `first` (side, price, time of the night's first reading)
@@ -775,6 +776,14 @@ in the second half; it grows with the favorite's rank and the clock, and fades a
 (`UPSET` in `js/watch.js`).
 **NBA Cup** games (ESPN's event note, e.g. "NBA Cup - Group Play") get a chip and a small bump, before, during and after:
 group play +3, then single elimination: quarterfinal +6, semifinal +8, final +10 (`CUP` in `js/watch.js`).
+The **Cup final** isn't a regular-season game (it counts in no standings or season stats), though ESPN files it
+under season type 2 like the rest; its competition type is "CC" (Commissioner's Cup), note "NBA Cup Championship".
+Since Dec 11 (TESTS.md T46) `SB.api.isCupFinal(e)` leaves it out of everything season-based: the pick model's season
+and its backtests (`SB.bones.seasonGames`, `pastSeason`), Standings' records and Proj, Rankings › NBA season, the
+player drawer's games and ESPN game logs. It stays on the board, in the recap and in the picks as a game.
+At a **neutral site** (the Cup final and semifinals in Las Vegas, games abroad: ESPN's `neutralSite`) the picks give
+nobody the home edge (since Dec 11, TESTS.md T47: `predict(..., { neutral })`), and the backtest leaves those games
+out of the home record the edge is fit from.
 **Stakes** (since Nov 29, every sport with a season projection, soccer's own index too; `STAKES` in `js/watch.js`):
 0.25 index points per percentage point of what the result is worth, both teams added: the playoff swing in the regular
 season, the title swing in the playoffs. No cap and no fade: a Super Bowl or a game 7 of the Finals (200 points of title

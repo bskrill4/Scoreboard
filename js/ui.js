@@ -1344,7 +1344,7 @@
 
   // Every player who played in `games`, and their sport-adjusted value on
   // metric v (also used by the morning recap, js/recap.js).
-  function sportAdjusted(games, v = val) {
+  function sportAdjusted(games, v = val, opts = {}) {
     const all = [];
     for (const g of games) {
       for (const p of g.players) {
@@ -1409,14 +1409,26 @@
       const xs = sorted[r.g.league];
       const x = v(r.p);
       if (!xs || xs.length < ADJ_MIN || !pooledVals.length) return x - (mean[r.g.league] || 0);
-      // Mid-rank among the sport's regulars, as a share (ties split evenly).
-      const lo = below(xs, x);
-      const hi = below(xs, x + 1e-9);
-      const q = (lo + hi) / 2 / xs.length;
       const n = xs.length;
-      // Past the sport's best (or below its worst): extend by the raw gap.
-      if (x > xs[n - 1]) return quantile(1) + (x - xs[n - 1]);
-      if (x < xs[0]) return quantile(0) - (xs[0] - x);
+      // Past the sport's best regular (or below its worst). Only a player who isn't
+      // a regular gets here: the regulars' best is xs[n − 1] itself. Until Dec 11
+      // this extended by the raw gap from the top of everyone's scale, which let a
+      // low-involvement player with one big play jump every sport's best: Dec 10's
+      // top two were a cornerback's interception (+17.4 raw, +74.1) and a losing
+      // kicker's three field goals (+11.0, +67.7), over Keyonte George (+63.2 raw,
+      // +57.5) on a night of 1 NFL game and 13 NBA. Now he counts as one more of
+      // the sport's players, above (or below) all of them, and gets the rarity
+      // place that goes with it. opts.gap: the old rule (TESTS.md I11).
+      let q;
+      if (x > xs[n - 1] || x < xs[0]) {
+        if (opts.gap) return x > xs[n - 1] ? quantile(1) + (x - xs[n - 1]) : quantile(0) - (xs[0] - x);
+        q = x > xs[n - 1] ? (n + 0.5) / (n + 1) : 0.5 / (n + 1);
+      } else {
+        // Mid-rank among the sport's regulars, as a share (ties split evenly).
+        const lo = below(xs, x);
+        const hi = below(xs, x + 1e-9);
+        q = (lo + hi) / 2 / n;
+      }
       // Expected better players per game, as a place among everyone's regulars;
       // the bottom tail mirrors it: expected worse players per game (since Nov 21).
       // r > 1 (more regulars per game than the pool: football) takes the higher of
