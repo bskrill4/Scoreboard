@@ -4,6 +4,49 @@
 (function () {
   const SB = (window.SB = window.SB || {});
 
+  // ---- a spare host for ESPN's site API (since Dec 10) ----
+  // On Dec 10 ESPN's CDN started refusing site.api.espn.com from the user's home
+  // network (403 "Access Denied", which the browser reports as a CORS error), so
+  // the board showed no games there, on GitHub Pages and locally alike, while the
+  // cloud logger (GitHub's network) still read it. site.web.api.espn.com serves the
+  // same paths with the same payloads and CORS. Every module fetches ESPN on its
+  // own, so this wraps fetch once: a request to site.api that fails that way is
+  // retried on the spare, and the next SPARE_FOR go straight there (remembered
+  // across reloads). Timeouts aren't retried.
+  const PRIMARY = 'site.api.espn.com';
+  const SPARE = 'site.web.api.espn.com';
+  const SPARE_FOR = 30 * 60e3;
+  const SPARE_KEY = 'sb.espnSpareUntil';
+  let spareUntil = 0;
+  try {
+    spareUntil = Number(localStorage.getItem(SPARE_KEY)) || 0;
+  } catch (e) {}
+  const useSpare = () => {
+    spareUntil = Date.now() + SPARE_FOR;
+    try {
+      localStorage.setItem(SPARE_KEY, String(spareUntil));
+    } catch (e) {}
+  };
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : null;
+    if (!url || !url.startsWith(`https://${PRIMARY}/`)) return nativeFetch(input, init);
+    const spare = `https://${SPARE}/${url.slice(PRIMARY.length + 9)}`;
+    if (Date.now() < spareUntil) return nativeFetch(spare, init);
+    let res;
+    try {
+      res = await nativeFetch(url, init);
+    } catch (e) {
+      if (e?.name === 'AbortError' || e?.name === 'TimeoutError') throw e;
+      useSpare();
+      return nativeFetch(spare, init);
+    }
+    if (res.status !== 403) return res;
+    useSpare();
+    return nativeFetch(spare, init);
+  };
+  SB.espnHost = { spareActive: () => Date.now() < spareUntil, PRIMARY, SPARE };
+
   // ---- days, shared by the board, the drawer and the season pages ----
   // A "sports day" runs 6am to 6am, so a late game stays on the night it started
   // and the board turns over to the next day's slate at 6am. Days are 'YYYYMMDD'.
