@@ -46,6 +46,12 @@
       const h = p.home ?? ph;
       const a = p.away ?? pa;
       if (h === ph && a === pa) continue;
+      // A row where a score goes down: ESPN's tape sometimes dips a point for a row
+      // and comes back (Dec 11, SA–BOS: a free throw to 7, a substitution row at 6,
+      // the next row 7), and taking it would count that point again, on the wrong
+      // play. Skip it. A real correction that stays down (rare) shorts the next
+      // score by the correction instead.
+      if (h < ph || a < pa) continue;
       const dh = Math.max(0, h - ph);
       const da = Math.max(0, a - pa);
       if (dh || da) events.push({ p, dh, da, h0: ph, a0: pa, h, a });

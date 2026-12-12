@@ -242,6 +242,35 @@
     return out;
   }
 
+  // Each period's points: the score at its end minus the score at its start. Not
+  // the sum of each play's rise: ESPN's tape sometimes dips a point for a row and
+  // comes back (Dec 11, SA–BOS: a free throw to 7, a substitution row at 6, the
+  // next row 7 again), and summing the rises counted that point twice (SA 20 in
+  // the first quarter with 19 in all).
+  function fillPeriods(per, events) {
+    let h = 0;
+    let a = 0;
+    let at = 0;
+    for (const e of events) {
+      const i = e.p.period - 1;
+      if (!per[i]) continue;
+      while (at < i) {
+        at++;
+        per[at].home = h;
+        per[at].away = a;
+      }
+      h = e.h;
+      a = e.a;
+    }
+    // per[i] holds the score at the start of period i; turn it into the period's points.
+    const start = per.map((q) => ({ home: q.home, away: q.away }));
+    const end = (i) => (i === at ? { home: h, away: a } : start[i + 1]);
+    per.forEach((q, i) => {
+      q.home = i > at ? 0 : end(i).home - start[i].home;
+      q.away = i > at ? 0 : end(i).away - start[i].away;
+    });
+  }
+
   // Mirrored bar row: away value | label | home value, with a split bar.
   function vs(g, label, av, hv, aText = av, hText = hv, lowerBetter = false) {
     const tot = Math.abs(av) + Math.abs(hv);
@@ -340,12 +369,7 @@
     const eng = SB.league.engine(g.league);
     const last = Math.max(...events.map((e) => e.p.period), g.period || 1);
     const per = Array.from({ length: Math.max(last, g.league === 'nba' ? 4 : 2) }, () => ({ away: 0, home: 0 }));
-    for (const e of events) {
-      const q = per[e.p.period - 1];
-      if (!q) continue;
-      q.home += e.dh;
-      q.away += e.da;
-    }
+    fillPeriods(per, events);
     const head = per.map((_, i) => `<th>${esc(eng.periodLabel(i + 1))}</th>`).join('');
     const row = (side) =>
       `<tr><td><i style="background:${g[side].css}"></i>${esc(g[side].abbr)}</td>${per.map((q, i) => `<td class="${i + 1 > last ? 'dim' : q[side] > q[side === 'home' ? 'away' : 'home'] ? 'won' : ''}">${i + 1 > last ? '–' : q[side]}</td>`).join('')}<td class="tot">${g[side].score}</td></tr>`;
@@ -491,12 +515,7 @@
     const eng = SB.league.engine(g.league);
     const last = Math.max(...events.map((e) => e.p.period), g.period || 1);
     const per = Array.from({ length: Math.max(last, min) }, () => ({ away: 0, home: 0 }));
-    for (const e of events) {
-      const q = per[e.p.period - 1];
-      if (!q) continue;
-      q.home += e.dh;
-      q.away += e.da;
-    }
+    fillPeriods(per, events);
     const head = per.map((_, i) => `<th scope="col">${esc(eng.periodLabel(i + 1))}</th>`).join('');
     const row = (side) =>
       `<tr><th scope="row"><i style="background:${g[side].css}"></i>${esc(g[side].abbr)}</th>${per
