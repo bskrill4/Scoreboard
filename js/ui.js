@@ -291,7 +291,7 @@
         <path d="${area}" fill="${g.away.css}" opacity=".28" clip-path="url(#${id}t)"/>
         <path d="${area}" fill="${g.home.css}" opacity=".28" clip-path="url(#${id}b)"/>
         <line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" class="mid"/>
-        ${dN ? `<path d="${dN}" class="wpline-n"><title>Score only (what MOUSSA credits): the score, the clock and who has the ball, 50% at tip for everyone</title></path>` : ''}
+        ${dN ? `<path d="${dN}" class="wpline-n"><title>Score only (what MOUSSA and SPENCER credit): the score, the clock and who has the ball, 50% at tip for everyone</title></path>` : ''}
         <path d="${d}" class="wpline"/>
         ${hl ? hl.over : ''}
       </svg>
@@ -1301,7 +1301,7 @@
           <h2>Rankings</h2>
           <p>${opts.dayLabel} · ${played.length} game${played.length === 1 ? '' : 's'} with play-by-play</p>
         </div>
-        <div class="seg" role="radiogroup" aria-label="Player value">${SB.impact.VERSIONS.map((v) => `<button type="button" data-bver="${v}" role="radio" class="${SB.impact.version() === v ? 'on' : ''}" aria-checked="${SB.impact.version() === v}">${SB.impact.name(v)}</button>`).join('')}</div>
+        <div class="seg" role="radiogroup" aria-label="Player value">${SB.impact.SHOWN.map((v) => `<button type="button" data-bver="${v}" role="radio" class="${SB.impact.version() === v ? 'on' : ''}" aria-checked="${SB.impact.version() === v}">${SB.impact.name(v)}</button>`).join('')}</div>
       </div>
       ${rankTabs(tab)}`;
 
@@ -1309,7 +1309,8 @@
 
     const html = `${head}${body}
       <p class="players-note"><b>BONES</b> (<b>B</b>ounded <b>O</b>dds <b>N</b>et <b>E</b>ffect <b>S</b>core, beta; named for our patron saint, Bones Hyland) credits each play's win-probability swing only to the players responsible for it (shooter and assister, the player who turned it over or fouled, the rebounder or stopper; a free-throw trip is split between the fouler and the shooter), then divides it by the square root of the play's leverage, so a blowout or a heavy underdog's game still counts and a thriller doesn't count five times over. Because it's all in win probability, it ranks every sport on one list.
-      <b>MOUSSA</b> (<b>M</b>argin-<b>O</b>nly <b>U</b>ncertainty <b>S</b>wings, <b>S</b>plit by <b>A</b>ction; named for our second patron saint, Moussa Diabaté) does the same on our own win probability from the score, the clock and who has the ball, 50% at tip for everyone, so a favorite's lead counts as much as an underdog's (basketball; football and hockey show BONES). Switch between them in settings or with the chips above; <a href="#faq">how they work</a>.
+      <b>MOUSSA</b> (<b>M</b>argin-<b>O</b>nly <b>U</b>ncertainty <b>S</b>wings, <b>S</b>plit by <b>A</b>ction; named for our second patron saint, Moussa Diabaté) does the same on our own win probability from the score, the clock and who has the ball, 50% at tip for everyone, so a favorite's lead counts as much as an underdog's (basketball; football and hockey show BONES); a fifth of each swing also goes to everyone on the floor.
+      <b>SPENCER</b> (<b>S</b>wings <b>P</b>er <b>E</b>vent, <b>N</b>o <b>C</b>redit for <b>E</b>njoying the <b>R</b>ide; named for our third patron saint, Cam Spencer) reads the same win probability but pays only for the plays themselves, nothing for just being out there. Switch between them in settings or with the chips above; <a href="#faq">how they work</a>.
       <b>Single plays</b> are ranked by their swing under whichever is on (MOUSSA's own swing in basketball, BONES's elsewhere): the free-throw and spike corrections without the leverage divide, which exists to make player totals fair across games and on one play would shrink clutch swings and inflate early ones. Win probability already makes a late play in a close game bigger than an early one, and a play after the game is decided nearly worthless, so there's no extra time factor; use When to compare early plays with each other.</p>`;
     if (html !== playersHTMLCache) {
       playersHTMLCache = html;
@@ -1490,7 +1491,7 @@
           <td class="ln">${statLine(p)}</td>
         </tr>`;
     // The value column mixes sports: with a MOUSSA on, basketball rows are that
-    // MOUSSA and football, hockey and soccer rows are BONES (the MOUSSAs are
+    // MOUSSA and football, hockey and soccer rows are BONES (MOUSSA and SPENCER are
     // basketball only), so the header says both when both are listed (since Nov 27).
     const mixed = SB.impact.scoreOnly() && rows.some((r) => !hasMoussa(r.g)) && rows.some((r) => hasMoussa(r.g));
     const valHead = mixed

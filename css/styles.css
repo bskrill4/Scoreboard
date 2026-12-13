@@ -878,6 +878,7 @@ button.pl-team:hover { color: var(--yellow); }
 .tm-roster tr[data-pid]:hover td, .tm-roster tr[data-pid]:focus-visible td { background: color-mix(in srgb, var(--yellow) 8%, transparent); }
 .tm-roster tr[data-pid]:focus-visible { outline: none; }
 .tm-pl { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+.pl-games td.tm-pl { white-space: normal; } /* a long name wraps before the last metric is pushed off the drawer */
 .tm-pl img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--panel-2); flex: none; }
 .tm-o { font-style: normal; font-size: 9px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; color: var(--red); }
 .tm-opp img { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; margin-right: 3px; }
@@ -1387,6 +1388,8 @@ span.tlink:hover, div.tlink:hover, .ms-name b.tlink:hover, .abbr.tlink:hover, .w
 .ss-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
 .season-table th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .season-table th.num, .season-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.season-table th.num, .season-table td.num { padding-left: 7px; padding-right: 7px; } /* both metrics' columns fit a laptop */
+.season-table th.num { letter-spacing: .04em; }
 .season-table td.num.sorted { font-weight: 800; }
 .season-table tbody tr { cursor: pointer; }
 .season-table tbody tr:hover { background: var(--panel-2); }

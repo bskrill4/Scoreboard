@@ -20,7 +20,7 @@
   // per-player numbers are kept in localStorage (a couple of KB per game): a
   // game is downloaded and replayed once, and every player in it is free after.
   // Bump CACHE_VERSION whenever the BONES / MOUSSA math changes (saved rows still carry a WPA slot, unused).
-  const CACHE_VERSION = 37; // 2: Nov 13 score-drift fixes in engine.js; 3: NBA box line for season standings; 4: tie-to-OT win probability; 5: shifted win probability on rebuilt-score rows; 6: QB 65/35 pass split, goalie Impact at 0.6; 7: NFL box lines; 8: football one-row phantom scores; 9: defensive penalties; 10: keys by league, slim NFL rows; 11: hockey miss/block share; 12: game-floor top-up kept apart; 13: football defense credit; 14: floor split by playing time, capped; 15: only complete tapes cached, floor time split basketball-only, free-throw and college-pass fixes; 16: NBA lineup stints (_lineups); 17-18: on-court defense credit (basketball; 18 clears rows saved by its early drafts); 19: NBA defense credit on expected shot value; 20: NBA defensive BONES ([5]); 21: fouls charged above a possession's worth, defensive rebounds shared; 22: college defense on its own expected-points table; 23: frozen expected-points baseline, fouls without free throws not charged; 24: BONES v2 (score-only) saved as [6] [7]; 25: v2 knows who has the ball; 26: the ball worth half a possession each way; 27: v2 model with a possession's spread; 28: v2 on its own running score; 29: v2 values a loose ball after a miss; 30: NBA spike netting at the same clock only; 31: NBA team shooting (_teams) for Standings; 32: _teams no longer keyed by team id (team 3 read as a player); 33: MOUSSA V2 rows [8] [9] [10]; 34: MOUSSA V2's forced turnovers (T34); 35: MOUSSA V2 without zero-sum rebounding (T35); 36: MOUSSA V2 counts a possession that ends twice on one clock once (T38); 37: MOUSSA V2 credits the defense for drawn charges only (T39)
+  const CACHE_VERSION = 38; // 2: Nov 13 score-drift fixes in engine.js; 3: NBA box line for season standings; 4: tie-to-OT win probability; 5: shifted win probability on rebuilt-score rows; 6: QB 65/35 pass split, goalie Impact at 0.6; 7: NFL box lines; 8: football one-row phantom scores; 9: defensive penalties; 10: keys by league, slim NFL rows; 11: hockey miss/block share; 12: game-floor top-up kept apart; 13: football defense credit; 14: floor split by playing time, capped; 15: only complete tapes cached, floor time split basketball-only, free-throw and college-pass fixes; 16: NBA lineup stints (_lineups); 17-18: on-court defense credit (basketball; 18 clears rows saved by its early drafts); 19: NBA defense credit on expected shot value; 20: NBA defensive BONES ([5]); 21: fouls charged above a possession's worth, defensive rebounds shared; 22: college defense on its own expected-points table; 23: frozen expected-points baseline, fouls without free throws not charged; 24: BONES v2 (score-only) saved as [6] [7]; 25: v2 knows who has the ball; 26: the ball worth half a possession each way; 27: v2 model with a possession's spread; 28: v2 on its own running score; 29: v2 values a loose ball after a miss; 30: NBA spike netting at the same clock only; 31: NBA team shooting (_teams) for Standings; 32: _teams no longer keyed by team id (team 3 read as a player); 33: SPENCER rows [8] [9] [10]; 34: SPENCER's forced turnovers (T34); 35: SPENCER without zero-sum rebounding (T35); 36: SPENCER counts a possession that ends twice on one clock once (T38); 37: SPENCER credits the defense for drawn charges only (T39); 38: MOUSSA V3 rows [11] [12] (T49)
   const CACHE_PREFIX = `sb.final.v${CACHE_VERSION}.`;
   const CONCURRENCY = 4;
 
@@ -132,12 +132,14 @@
         : null;
       // Basketball adds [5]: defensive BONES (see defensiveCredit in js/engine.js),
       // [6] [7]: MOUSSA and its defensive part (score-only, js/engine.js), and since
-      // Nov 26 [8] [9] [10]: MOUSSA V2, its defensive part, and the player's weighted
+      // Nov 26 [8] [9] [10]: SPENCER, its defensive part, and the player's weighted
       // possessions on the floor (its rating's denominator, T37).
+      // Since Dec 13 [11] [12]: MOUSSA V3 and its defensive part (T49).
       // impRaw / defBones are always v1, whichever version is showing.
       out[pl.id] = [+(pl.impRaw ?? pl.imp ?? 0).toFixed(5), +(pl.wpa || 0).toFixed(5), statLine(pl), box, +(pl.impFloor || 0).toFixed(5)];
       if (pl.impN != null) out[pl.id].push(+(pl.defBones || 0).toFixed(5), +pl.impN.toFixed(5), +(pl.defBonesN || 0).toFixed(5));
       if (pl.impN3 != null) out[pl.id].push(+pl.impN3.toFixed(5), +(pl.defN3 || 0).toFixed(5), +(pl.wPoss3 || 0).toFixed(6));
+      if (pl.impN4 != null) out[pl.id].push(+pl.impN4.toFixed(5), +(pl.defN4 || 0).toFixed(5));
     }
     if (league === 'nfl') {
       for (const [id, a] of boxAthletes(s)) if (!out[id]) out[id] = [0, 0, 'No credited plays', [a.teamId, a.name]];
@@ -672,11 +674,11 @@
         if (!g.row) continue;
         g.imp = SB.impact.rowImpact(g.row);
         g.vb = under(1, g.row);
-        g.vm = both ? under(2, g.row) : null;
-        g.vm2 = both ? under(3, g.row) : null; // MOUSSA V2
+        g.vm2 = both ? under(3, g.row) : null; // SPENCER
+        g.vm3 = both ? under(4, g.row) : null; // MOUSSA
       }
       const { key, dir } = pane.sort;
-      const val = (g) => (key === 'day' ? g.t : !g.played ? null : key === 'm' ? g.vm : key === 'm2' ? g.vm2 : g.vb);
+      const val = (g) => (key === 'day' ? g.t : !g.played ? null : key === 'm2' ? g.vm2 : key === 'm3' ? g.vm3 : g.vb);
       const sorted = data.games.slice().sort((a, b) => {
         const x = val(a);
         const y = val(b);
@@ -691,7 +693,7 @@
             <td>${esc(g.opp)}</td>
             <td class="${g.result[0] === 'W' ? 'pos' : 'neg'}">${esc(g.result)}</td>
             <td class="ln">${g.pending ? '…' : esc(g.line)}</td>
-            ${cell(g.played ? g.vb : null, 1)}${both ? cell(g.played ? g.vm : null, 2) + cell(g.played ? g.vm2 : null, 3) : ''}
+            ${cell(g.played ? g.vb : null, 1)}${both ? cell(g.played ? g.vm3 : null, 4) + cell(g.played ? g.vm2 : null, 3) : ''}
           </tr>`
         )
         .join('');
@@ -703,7 +705,7 @@
         ${SB.breakdown ? SB.breakdown.html(pane) : '' /* where his MOUSSA comes from (js/breakdown.js) */}
         ${
           data.games.length
-            ? `<table class="pl-games"><thead><tr>${th('day', 'Day')}<th>Opp</th><th>Result</th><th>Line</th>${th('b', 'BONES', cur === 1 ? 'cur' : '')}${both ? th('m', 'MOUSSA', cur === 2 ? 'cur' : '') + th('m2', 'V2', cur === 3 ? 'cur' : '') : ''}</tr></thead><tbody>${rows}</tbody></table>`
+            ? `<table class="pl-games"><thead><tr>${th('day', 'Day')}<th>Opp</th><th>Result</th><th>Line</th>${th('b', 'BONES', cur === 1 ? 'cur' : '')}${both ? th('m3', SB.impact.name(4), cur === 4 ? 'cur' : '') + th('m2', SB.impact.short(3), cur === 3 ? 'cur' : '') : ''}</tr></thead><tbody>${rows}</tbody></table>`
             : ''
         }`;
     }
@@ -726,7 +728,7 @@
       <div class="pl-sec">
         <div class="pl-sec-h">
           <div class="pl-range" role="group" aria-label="Range">${rng('season', 'Season')}${rng('week', 'Last 7 days')}</div>
-          <div class="seg" role="radiogroup" aria-label="Player value">${seg(1)}${seg(2)}${seg(3)}</div>
+          <div class="seg" role="radiogroup" aria-label="Player value">${SB.impact.SHOWN.map((v) => seg(v)).join('')}</div>
         </div>
         ${body}
       </div>`;

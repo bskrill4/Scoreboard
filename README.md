@@ -12,7 +12,7 @@ ruby server.rb
 
 No Ruby (e.g. on Windows)? `python server.py` does the same thing. Then visit http://localhost:5173. On Windows, double-click **start-scoreboard.cmd**: it starts the server in a minimized window (close it to stop) and opens the board, or just opens the board if the server is already running.
 
-**The ledger** (`js/ledger.js`): the pick stores (BONES, MOUSSA, MOUSSA V2, NFL), the best-bet tracker, the injury
+**The ledger** (`js/ledger.js`): the pick stores (BONES, MOUSSA, SPENCER, MOUSSA V1, NFL), the best-bet tracker, the injury
 log and the stakes log (`sb.stakesLog`, `js/stakes.js`: each game's stakes as last priced before it ended, so a replay
 shows a title game at its real weight) live in the browser's localStorage. Two shared copies are merged into it:
 
@@ -265,8 +265,10 @@ rebounder while the other four defenders on the floor split the rest (`REB_SHARE
 the column. After: Wembanyama +40.7, Adebayo +37.1, Giannis +36.6, Vassell +34.1, Franz Wagner +34.0, Thybulle +30.6
 (steals 21.1); the bottom is about −9 to −3 (Dort −6.0, still fouls −27 against steals +13). Backtest after: 64.6% with
 the home prior, log-loss −0.638; second half −0.601, better than point differential's −0.616 there. The table sorts on
-any column and pages 25 at a time: GP, minutes and counting stats (per game or totals), Impact, **Impact per 36**
-(total ÷ minutes × 36), all under whichever of BONES or MOUSSA is on, with a search (name or team) and a minutes filter (default 100+).
+any column and pages 25 at a time: GP, minutes and counting stats (per game or totals), then (since Dec 13) **two metrics side
+by side**: the chosen one first, the other next to it, for the season total, **per 36** (total ÷ minutes × 36) and the
+defensive part (D). MOUSSA and SPENCER sit beside each other; with BONES on, MOUSSA is second. The switch is at the top of
+the page (the same one as settings); it re-ranks the table, chart and movers at once, by the metric just chosen. With a search (name or team) and a minutes filter (default 100+).
 **NFL** (Rankings › NFL, `#nfl-season`, `js/nflqb.js`; since Nov 30): players ranked by the NFL predictive stat
 (`js/nflstat.js`), not BONES, one position at a time (Quarterbacks | Receivers; more as the stat grows a layer for them).
 Every passer this season: **Rating** (what the NFL picks use: EPA a dropback, 2025 at half weight, pulled toward a
@@ -489,6 +491,20 @@ date, the table rebuilt from the results before it and the projection run on the
 absolute error) and each yes/no (Brier score, log-loss, calibration) against a naive guess. Variants plug in (a
 shrink, a home edge, or other ratings: `SB.projTest.fromStat` builds them from shots).
 
+**Which MOUSSA is which** (since Dec 13, TESTS.md T50). The names changed hands; the code's version numbers, row slots
+and stored keys didn't, so every record stays with the formula that earned it. `SB.impact.NAMES` is the only place a name is set.
+
+| Version | Name | Picks | Rows | On the pages |
+|---|---|---|---|---|
+| 1 | BONES | `sb.bonesPicks` | [0] [5] | yes |
+| 2 | MOUSSA V1 (was MOUSSA, Nov 21 to Dec 13) | `sb.moussaPicks` | [6] [7] | no: still built and still locking its picks, as the baseline |
+| 3 | **SPENCER** (was MOUSSA V2, Nov 26 to Dec 13) | `sb.moussa2Picks` | [8] [9] [10] | yes |
+| 4 | **MOUSSA** (built as MOUSSA V3) | `sb.moussa3Picks` | [11] [12] | yes |
+
+`SB.impact.SHOWN` lists the ones on the pages, in order; `VERSIONS`, all four. A browser that had MOUSSA on (2) gets
+the new one. Notes below from before Dec 13 say MOUSSA for version 2, and V2 for SPENCER. The recap shows a night before Dec 13 with the
+MOUSSA of the time, and old best bets stay in the Models ledger under MOUSSA V1.
+
 **MOUSSA** (since Nov 21; until then "BONES v2"): **M**argin-**O**nly **U**ncertainty **S**wings, **S**plit by **A**ction,
 named for our second patron saint, Moussa Diabaté. It's no longer framed as a version of BONES but as its own metric beside
 it. Settings › Player value is a **BONES | MOUSSA** toggle (BONES by default, `sb.bonesV`, `SB.impact.name()`), with the
@@ -499,7 +515,7 @@ whichever is on; single-play swings always say BONES. **Picks for both**: `SB.bo
 (`SB.impact.withVersion`), and the pick tracker locks a pick from each before every NBA tip-off into its own store
 (`sb.bonesPicks`, `sb.moussaPicks`; `SB.bones.picksOf(v)`); a final settles both. The morning recap shows both records,
 the games where they split and who was right. **The Bone Zone** has its own check buttons (since Nov 26 **MOUSSA check /
-MOUSSA V2 check** only: BONES left the zone, which now compares the two MOUSSAs; with BONES on in settings it opens on
+SPENCER check** only: BONES left the zone, which now compares MOUSSA and SPENCER; with BONES on in settings it opens on
 MOUSSA, and BONES still locks its picks for the recap)
 (starting from the toggle; each check is counted once and kept until a setting changes the numbers): the skull grades the
 chosen metric (rows read under it with `SB.impact.withVersion`; its team-vs-margin check uses MOUSSA's own rows, which
@@ -565,8 +581,9 @@ Nov 17: v1 had Brunson first (46.4) and Towns at 28.6, because ESPN's probabilit
 misses cost him +0.4 in v1; the value lands on the defensive rebound) or an offensive rebound (Towns's 6 were worth 0.6).
 v2: Towns 51.0 (7 of 9, offensive rebounds +18.3, assists +9.1) and Brunson 27.7 (makes +42.4, misses −32.4). Backtest after:
 74.3% of winners, log-loss −0.567 (best yet; second half 73.0%, −0.555).
-**MOUSSA V2** (since Nov 26, `SB.impact` version 3, TESTS.md T33): a third metric beside BONES and MOUSSA, built
-from an outside review of the metrics. MOUSSA's score-only swing and leverage weight with different credit rules
+**SPENCER** (**S**wings **P**er **E**vent, **N**o **C**redit for **E**njoying the **R**ide; named for our third patron saint, Cam Spencer;
+MOUSSA V2 until Dec 13) pays only for the plays themselves, where MOUSSA also pays for being on the floor. (Since Nov 26, `SB.impact` version 3, TESTS.md T33): a third metric beside BONES and MOUSSA, built
+from an outside review of the metrics. The first MOUSSA's score-only swing and leverage weight with different credit rules
 (`SB.impact.V3`, each switchable for tests): the passer's share of a make grows with how easy the shot was
 (5%–50%); a miss 21s+ into a possession is split with the other four; a turnover the defense forced without a
 steal (since Nov 27, T34: offensive fouls and charges, split 50/50 with the five defenders; shot-clock and 8/5-second
@@ -583,12 +600,22 @@ or 'all') counts it once: 'all' since Dec 3 (TESTS.md T38: better last season, w
 season worse; the user's call, as push-offs are called differently this season; cache version 37). Rows carry [8] [9] [10] since cache version 33.
 It has its own picks store (`sb.moussa2Picks`), Bone Zone check and best bet, a column in the drawers, and the
 first xW column on Standings while it's on. `SB.bones.pastSeason(2025)` reads last season's games into memory
-(nothing saved) for backtests. Last season it beat MOUSSA beyond noise; this season it trails within noise. The **Models** page reads last
-season on request (a button; in memory only) and grades all three on it, with V2 against MOUSSA's 90% range.
+(nothing saved) for backtests. Last season it beat MOUSSA V1 beyond noise; this season it's ahead within noise. The **Models** page reads last
+season on request (a button; in memory only) and grades the three on it, with 90% ranges between them.
 Its best-bet ledger lists the latest capped and uncapped bets for both MOUSSAs (an uncapped bet shown when it differs
 from the capped one).
+**MOUSSA today** (since Dec 13, version 4, built as MOUSSA V3, TESTS.md T49 and T50) is V2's credit, play by play, with three changes; V2 itself is
+untouched. (1) Everyone on the floor gets 20% of every swing while he's out there, plus for his side's gains and minus for
+its losses (`SB.impact.M3.floor`), so spacing, team defense and drawing help count a little; it sums to zero between
+the teams. (2) A steal counts three times its V2 credit (`M3.steal`). (3) Ratings start from last season: for his first
+500 minutes' worth of weight a player is at half of last season's rating (`M3.carry`), or at 0 without one, where the others start at
+70% of the league average. Last season's ratings are a frozen table, `js/moussa3-prior.js` (multiples of the league
+average); **each October, add the new season's** with `SB.bones.carryTable(await SB.bones.pastSeason(year))`. Rows carry
+[11] [12] since cache version 38. Last season it beat V2 and MOUSSA V1 beyond noise; this season it's level with both.
+Its picks (`sb.moussa3Picks`) are in the shared ledger. The drawers, Standings, Models, the recap, the Bone Zone and best
+bets all show it beside V2.
 **Where it comes from** (since Nov 26, `js/breakdown.js`): a section in a basketball player's drawer that splits his
-MOUSSA or MOUSSA V2 (its own switch, starting on the one in settings) over the drawer's games into the kinds of play
+MOUSSA or SPENCER (its own switch, starting on the one in settings) over the drawer's games into the kinds of play
 that earned it: made twos and threes, free-throw trips, missed shots, assists, turnovers, offensive and defensive
 rebounds, steals, blocks, shot defense on the floor, fouls, and V2's team shares (opponents' rebounds, turnovers
 forced, teammates' late misses). Each kind shows its total, how many plays, and a tick for the average player in the
@@ -814,15 +841,15 @@ start; then they go by start time, with the index breaking ties among games star
 (`SOON_MIN` in `js/main.js`; Nov 15 the 7:20 PM PIT–CIN sat on top from 11:37 to noon with eight noon games about to start). Click a tile to pin it to the top. Per-sport tuning
 (margins, record weighting, what counts as a big night) lives in `SPORT` and the `performance` functions in `js/watch.js`.
 
-**Models** (`#models`, `js/models.js`, since Nov 26; `g then m`): BONES, MOUSSA and MOUSSA V2 graded side by side,
-one widget per question. **What we're tracking** (the three, and when this browser started locking each one's picks);
+**Models** (`#models`, `js/models.js`, since Nov 26; `g then m`): BONES, MOUSSA and SPENCER graded side by side,
+one widget per question (MOUSSA V1 is off the page since Dec 13). **What we're tracking** (the three, and when this browser started locking each one's picks);
 **Log-loss** (the game backtest's right % and log-loss, season and second half, against point differential; the
 locked picks' record and log-loss; the record when a locked pick went against the market's favorite); **The race**
 (games above .500 through the season, from the backtest or the locked picks); **Calibration** (backtest picks grouped
 by confidence, said against won, and whether each model's 65%+ picks run timid or overconfident); **Tonight they
 disagree** (tonight's locked picks, splits first, or the latest night with picks when there are no NBA games; and each
 pair's record on the season's split games); **Players they disagree on** (the widest gaps between the models' ranks,
-all three or MOUSSA vs V2, for players with 250+ minutes; since Nov 28 a **Per minute | Season total** switch,
+all three or MOUSSA vs SPENCER, for players with 250+ minutes; since Nov 28 a **Per minute | Season total** switch,
 remembered in `sb.modelsRank`: per minute (the default) ranks each model's rating a minute, as its picks use it,
 among the 250+-minute players (`SB.bones.perMinuteRanks`); season total ranks every NBA player who has played, where
 each metric's average level makes big-minute players swing furthest. The player drawer shows both, its NBA rank and
@@ -831,7 +858,7 @@ Zone's tracked bets, capped and uncapped, with units and the latest bets; tonigh
 **Test schedule** (TESTS.md's re-run queue, fetched live, dated re-runs counting down and the rest waiting on data).
 All of it reads what the app already keeps (`SB.bones.models()`, the three pick stores, `SB.boneZone.bets`, TESTS.md);
 nothing new is saved.
-**The Bone Zone** (`#bonezone`, `js/bonezone.js`): is MOUSSA real yet (MOUSSA or MOUSSA V2; BONES until Nov 26)? A floating 3D skull (Three.js r128, loaded from cdnjs
+**The Bone Zone** (`#bonezone`, `js/bonezone.js`): is MOUSSA real yet (MOUSSA or SPENCER; BONES until Nov 26)? A floating 3D skull (Three.js r128, loaded from cdnjs
 only when the page opens) reads out a reliability check on this NBA regular season in speech bubbles, from the same
 per-game cache as the season pages. Players with 8+ games and 15+ minutes a game; everything per 36 minutes.
 **Consistency**: odd games vs even games (and the whole-season reliability by Spearman-Brown, 2r/(1+r)); **holding up**:

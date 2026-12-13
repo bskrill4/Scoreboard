@@ -158,7 +158,7 @@
     const bt = backtest(done);
     m.backtest = bt;
     m.homeLogit = bt.home.logit; // the season's home record, blended with the long-run prior
-    m.restLogit = bt.restLogit || 0; // MOUSSA V2's back-to-back term (T41)
+    m.restLogit = bt.restLogit || 0; // SPENCER's back-to-back term (T41)
     if (bt.bones.n) {
       m.k = bt.bones.k;
       m.record = { right: bt.bones.right, n: bt.bones.n };
@@ -166,12 +166,12 @@
     return m;
   }
 
-  // MOUSSA V2 (T37): a rating is credit per weighted possession on the floor
+  // SPENCER (T37): a rating is credit per weighted possession on the floor
   // (row [10]), not per minute. To keep the rest of the model in minutes, the
   // possessions are expressed as minutes at the league's average rate
   // (weighted possessions per minute over the season): effMin.
   function possScale(games) {
-    if (SB.impact.version() !== 3 || !SB.impact.V3.perPossession) return null;
+    if (SB.impact.version() < 3 || !SB.impact.V3.perPossession) return null; // V2 and V3
     let w = 0;
     let m = 0;
     for (const g of games)
@@ -183,6 +183,49 @@
     return w > 0 && m > 0 ? w / m : null;
   }
   const effMin = (r, scale) => (scale && r[10] != null ? r[10] / scale : r[3][1] || 0);
+  // MOUSSA V3's start (T49): a player begins the season at `carry` (half) of last
+  // season's rating for his first SHRINK_MIN minutes' worth of weight, where the other
+  // metrics begin everyone at 70% of the league average. The table (js/moussa3-prior.js)
+  // holds last season's rating as a multiple of that season's league average; a player
+  // with no last season starts at 0. null for the other metrics.
+  function carryOver(games) {
+    if (SB.impact.version() !== 4) return null;
+    const t = games.length ? new Date(games[0].t) : new Date();
+    const year = t.getUTCMonth() >= 8 ? t.getUTCFullYear() : t.getUTCFullYear() - 1;
+    const table = SB.moussa3Prior?.[year] || {};
+    return (id, avg) => avg * SB.impact.M3.carry * (table[id] || 0);
+  }
+  // A finished season's table for js/moussa3-prior.js (made once a year, from
+  // pastSeason(year)'s games): each player's MOUSSA V3 rating as a multiple of the
+  // league average, pulled toward 0 by SHRINK_MIN minutes, and counted in full from
+  // CARRY_FULL minutes (below that, by his share of them).
+  const CARRY_FULL = 1000;
+  function carryTable(games) {
+    return SB.impact.withVersion(4, () => {
+      const scale = possScale(games);
+      const by = new Map();
+      let imp = 0;
+      let min = 0;
+      for (const g of games)
+        for (const [id, r] of Object.entries(g.rows || {})) {
+          if (!Array.isArray(r) || !r[3]) continue;
+          const p = by.get(id) || { imp: 0, min: 0 };
+          const v = SB.impact.rowImpact(r) * 100;
+          const m = effMin(r, scale);
+          p.imp += v;
+          p.min += m;
+          imp += v;
+          min += m;
+          by.set(id, p);
+        }
+      const out = {};
+      for (const [id, p] of by) {
+        const x = +((Math.min(1, p.min / CARRY_FULL) * p.imp) / (p.min + SHRINK_MIN) / (imp / min)).toFixed(2);
+        if (x) out[id] = x;
+      }
+      return out;
+    });
+  }
   // Back-to-backs (T41): who played the day before, by US date (game time − 8 hours).
   const usDay = (t) => new Date(t - 8 * 36e5).toISOString().slice(0, 10);
   function playedYesterday(games) {
@@ -218,7 +261,7 @@
         p.imp += imp;
         // min: real minutes, for everything that groups players (250+ minutes, the
         // top-injury and drawer cutoffs). rateMin: the rating's denominator, which for
-        // MOUSSA V2 is weighted possessions expressed in minutes (T37); the same as
+        // SPENCER is weighted possessions expressed in minutes (T37); the same as
         // min for BONES and MOUSSA (since Nov 27: V2 had used it for both).
         p.min += min;
         p.rateMin += effMin(r, scale);
@@ -238,8 +281,9 @@
       }
     }
     const avgRate = leagueMin ? leagueImp / leagueMin : 0;
-    const target = avgRate * SHRINK_TO;
-    for (const p of players.values()) p.rate = (p.imp + target * SHRINK_MIN) / (p.rateMin + SHRINK_MIN);
+    const carry = carryOver(games);
+    const target = carry ? 0 : avgRate * SHRINK_TO;
+    for (const [id, p] of players) p.rate = (p.imp + (carry ? carry(id, avgRate) : target) * SHRINK_MIN) / (p.rateMin + SHRINK_MIN);
 
     // The logistic slope that best fits this season's games (a coarse search is plenty).
     let k = 0.05;
@@ -353,7 +397,7 @@
 
   // The home team's chance to win, BONES only. null if either team has no season yet.
   // ctx (optional): { b2bHome, b2bAway } — a team on the second night of a
-  // back-to-back, for a model that carries a rest term (MOUSSA V2, T41); neutral:
+  // back-to-back, for a model that carries a rest term (SPENCER, T41); neutral:
   // a neutral site (Cup semifinals, games abroad), where nobody gets the home edge
   // (since Dec 11, TESTS.md T47; "home" is only how ESPN lists the teams).
   function predict(m, homeId, awayId, out = new Map(), ctx = null) {
@@ -432,7 +476,8 @@
     const stintRows = []; // { edge, dur (min), pd }
     let decayedAt = null;
     const teamTot = { sum: 0, n: 0 }; // every team's game total so far (opts.teamDefense)
-    const scale = opts.perPossession === false ? null : possScale(games); // MOUSSA V2 (T37)
+    const scale = opts.perPossession === false ? null : possScale(games); // SPENCER and V3 (T37)
+    const carry = opts.carry === false ? null : carryOver(games); // MOUSSA V3 (T49)
     const b2b = playedYesterday(games); // T41
     for (const g of games) {
       // Test setting (opts.halfLife, days; off by default): older games count less,
@@ -456,7 +501,8 @@
       const target = opts.shrinkTo ? opts.shrinkTo(avg) : avg * SHRINK_TO;
       const rate = (id) => {
         const p = players.get(id);
-        return p ? (p.imp + target * SHRINK) / (p.min + SHRINK) : target;
+        const from = carry ? carry(id, avg) : target;
+        return p ? (p.imp + from * SHRINK) / (p.min + SHRINK) : from;
       };
       const played = new Set();
       for (const [pid, r] of Object.entries(g.rows)) if (r[3] && r[3][1] > 0) played.add(pid);
@@ -587,12 +633,12 @@
       }
       return best;
     };
-    // The rest term (T41; MOUSSA V2 by default, opts.rest to force it on or off):
+    // The rest term (T41; SPENCER by default, opts.rest to force it on or off):
     // a logit for being on the second night of a back-to-back, fit on these games
     // after the slope, or given (opts.restLogit, e.g. fit on last season). Once
     // set it is folded into each row's home term, so everything below uses it.
     let restLogit = 0;
-    if (opts.restLogit != null || (opts.rest ?? SB.impact.version() === 3)) {
+    if (opts.restLogit != null || (opts.rest ?? SB.impact.version() >= 3)) {
       if (opts.restLogit != null) restLogit = opts.restLogit;
       else {
         const k0 = fitHome(rows).k;
@@ -800,7 +846,7 @@
   // on) and sb.moussaPicks (MOUSSA).
   // { [eventId]: { side: 'home'|'away', conf, t, home, away (abbrs), late?, fav?, won? } }
   // fav: who was favored, kept only to tell an upset pick apart (never shown).
-  const PICKS_KEYS = { 1: 'sb.bonesPicks', 2: 'sb.moussaPicks', 3: 'sb.moussa2Picks' }; // 3: MOUSSA V2, since Nov 26
+  const PICKS_KEYS = { 1: 'sb.bonesPicks', 2: 'sb.moussaPicks', 3: 'sb.moussa2Picks', 4: 'sb.moussa3Picks' }; // 3: SPENCER, since Nov 26; 4: MOUSSA V3, since Dec 13
   const KEEP_DAYS = 120;
   function makeStore(key) {
     let picks = {};
@@ -867,7 +913,7 @@
     };
     return store;
   }
-  const stores = { 1: makeStore(PICKS_KEYS[1]), 2: makeStore(PICKS_KEYS[2]), 3: makeStore(PICKS_KEYS[3]) };
+  const stores = { 1: makeStore(PICKS_KEYS[1]), 2: makeStore(PICKS_KEYS[2]), 3: makeStore(PICKS_KEYS[3]), 4: makeStore(PICKS_KEYS[4]) };
 
   // ---------- the injury-report log (since Nov 25, TESTS.md T30) ----------
   // The pregame report as the picks lock: each listed player's status and his usual
@@ -988,5 +1034,5 @@
     return p;
   }
 
-  SB.bones = { reset, HOME_LOGIT, homeEdge, projectMinutes, seasonGames, pastSeason, model, models, modelsNow: () => modelsNow, perMinuteRanks, PER_MIN_POOL, picksOf, buildModel, backtest, stints, teamShots, teamStrength, predict, topPer36, injuries, injuryLog, lineupEdge, picks: pickStore, RECENT };
+  SB.bones = { reset, HOME_LOGIT, homeEdge, projectMinutes, seasonGames, pastSeason, model, models, modelsNow: () => modelsNow, perMinuteRanks, PER_MIN_POOL, picksOf, buildModel, backtest, carryTable, stints, teamShots, teamStrength, predict, topPer36, injuries, injuryLog, lineupEdge, picks: pickStore, RECENT };
 })();

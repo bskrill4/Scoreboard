@@ -1,4 +1,4 @@
-// Models (#models, since Nov 26): BONES, MOUSSA and MOUSSA V2 graded side by
+// Models (#models, since Nov 26): BONES, MOUSSA and SPENCER graded side by
 // side, one widget per question and none repeating another:
 //   - What we're tracking: the three, in a line each, and how long this browser
 //     has been locking their picks.
@@ -12,21 +12,21 @@
 //     model has done on the games where they split (backtest).
 //   - Players they disagree on: the widest gaps between the three ratings'
 //     ranks (a row opens the player's drawer).
-//   - Best-bet ledger: every tracked best bet (MOUSSA, MOUSSA V2), units won.
+//   - Best-bet ledger: every tracked best bet (MOUSSA, SPENCER), units won.
 //     Tonight's own bet stays in the Bone Zone.
 //   - Test schedule: TESTS.md's re-run queue, read live, dated tests counting down.
 //   - Last season (since Nov 27): on request, last season's regular season read
 //     into memory (SB.bones.pastSeason, nothing saved) and backtested for all
-//     three, with MOUSSA V2 against MOUSSA game by game (a 90% range).
+//     three, with SPENCER against MOUSSA game by game (a 90% range).
 // Everything is read from what the app already keeps: the season's games and
 // models (SB.bones.models), the pick stores, the Bone Zone's bet tracker and
 // TESTS.md. Nothing new is saved.
 (function () {
   const SB = (window.SB = window.SB || {});
   const esc = (s) => SB.ui.esc(String(s ?? ''));
-  const V = [1, 2, 3];
-  const NAME = { 1: 'BONES', 2: 'MOUSSA', 3: 'MOUSSA V2' };
-  const COLOR = { 1: '#9aa0ff', 2: 'var(--yellow)', 3: '#ff8a3d', pd: 'var(--dim)' };
+  const V = SB.impact.SHOWN; // BONES, MOUSSA (4) and SPENCER (3); MOUSSA V1 (2) is kept, not shown (T50)
+  const NAME = Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, SB.impact.name(v)]));
+  const COLOR = { 1: '#9aa0ff', 2: '#8f8f7a', 3: '#ff8a3d', 4: 'var(--yellow)', pd: 'var(--dim)' };
   const pct = (x) => (Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : '–');
   const ll3 = (x) => (Number.isFinite(x) ? x.toFixed(3).replace('-', '−') : '–');
   const sig = (x) => 1 / (1 + Math.exp(-x));
@@ -42,7 +42,7 @@
 
   // ---------- last season, on request (since Nov 27) ----------
   // About 1,200 games: read once into memory when asked (nothing is saved, a reload
-  // forgets it), then each model's backtest on them, and MOUSSA V2 against MOUSSA
+  // forgets it), then each model's backtest on them, and SPENCER against MOUSSA
   // game by game with a bootstrap range (2,000 resamples).
   const lastSeasonYear = () => {
     const now = new Date();
@@ -61,7 +61,8 @@
       await new Promise((r) => setTimeout(r)); // let the progress paint before the backtests
       const bt = Object.fromEntries(V.map((v) => [v, SB.impact.withVersion(v, () => SB.bones.backtest(games))]));
       const ll = (b) => new Map(b.rows.map((r) => [r.id, Math.log(r.win ? sig(b.bones.k * r.b + r.hl) : 1 - sig(b.bones.k * r.b + r.hl))]));
-      const [m2, m3] = [ll(bt[2]), ll(bt[3])];
+      const against = (a, b) => {
+      const [m2, m3] = [ll(bt[a]), ll(bt[b])];
       const d = [...m2.keys()].filter((id) => m3.has(id)).map((id) => m3.get(id) - m2.get(id));
       const mean = d.reduce((s, x) => s + x, 0) / d.length;
       const boots = [];
@@ -71,7 +72,9 @@
         boots.push(t / d.length);
       }
       boots.sort((a, b) => a - b);
-      state.past = { year, games: games.length, bt, diff: { mean, lo: boots[100], hi: boots[1900], better: boots.filter((x) => x > 0).length / boots.length } };
+      return { mean, lo: boots[100], hi: boots[1900], better: boots.filter((x) => x > 0).length / boots.length };
+      };
+      state.past = { year, games: games.length, bt, diffs: [[3, 4], [1, 4], [1, 3]].map(([a, b]) => [`${NAME[b]} against ${NAME[a]}`, against(a, b)]) };
     } catch (e) {
       state.past = { year, error: true };
     }
@@ -94,10 +97,9 @@
       const b = P.bt[v];
       return `<tr><th style="--c:${COLOR[v]}">${NAME[v]}</th><td>${pct(b.bones.acc)}</td><td>${ll3(b.bones.ll)}</td><td>${pct(b.later.bones.acc)}</td><td>${ll3(b.later.bones.ll)}</td><td>${b.lineup?.r != null ? b.lineup.r.toFixed(3) : '–'}</td></tr>`;
     }).join('');
-    const pd = P.bt[2];
-    const D = P.diff;
+    const pd = P.bt[4];
     const sign = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(4)}`;
-    const verdict = D.lo > 0 ? 'better beyond noise' : D.hi < 0 ? 'worse beyond noise' : 'within noise';
+    const verdict = (D) => (D.lo > 0 ? 'better beyond noise' : D.hi < 0 ? 'worse beyond noise' : 'within noise');
     return card(
       'md-past',
       `Last season (${season})`,
@@ -105,7 +107,7 @@
       `<div class="md-scroll"><table class="md-t">
         <thead><tr><th></th><th>Right</th><th>Log-loss</th><th>2nd half right</th><th>2nd half log-loss</th><th title="How well the two fives' rating gap predicts the score while they're on the floor">Lineup r</th></tr></thead>
         <tbody>${rows}<tr class="md-base"><th>Point differential</th><td>${pct(pd.pd.acc)}</td><td>${ll3(pd.pd.ll)}</td><td>${pct(pd.later.pd.acc)}</td><td>${ll3(pd.later.pd.ll)}</td><td>–</td></tr></tbody></table></div>
-      <p class="md-fine"><b>MOUSSA V2 against MOUSSA</b>, log-loss per game: ${sign(D.mean)} (90% range ${sign(D.lo)} to ${sign(D.hi)}; better in ${Math.round(D.better * 100)}% of resamples): ${verdict}. Held in memory only; a reload forgets it.</p>`
+      <p class="md-fine">Log-loss per game. ${P.diffs.map(([label, D]) => `<b>${label}</b>: ${sign(D.mean)} (90% range ${sign(D.lo)} to ${sign(D.hi)}; better in ${Math.round(D.better * 100)}% of resamples), ${verdict(D)}.`).join(' ')} Held in memory only; a reload forgets it.</p>`
     );
   }
 
@@ -151,10 +153,14 @@
   // rankHTML: SB.season.totals, all players). Memoized per game count and floor setting.
   let ranksMemo = { key: '', r: null };
   function seasonRanks() {
-    if (!SB.season?.teams || !SB.season.teams().size) {
-      if (!state.seasonAsked) {
-        state.seasonAsked = true;
-        SB.season?.standings?.().then(draw).catch(() => {});
+    // Only once every game is in: ranks from half a season would be kept (memo below).
+    if (state.season !== 'ready') {
+      if (!state.season) {
+        state.season = 'loading';
+        SB.season.standings().then((ok) => {
+          state.season = ok ? 'ready' : 'error';
+          draw();
+        });
       }
       return null;
     }
@@ -197,8 +203,8 @@
     const on = SB.impact.version();
     const line = {
       1: 'Credit on ESPN’s win probability, pregame favorite priced in.',
-      2: 'Credit on a score-only win probability: every game starts even.',
-      3: 'MOUSSA with the review’s ledger: zero-sum rebounds, assists by difficulty, per-possession ratings.',
+      3: 'Swings Per Event, No Credit for Enjoying the Ride: the same win probability, paid only for the plays, nothing for being out there.',
+      4: 'Credit on a score-only win probability (every game starts even), plus a share of everything while he’s on the floor, steals worth more, and a start from last season.',
     };
     const rows = V.map((v) => {
       const all = SB.bones.picksOf(v).all();
@@ -395,7 +401,7 @@
     const splits = games.filter((g) => g.split).length;
     // Head to head on the season's split games (backtest).
     const g = Object.fromEntries(V.map((v) => [v, new Map(graded(v).map((r) => [r.id, r]))]));
-    const pairs = [[2, 3], [1, 2], [1, 3]]
+    const pairs = [[4, 3], [1, 4], [1, 3]]
       .map(([a, b]) => {
         let n = 0;
         let wa = 0;
@@ -442,14 +448,14 @@
     ]
       .map(([k, l]) => `<button type="button" data-mdrank="${k}" class="${state.plRank === k ? 'on' : ''}" aria-pressed="${state.plRank === k}">${l}</button>`)
       .join('')}</div>`;
-    if (!ranks) return card('md-pl', 'Players they disagree on', '', `${sw}<p class="md-empty">Ranking the season…</p>`);
+    if (!ranks) return card('md-pl', 'Players they disagree on', '', `${sw}<p class="md-empty">${state.season === 'error' ? 'Couldn’t reach ESPN for the season’s games. Reload to try again, or use Per minute.' : 'Ranking the season…'}</p>`);
     const ids = [...ms[2].players.entries()].filter(([id, p]) => p.min >= MIN && V.every((v) => ranks[v].has(id))).map(([id]) => id);
-    const n = perMin ? ranks.n : ranks[2].size;
+    const n = perMin ? ranks.n : ranks[V[0]].size;
     const rank = Object.fromEntries(V.map((v) => [v, ranks[v]]));
     const rows = ids
       .map((id) => {
         const r = V.map((v) => rank[v].get(id));
-        const cmp = state.pair === 'all' ? r : r.slice(1); // MOUSSA vs V2: their two ranks only
+        const cmp = state.pair === 'all' ? r : r.slice(1); // MOUSSA vs SPENCER: their two ranks only
         return { id, r, spread: Math.max(...cmp) - Math.min(...cmp), p: ms[2].players.get(id) };
       })
       .sort((a, b) => b.spread - a.spread)
@@ -475,11 +481,11 @@
       perMin ? `rank per minute among the ${n} players with ${MIN}+ minutes` : `season-total rank among all ${n} players · ${MIN}+ minutes listed`,
       `${sw}<div class="seg md-sw" role="group" aria-label="Compare">${[
         ['all', 'All three'],
-        ['m', 'MOUSSA vs V2'],
+        ['m', `${NAME[4]} vs ${NAME[3]}`],
       ]
         .map(([k, l]) => `<button type="button" data-mdpair="${k}" class="${state.pair === k ? 'on' : ''}" aria-pressed="${state.pair === k}">${l}</button>`)
         .join('')}</div>
-      <table class="md-t md-plt"><thead><tr><th>Player</th>${(state.pair === 'all' ? V : [2, 3]).map((v) => `<th style="--c:${COLOR[v]}">${NAME[v]}</th>`).join('')}<th>Gap</th></tr></thead><tbody>${body}</tbody></table>
+      <table class="md-t md-plt"><thead><tr><th>Player</th>${(state.pair === 'all' ? V : [4, 3]).map((v) => `<th style="--c:${COLOR[v]}">${NAME[v]}</th>`).join('')}<th>Gap</th></tr></thead><tbody>${body}</tbody></table>
       <p class="md-fine">${perMin ? `Each model’s rating a minute (as its picks use it), ranked among the ${n} players with ${MIN}+ minutes: the “per minute” rank in each player’s drawer.` : 'Each model’s season total, ranked against every NBA player who has played: the NBA rank in each player’s drawer. Totals carry each metric’s average level, so big-minute players swing furthest.'} Yellow: the model that likes him most; red: least.</p>`
     );
   }
@@ -504,7 +510,7 @@
     // The NFL stat's best bets join the ledger once there are any.
     const LEDGER_NAME = { ...NAME, nfl: 'NFL stat' };
     const LEDGER_COLOR = { ...COLOR, nfl: '#199e70' };
-    const sum = [2, 3, ...(all.some((b) => b.v === 'nfl') ? ['nfl'] : [])]
+    const sum = [4, 3, ...(all.some((b) => b.v === 2) ? [2] : []), ...(all.some((b) => b.v === 'nfl') ? ['nfl'] : [])]
       .map((v) => {
         const cells = ['c', 'u'].map((tag) => {
           const xs = all.filter((b) => b.v === v && b.tag === tag && b.won != null);
@@ -520,7 +526,7 @@
     const twin = (x, tag) => all.find((y) => y.tag === tag && y.v === x.v && y.night === x.night);
     const sameBet = (x, y) => !!x && !!y && x.id === y.id && x.side === y.side;
     const recent = all
-      .filter((b) => (b.v === 2 || b.v === 3 || b.v === 'nfl') && (b.tag === 'c' || !sameBet(b, twin(b, 'c')))) // the two MOUSSAs (BONES left the Bone Zone Nov 26) and the NFL stat
+      .filter((b) => (b.v === 2 || b.v === 3 || b.v === 4 || b.v === 'nfl') && (b.tag === 'c' || !sameBet(b, twin(b, 'c')))) // MOUSSA and SPENCER (BONES left the Bone Zone Nov 26) and the NFL stat
       .sort((a, b) => b.t - a.t || String(a.v).localeCompare(String(b.v)) || (a.tag === 'c' ? -1 : 1))
       .slice(0, 12)
       .map((b) => {
@@ -604,7 +610,7 @@
     const loading = !state.models
       ? `<p class="md-load">${state.error ? esc(state.error) : `Reading the season${state.progress ? `… ${state.progress[0]} of ${state.progress[1]} games` : '…'}`}</p>`
       : '';
-    const html = `<div class="players-head md-head"><div><h2>Models</h2><p>BONES, MOUSSA and MOUSSA V2, graded on the same games</p></div></div>
+    const html = `<div class="players-head md-head"><div><h2>Models</h2><p>${NAME[1]}, ${NAME[4]} and ${NAME[3]}, graded on the same games</p></div></div>
       ${loading}
       <div class="md-grid">
         ${trackingHTML()}${tableHTML()}${pastHTML()}${raceHTML()}${calibrationHTML()}${disagreeHTML()}${playersHTML()}${betsHTML()}${testsHTML()}

@@ -95,13 +95,13 @@
             <h4>Player value</h4>
             <div class="seg value-toggle" id="valueToggle" role="radiogroup" aria-label="Player value">
               <button type="button" data-bver="1" role="radio" aria-checked="true" title="Credit on ESPN's win probability">BONES</button>
-              <button type="button" data-bver="2" role="radio" aria-checked="false" title="Credit on a score-only win probability">MOUSSA</button>
-              <button type="button" data-bver="3" role="radio" aria-checked="false" title="MOUSSA with the credit rules a review proposed: zero-sum rebounding, forced-turnover and shot-quality defense, assist split by shot difficulty, ratings per possession">MOUSSA V2</button>
+              <button type="button" data-bver="4" role="radio" aria-checked="false" title="Credit on a score-only win probability, plus a share of everything that happens while a player is on the floor">MOUSSA</button>
+              <button type="button" data-bver="3" role="radio" aria-checked="false" title="Swings Per Event, No Credit for Enjoying the Ride: the same win probability as MOUSSA, paid only for the plays themselves">SPENCER</button>
             </div>
-            <p class="set-note"><b>BONES</b>: each play's swing in ESPN's win probability, credited to the players responsible. ESPN opens every game with team strength priced in, so a favorite earns credit only for beating expectations. <b>MOUSSA</b>: the same idea on our own win probability from the score, the clock and who has the ball, 50% at tip for everyone (basketball; football and hockey use BONES). Pregame picks are locked for both. <a href="#faq">How they work</a></p>
+            <p class="set-note"><b>BONES</b>: each play's swing in ESPN's win probability, credited to the players responsible. ESPN opens every game with team strength priced in, so a favorite earns credit only for beating expectations. <b>MOUSSA</b>: the same idea on our own win probability from the score, the clock and who has the ball, 50% at tip for everyone (basketball; football and hockey use BONES), plus a fifth of every swing for everyone on the floor. <b>SPENCER</b>: MOUSSA's win probability, paid only for the plays themselves. Pregame picks are locked for each. <a href="#faq">How they work</a></p>
             <button type="button" class="blur-switch" id="floorSwitch" role="switch" aria-checked="true"
               title="A one-sided game still credits the winner (BONES only)"><i></i>Game floor <small>BONES</small></button>
-            <p class="set-note">On: a finished game that stayed one-sided still credits the winning team, up to 75% of a typical game, by their share of its swings. Off: swing only. MOUSSA has no floor.</p>
+            <p class="set-note">On: a finished game that stayed one-sided still credits the winning team, up to 75% of a typical game, by their share of its swings. Off: swing only. MOUSSA and SPENCER have no floor.</p>
           </section>
 
           <section class="set">
@@ -146,10 +146,10 @@
   <section id="nflseason" class="players season" hidden aria-label="NFL quarterback rankings"></section>
   <section id="bonezone" class="bonezone" hidden aria-label="The Bone Zone: how reliable BONES is"></section>
   <section id="standings" class="players standings" hidden aria-label="NBA standings"></section>
-  <section id="models" class="players models" hidden aria-label="Models: BONES, MOUSSA and MOUSSA V2 graded side by side"></section>
+  <section id="models" class="players models" hidden aria-label="Models: BONES, MOUSSA and SPENCER graded side by side"></section>
   <section id="faq" class="faq" hidden aria-label="How BONES and MOUSSA work"></section>
   <footer class="foot">
-    Scores, play-by-play and win probability from ESPN's public feed. BONES credits each play's swing in ESPN's win probability to the players responsible; MOUSSA does the same on our own score-only win probability (basketball). NHL win probability is our own model; ESPN doesn't publish one. <a href="#faq">How they work</a>.
+    Scores, play-by-play and win probability from ESPN's public feed. BONES credits each play's swing in ESPN's win probability to the players responsible; MOUSSA and SPENCER do the same on our own score-only win probability (basketball). NHL win probability is our own model; ESPN doesn't publish one. <a href="#faq">How they work</a>.
     Click any game to pin it to the top.
   </footer>
 
@@ -179,6 +179,7 @@
   <script src="js/plan.js"></script>
   <script src="js/season.js"></script>
   <script src="js/ledger.js"></script>
+  <script src="js/moussa3-prior.js"></script>
   <script src="js/bones.js"></script>
   <script src="js/bonezone.js"></script>
   <script src="js/recap.js"></script>

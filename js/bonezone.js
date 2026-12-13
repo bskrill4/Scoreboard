@@ -25,14 +25,15 @@
   let lines = []; // what the skull says, in order
   let at = 0; // which line is showing
   let typing = null;
-  // Which metric the check grades: MOUSSA (2) or MOUSSA V2 (3); BONES left the zone Nov 26. Its own buttons at
+  // Which metric the check grades: MOUSSA (2) or SPENCER (3); BONES left the zone Nov 26. Its own buttons at
   // the top of the page, starting from the settings toggle; each check is
   // counted once and kept (statsBy) until the numbers change underneath.
-  // Since Nov 26 the Bone Zone compares MOUSSA (2) and MOUSSA V2 (3) only; BONES
+  // Since Dec 13 MOUSSA is version 4 (T50); bets made by the first one keep their v 2.
+  // Since Nov 26 the Bone Zone compares MOUSSA and SPENCER (3) only; BONES
   // lives on everywhere else (and still locks its picks for the morning recap).
   // With BONES switched on in settings, the zone opens on MOUSSA.
-  const ZONE = [2, 3];
-  const zoneV = (v) => (ZONE.includes(Number(v)) ? Number(v) : 2);
+  const ZONE = [4, 3];
+  const zoneV = (v) => (ZONE.includes(Number(v)) ? Number(v) : 4);
   let checkV = zoneV(SB.impact.version());
   // The × on the skull's bubble hides it (and its Back / Next) until the page
   // reloads, so the forecast list isn't pushed down by it.
@@ -43,8 +44,8 @@
   // compares the two): written as these tokens, swapped in last by named().
   const KB = '{{B1}}';
   const KM = '{{M2}}';
-  const KV = '{{M3}}'; // MOUSSA V2 (since Nov 26)
-  const TOK = { 1: KB, 2: KM, 3: KV };
+  const KV = '{{M3}}'; // SPENCER (since Nov 26)
+  const TOK = { 1: KB, 4: KM, 3: KV };
 
   // ---------- the numbers ----------
   function corr(xs, ys) {
@@ -173,7 +174,7 @@
   // Upcoming NBA games, each with BONES's pick and the favorite (from the
   // betting line once it's posted, else ESPN's matchup predictor). The line
   // itself is only used to know who's favored: nothing about it is shown.
-  // Both metrics' calls for each game (calls[1] BONES, calls[2] MOUSSA); asOf()
+  // Both metrics' calls for each game (calls[1] BONES, calls[4] MOUSSA); asOf()
   // reads one of them as the game's pick.
   async function predict(models) {
     const now = Date.now();
@@ -220,7 +221,7 @@
           t: Date.parse(e.date),
           home: team(home, h),
           away: team(away, a),
-          calls: { 1: call(prs[1]), 2: call(prs[2]), 3: call(prs[3]) },
+          calls: Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, call(prs[v])])),
           ml: Number.isFinite(ml.home) && Number.isFinite(ml.away) ? ml : null,
           book: pc?.provider?.name || '',
           fav: favHome == null ? null : favHome ? 'home' : 'away',
@@ -319,7 +320,7 @@
   }
 
   const asOf = (games, v) => Object.assign(games.filter((g) => g.calls[v]).map((g) => ({ ...g, ...g.calls[v] })), { firstTip: games.firstTip }); // keeps each night's first tip (the bets' lock)
-  // A split: MOUSSA and MOUSSA V2 pick different winners.
+  // A split: MOUSSA and SPENCER pick different winners.
   const isSplit = (g) => new Set(ZONE.map((v) => g.calls[v]?.pick).filter(Boolean)).size > 1;
 
   // ---------- best bets (since Nov 23) ----------
@@ -541,7 +542,7 @@
     const night = games.filter((g) => g.ml).map((g) => SB.days.dayOf(g.t)).sort()[0];
     const lock = night && games.firstTip?.[night];
     const lockNote = lock ? ` · they lock at the first tip, ${new Date(lock).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
-    return `<div class="bz-bets"><h3>Best bets <small>tonight's highest expected return for each, up to a $${EDGE_CAP} edge, on the moneyline${book ? ` (${esc(book)})` : ''}${lockNote}</small></h3>${card(2, KM)}${card(3, KV)}</div>`;
+    return `<div class="bz-bets"><h3>Best bets <small>tonight's highest expected return for each, up to a $${EDGE_CAP} edge, on the moneyline${book ? ` (${esc(book)})` : ''}${lockNote}</small></h3>${card(4, KM)}${card(3, KV)}</div>`;
   }
 
   function predictScript(model, games) {
@@ -758,7 +759,7 @@
   // The skull grades whichever metric the toggle shows (the numbers are read
   // under it), so its words name that one: BONES, or MOUSSA.
   const named = (t) =>
-    (SB.impact.scoreOnly(checkV) ? String(t).replace(/\bBONES\b/g, SB.impact.name(checkV)) : String(t)).split(KB).join('BONES').split(KM).join('MOUSSA').split(KV).join('MOUSSA V2');
+    (SB.impact.scoreOnly(checkV) ? String(t).replace(/\bBONES\b/g, SB.impact.name(checkV)) : String(t)).split(KB).join('BONES').split(KM).join(SB.impact.name(4)).split(KV).join(SB.impact.name(3));
   function say(i) {
     at = Math.max(0, Math.min(lines.length - 1, i));
     const bubble = root.querySelector('.bz-bubble p');
@@ -824,7 +825,7 @@
     loadStats();
   }
 
-  // The MOUSSA check / MOUSSA V2 check buttons: back to the check, for that metric.
+  // The MOUSSA check / SPENCER check buttons: back to the check, for that metric.
   function setCheck(v) {
     v = zoneV(v);
     for (const b of root.querySelectorAll('[data-bzv]')) {

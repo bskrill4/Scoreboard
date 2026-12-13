@@ -286,7 +286,10 @@
     if (!night.length) return `<p class="rc-empty">No picks were tracked on this device last night. BONES and MOUSSA lock their picks at tip-off while the board is open.</p>`;
     // BONES against MOUSSA: each one's record, and the games they called differently.
     const of = (v) => new Map(SB.bones.picksOf(v).all().filter((p) => SB.days.dayOf(p.t) === day).map((p) => [p.id, p]));
-    const [pb, pm] = [of(1), of(2)];
+    // MOUSSA is version 4 since Dec 13; a night before that shows the MOUSSA of the time (2).
+    const mv = of(4).size ? 4 : 2;
+    const M = SB.impact.name(mv);
+    const [pb, pm] = [of(1), of(mv)];
     const rec = (m) => {
       const d = [...m.values()].filter((p) => p.won != null);
       return d.length ? `${d.filter((p) => p.won).length}–${d.filter((p) => !p.won).length}` : '–';
@@ -295,11 +298,11 @@
     const splitRow = (b) => {
       const m = pm.get(b.id);
       const done = b.won != null && m.won != null;
-      const who = !done ? 'not graded yet' : m.won ? `MOUSSA ✓ (BONES had ${esc(b[b.side])})` : `BONES ✓ (MOUSSA had ${esc(m[m.side])})`;
+      const who = !done ? 'not graded yet' : m.won ? `${M} ✓ (BONES had ${esc(b[b.side])})` : `BONES ✓ (${M} had ${esc(m[m.side])})`;
       return `<li class="${!done ? '' : 'hit'}"><b>${esc(b.away)} @ ${esc(b.home)}</b> <span>${who}</span></li>`;
     };
-    const pv = of(3); // MOUSSA V2, since Nov 26
-    const vs = `<p class="rc-vs"><b>BONES ${rec(pb)}</b> · <b>MOUSSA ${rec(pm)}</b>${pv.size ? ` · <b>MOUSSA V2 ${rec(pv)}</b>` : ''}${splits.length ? `` : ' <small>· same picks all night</small>'}</p>${
+    const pv = of(3); // SPENCER, since Nov 26
+    const vs = `<p class="rc-vs"><b>BONES ${rec(pb)}</b> · <b>${M} ${rec(pm)}</b>${pv.size ? ` · <b>${SB.impact.name(3)} ${rec(pv)}</b>` : ''}${splits.length ? `` : ' <small>· same picks all night</small>'}</p>${
       splits.length ? `<h4>Where they split</h4><ul class="rc-picks rc-splits">${splits.map(splitRow).join('')}</ul>` : ''
     }`;
     const done = night.filter((p) => p.won != null);

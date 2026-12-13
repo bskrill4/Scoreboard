@@ -213,16 +213,27 @@
   // Switch in settings (sb.bonesV); everything that reads BONES follows it.
   // Since Nov 21 the score-only version has its own name, MOUSSA (Margin-Only
   // Uncertainty Swings, Split by Action), and the switch is a BONES | MOUSSA toggle.
-  // Since Nov 26 a third: MOUSSA V2 (3), MOUSSA with the credit rules and
+  // Since Nov 26 a third: MOUSSA V2 (3; SPENCER since Dec 13, Swings Per Event, No
+  // Credit for Enjoying the Ride; V2 in these notes), MOUSSA with the credit rules and
   // per-possession ratings a review proposed (the V3 block in viewAt; TESTS.md T33–T41).
-  const VERSIONS = [1, 2, 3];
+  // Since Dec 13 a fourth: MOUSSA V3 (4), V2's credit plus a share of what happens
+  // while a player is on the floor (the M3 block; TESTS.md T49). V2 is unchanged.
+  const VERSIONS = [1, 2, 3, 4];
+  // The names changed hands on Dec 13 (T50): version 4 is MOUSSA now, and the first
+  // MOUSSA (2) is MOUSSA V1: off every page, still built and still locking its picks,
+  // as the baseline. The numbers, the row slots and the stored keys never moved, so
+  // each record stays with the formula that earned it. SHOWN: the ones on the pages,
+  // in order.
+  const SHOWN = [1, 4, 3];
   const asVersion = (v) => (VERSIONS.includes(Number(v)) ? Number(v) : 1);
+  // A setting: whoever had MOUSSA on (2) has the new one.
+  const asShown = (v) => (Number(v) === 2 ? 4 : asVersion(v));
   let bonesV = 1;
   try {
-    bonesV = asVersion(localStorage.getItem('sb.bonesV'));
+    bonesV = asShown(localStorage.getItem('sb.bonesV'));
   } catch (e) {}
   function setVersion(v) {
-    bonesV = asVersion(v);
+    bonesV = asShown(v);
     try {
       localStorage.setItem('sb.bonesV', String(bonesV));
     } catch (e) {}
@@ -238,9 +249,12 @@
       bonesV = was;
     }
   }
-  const NAMES = { 1: 'BONES', 2: 'MOUSSA', 3: 'MOUSSA V2' };
-  // MOUSSA's family (score-only, basketball): MOUSSA and MOUSSA V2.
-  const scoreOnly = (v = bonesV) => v === 2 || v === 3;
+  // Every label on the pages comes from these two: rename a metric here and nowhere
+  // else. SHORT: the tight column headers.
+  const NAMES = { 1: 'BONES', 2: 'MOUSSA V1', 3: 'SPENCER', 4: 'MOUSSA' };
+  const SHORT = { 2: 'V1', 3: 'SPEN' };
+  // MOUSSA's family (score-only, basketball): every version but BONES.
+  const scoreOnly = (v = bonesV) => v >= 2;
   // A view's players under the current version: v2 swaps in the score-only
   // numbers where the engine has them (basketball); v1 values stay on the
   // player as impV1 / defBones for saving.
@@ -253,18 +267,19 @@
     }
     for (const p of view.players) {
       if (p.impN == null) continue;
-      p.imp = bonesV === 3 && p.impN3 != null ? p.impN3 : p.impN;
+      p.imp = bonesV === 4 && p.impN4 != null ? p.impN4 : bonesV === 3 && p.impN3 != null ? p.impN3 : p.impN;
       for (const m of p.moments || []) if (m.impN != null) m.imp = m.impN;
     }
   }
   // A saved game's row [imp, wpa, line, box, floor, def, impV2, defV2] -> BONES
   // under the current settings (v2 rows carry no floor; v1 adds it if it's on).
-  // Rows since Nov 26 add [8] [9] [10]: MOUSSA V2, its defensive part, and the
+  // Rows since Nov 26 add [8] [9] [10]: SPENCER, its defensive part, and the
   // player's weighted possessions on the floor (rows without them read as MOUSSA).
+  // Rows since Dec 13 add [11] [12]: MOUSSA V3 and its defensive part.
   const rowImpact = (row) =>
-    bonesV === 3 && row[8] != null ? row[8] : scoreOnly() && row[6] != null ? row[6] : row[0] + (floorOn ? row[4] || 0 : 0);
-  const rowDefense = (row) => (bonesV === 3 && row[9] != null ? row[9] : scoreOnly() && row[7] != null ? row[7] : row[5] || 0);
-  // MOUSSA V2's credit rules (see viewAt). on: each part, for ablations in the backtest.
+    bonesV === 4 && row[11] != null ? row[11] : bonesV === 3 && row[8] != null ? row[8] : scoreOnly() && row[6] != null ? row[6] : row[0] + (floorOn ? row[4] || 0 : 0);
+  const rowDefense = (row) => (bonesV === 4 && row[12] != null ? row[12] : bonesV === 3 && row[9] != null ? row[9] : scoreOnly() && row[7] != null ? row[7] : row[5] || 0);
+  // SPENCER's credit rules (V3: an old name for the block; see viewAt). on: each part, for ablations in the backtest.
   const V3 = {
     // reb (zero-sum rebounding) off since Nov 28 (T35): V2 predicted better without it
     // on both seasons. Kept switchable, with its split (rebBlame), for later tests.
@@ -314,13 +329,24 @@
     restLogit: null, // T41: the back-to-back term, fit in the backtest (bones.js)
   };
 
+  // MOUSSA since Dec 13 (version 4; built as MOUSSA V3, TESTS.md T49): V2's credit, play by play, with two
+  // changes of its own. V2 (the V3 block above) stays exactly as it is.
+  //  floor  everyone on the floor also gets this share of every swing while he's out
+  //         there (his side's: plus when his team gains, minus when it loses), so
+  //         what the play-by-play can't name (spacing, team defense, a first option
+  //         drawing the help) counts a little. It sums to zero between the two teams.
+  //  steal  a steal counts this many times its V2 credit: steals say more about a
+  //         defender than the one possession they end.
+  // Its ratings start from last season (carry, js/moussa3-prior.js and js/bones.js).
+  const M3 = { floor: 0.2, steal: 3, carry: 0.5 };
+
   // Test settings, for the backtest. BONES v2 (see viewAt): the share of an
   // offensive rebound's and of a missed shot's credit the player keeps (the rest
   // to his teammates on the floor). spikeSec: overrides each league's spike
   // window (impactAdjust) when set; null = the league's own.
   const tune = { orebShare: 1, missShare: 1, spikeSec: null, keepFn: null, decidedW: 1, decidedAt: 0.9, defMake: 0, offMake: 1, shooterSkill: null, skillDefense: false, missCost: 1, missRecovery: null };
 
-  SB.impact = { tune, V3, weight: impactWeight, IMPACT, FLOOR, FLOOR_CAP, applyFloor, setFloor, floorOn: () => floorOn, rowImpact, rowDefense, applyVersion, setVersion, withVersion, version: () => bonesV, name: (v = bonesV) => NAMES[asVersion(v)], NAMES, VERSIONS, scoreOnly };
+  SB.impact = { SHOWN, short: (v = bonesV) => SHORT[v] || NAMES[v], tune, V3, M3, weight: impactWeight, IMPACT, FLOOR, FLOOR_CAP, applyFloor, setFloor, floorOn: () => floorOn, rowImpact, rowDefense, applyVersion, setVersion, withVersion, version: () => bonesV, name: (v = bonesV) => NAMES[asVersion(v)], NAMES, VERSIONS, scoreOnly };
 
   // On-court defense (basketball, beta): on every field-goal attempt, the five
   // defenders on the floor share ON_COURT_D of what the shot was worth against
@@ -382,10 +408,10 @@
     return 'other';
   }
   // Adds to a player's breakdown: kinds[metric][kind] = [value, plays].
-  // metric 2: MOUSSA, 3: MOUSSA V2.
+  // metric 3: SPENCER, 4: MOUSSA (2: MOUSSA V1).
   function kindAdd(pl, v, kind, val, count = true) {
     if (!pl || !val) return;
-    const k = ((pl.kinds ||= { 2: {}, 3: {} })[v][kind] ||= [0, 0]);
+    const k = ((pl.kinds ||= { 2: {}, 3: {}, 4: {} })[v][kind] ||= [0, 0]);
     k[0] += val;
     if (count) k[1]++;
   }
@@ -827,12 +853,12 @@
         else if (chargeAt === elapsed && /turnover/i.test(what)) play.charge = true;
         if ((fga && play.scoring) || /defensive (team )?rebound/i.test(what) || /turnover|traveling|offensive foul|steal/i.test(what) || (/free throw/i.test(text) && /(\d+) of \1\b/.test(text) && play.scoring)) {
           possStart = elapsed;
-          play.possChange = true; // a possession ended here (MOUSSA V2's per-possession ratings)
+          play.possChange = true; // a possession ended here (SPENCER's per-possession ratings)
           // One possession ending twice on the same clock (Dec 3, T38): ESPN logs an
           // offensive foul as two rows ("X offensive foul", then "X offensive foul
           // turnover"), and an and-one ends on the make and again on its free throw
           // (made, or rebounded by the defense). possDup marks the second: 'foul' or
-          // 'other'. MOUSSA V2 skips it (SB.impact.V3.possOnce).
+          // 'other'. SPENCER skips it (SB.impact.V3.possOnce).
           const foulRow = /offensive foul/i.test(what);
           if (lastEnd && lastEnd.elapsed === elapsed) play.possDup = foulRow && lastEnd.foul ? 'foul' : 'other';
           lastEnd = { elapsed, foul: foulRow };
@@ -884,7 +910,7 @@
       const { homeId, awayId, roster } = tape;
       const players = new Map();
       for (const r of roster.values()) {
-        players.set(r.id, { ...r, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, wpa: 0, imp: 0, impDef: 0, defBones: 0, impN: 0, defBonesN: 0, impN3: 0, defN3: 0, wPoss3: 0, on: false, played: false, stints: [], moments: [] });
+        players.set(r.id, { ...r, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, wpa: 0, imp: 0, impDef: 0, defBones: 0, impN: 0, defBonesN: 0, impN3: 0, defN3: 0, wPoss3: 0, impN4: 0, defN4: 0, on: false, played: false, stints: [], moments: [] });
       }
       const lineup = { [homeId]: new Set(), [awayId]: new Set() };
       // Stints: the stretches of game time each player was on the floor, with the
@@ -1064,7 +1090,7 @@
           }
         }
 
-        // ---- MOUSSA V2 (since Nov 26; TESTS.md T33–T41) ----
+        // ---- SPENCER, MOUSSA V2 until Dec 13 (since Nov 26; TESTS.md T33–T41) ----
         // MOUSSA's score-only swing and leverage weight, with the credit rules a
         // review of MOUSSA proposed (SB.impact.V3; each part can be switched off for
         // the backtest's ablations):
@@ -1094,6 +1120,11 @@
             pl.impN3 += val;
             if (def) pl.defN3 += val;
             kindAdd(pl, 3, kind, val, count);
+            // MOUSSA V3: the same credit, a steal's counted M3.steal times.
+            const v4 = kind === 'stl' ? val * SB.impact.M3.steal : val;
+            pl.impN4 += v4;
+            if (def) pl.defN4 += v4;
+            kindAdd(pl, 4, kind, v4, count);
           };
           const sideOf = (id) => (players.get(id)?.teamId === homeId ? 1 : -1);
           const teamOf = (id) => players.get(id)?.teamId;
@@ -1123,13 +1154,22 @@
               return v ?? C.rebTable[`${side}|${zone}|F`] ?? 1;
             });
           };
+          // MOUSSA V3: every swing's floor share, to all ten (M3.floor).
+          if (D && SB.impact.M3.floor)
+            for (const tid of [homeId, awayId])
+              for (const id of five(tid)) {
+                const pl = players.get(id);
+                const v4 = (tid === homeId ? 1 : -1) * D * wN * SB.impact.M3.floor;
+                pl.impN4 += v4;
+                kindAdd(pl, 4, 'floor', v4, false);
+              }
           const dup = p.possDup && (C.possOnce === 'all' || (C.possOnce === 'fouls' && p.possDup === 'foul'));
           if ((p.possChange && !dup) || i === 0) {
             const w = Math.abs(pvAt(p.home - p.away)) * wN;
             for (const tid of [homeId, awayId]) for (const id of five(tid)) players.get(id).wPoss3 += w;
           }
           // A team turnover the defense forced (a shot-clock or 8/5-second call, filed
-          // with no player): no one on offense is charged in MOUSSA, so MOUSSA V2
+          // with no player): no one on offense is charged in MOUSSA, so SPENCER
           // credits the defense its share (toTeamRe; since Nov 27, T34).
           if (on.to && D && !p.p0 && p.teamId && C.toTeamRe && C.toTeamRe.test(`${p.type} ${p.text}`)) {
             const defs = five(p.teamId === homeId ? awayId : homeId);
@@ -1185,7 +1225,7 @@
               opp.forEach((id, k) => add(id, sideOf(id) * D * wN * (tot ? w[k] / tot : 1 / opp.length), offReb, 'rebOpp', false));
             }
           }
-          // On-court shot defense, MOUSSA V2's way (shotD, rim).
+          // On-court shot defense, SPENCER's way (shotD, rim).
           const shooter3 = p.fga && p.p0 && players.get(p.p0);
           const xp3 = shooter3 && p.shot && SB.xpts?.has(league) ? SB.xpts.xp(p.shot, league) : null;
           if (xp3 != null) {

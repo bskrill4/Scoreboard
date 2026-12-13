@@ -1,4 +1,4 @@
-// The ledger (since Nov 30): the picks (BONES, MOUSSA, MOUSSA V2, NFL), best bets,
+// The ledger (since Nov 30): the picks (BONES, MOUSSA, SPENCER, NFL), best bets,
 // injury reports and stakes live in this browser's localStorage, and a browser that
 // loses its site data loses them (the browser pane did, Nov 29). Two shared copies:
 //
@@ -20,7 +20,7 @@
 // timestamps to compare, the copy that knows more (settled, closing price, fields).
 (function () {
   const SB = (window.SB = window.SB || {});
-  const KEYS = ['sb.bestBets', 'sb.moussaPicks', 'sb.moussa2Picks', 'sb.bonesPicks', 'sb.nflPicks', 'sb.injuryLog', 'sb.stakesLog'];
+  const KEYS = ['sb.bestBets', 'sb.moussaPicks', 'sb.moussa2Picks', 'sb.moussa3Picks', 'sb.bonesPicks', 'sb.nflPicks', 'sb.injuryLog', 'sb.stakesLog'];
   const URL = 'ledger';
   const LOGGER = /[?&]logger\b/.test(location.search); // the headless logger (tools/logger)
   // The shared ledger's file. On GitHub Pages, the repo the page is served from; else

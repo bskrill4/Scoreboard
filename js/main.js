@@ -997,7 +997,7 @@
         const out = inj?.out || new Map();
         const site = { neutral: !!ev.competitions?.[0]?.neutralSite }; // no home edge at a neutral site (T47)
         const pr = SB.bones.predict(bonesModel, g.home.id, g.away.id, out, site);
-        // Each metric locks its own pick (BONES, MOUSSA and MOUSSA V2 are graded side by side).
+        // Each metric locks its own pick (all of SB.impact.VERSIONS: the ones on the pages, and MOUSSA V1 as the baseline).
         if (!replay && bonesModels)
           for (const v of SB.impact.VERSIONS) {
             const pv = SB.bones.predict(bonesModels[v], g.home.id, g.away.id, out, site);
@@ -1382,18 +1382,20 @@
       const v = SB.impact.version();
       for (const b of document.querySelectorAll('#valueToggle [data-bver]')) {
         const on = Number(b.dataset.bver) === v;
+        b.textContent = SB.impact.name(Number(b.dataset.bver));
         b.classList.toggle('on', on);
         b.setAttribute('aria-checked', String(on));
       }
       $('bonesV2Badge').hidden = !SB.impact.scoreOnly(v);
       $('bonesV2Badge').textContent = SB.impact.name(v);
+      $('bonesV2Badge').title = `${SB.impact.name(v)} is on: plays are credited on a score-only win probability (settings). What's ${SB.impact.name(v)}?`;
       document.body.classList.toggle('bones-v2', SB.impact.scoreOnly(v));
     };
     showValue();
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-bver]');
       if (!b) return;
-      const v = SB.impact.VERSIONS.includes(Number(b.dataset.bver)) ? Number(b.dataset.bver) : 1;
+      const v = SB.impact.SHOWN.includes(Number(b.dataset.bver)) ? Number(b.dataset.bver) : 1;
       if (v === SB.impact.version()) return;
       SB.impact.setVersion(v);
       showValue();

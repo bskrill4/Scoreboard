@@ -131,26 +131,28 @@
   // ---------- the season: expected wins and shooting ----------
   function seasonStats(games) {
     const T = {};
-    const get = (id) => (T[id] ??= { gp: 0, sg: 0, xp: 0, fgPts: 0, ftPts: 0, oXp: 0, oFgPts: 0, oFtPts: 0, d: { 1: [], 2: [], 3: [] }, net1: 0, net2: 0, net3: 0 });
+    const get = (id) => (T[id] ??= { gp: 0, sg: 0, xp: 0, fgPts: 0, ftPts: 0, oXp: 0, oFgPts: 0, oFtPts: 0, d: { 1: [], 2: [], 3: [], 4: [] }, net1: 0, net2: 0, net3: 0, net4: 0 });
     for (const g of games) {
       if (!g.rows || !g.home || !g.away) continue;
-      const val = { 1: {}, 2: {}, 3: {} };
+      const val = { 1: {}, 2: {}, 3: {}, 4: {} };
       for (const r of Object.values(g.rows)) {
         if (!r || !r[3]) continue;
         const tid = String(r[3][0]);
         val[1][tid] = (val[1][tid] || 0) + (r[0] || 0); // BONES, swing only
         val[2][tid] = (val[2][tid] || 0) + (r[6] ?? r[0] ?? 0); // MOUSSA
-        val[3][tid] = (val[3][tid] || 0) + (r[8] ?? r[6] ?? r[0] ?? 0); // MOUSSA V2
+        val[3][tid] = (val[3][tid] || 0) + (r[8] ?? r[6] ?? r[0] ?? 0); // SPENCER
+        val[4][tid] = (val[4][tid] || 0) + (r[11] ?? r[6] ?? r[0] ?? 0); // MOUSSA V3
       }
       const tm = g.rows._teams?.ids ? Object.fromEntries(g.rows._teams.ids.map((id, i) => [String(id), g.rows._teams.s[i]])) : null;
       for (const [a, b] of [[g.home, g.away], [g.away, g.home]]) {
         const t = get(a);
         t.gp++;
         const win = g.score[a] > g.score[b] ? 1 : 0;
-        for (const v of [1, 2, 3]) t.d[v].push([(val[v][a] || 0) - (val[v][b] || 0), win]);
+        for (const v of [1, 2, 3, 4]) t.d[v].push([(val[v][a] || 0) - (val[v][b] || 0), win]);
         t.net1 += (val[1][a] || 0) - (val[1][b] || 0);
         t.net2 += (val[2][a] || 0) - (val[2][b] || 0);
         t.net3 += (val[3][a] || 0) - (val[3][b] || 0);
+        t.net4 += (val[4][a] || 0) - (val[4][b] || 0);
         if (tm && tm[a] && tm[b]) {
           t.sg++;
           t.xp += tm[a][1];
@@ -164,7 +166,7 @@
     }
     // One logistic slope per metric: the game's result on the in-game gap.
     const k = {};
-    for (const v of [1, 2, 3]) {
+    for (const v of [1, 2, 3, 4]) {
       const all = Object.values(T).flatMap((t) => t.d[v]);
       let best = -Infinity;
       for (let kk = 0.2; kk <= 40; kk += 0.2) {
@@ -182,7 +184,7 @@
       const n = t.sg || NaN;
       const xPts = (t.xp + t.ftPts) / n;
       const xPa = (t.oXp + t.oFtPts) / n;
-      out[id] = { gp: t.gp, xw1: xw(1), xw2: xw(2), xw3: xw(3), m1: (100 * t.net1) / t.gp, m2: (100 * t.net2) / t.gp, m3: (100 * t.net3) / t.gp, xPts, xPa, xNet: xPts - xPa, luck: (t.fgPts - t.xp - (t.oFgPts - t.oXp)) / n };
+      out[id] = { gp: t.gp, xw1: xw(1), xw2: xw(2), xw3: xw(3), xw4: xw(4), m1: (100 * t.net1) / t.gp, m2: (100 * t.net2) / t.gp, m3: (100 * t.net3) / t.gp, m4: (100 * t.net4) / t.gp, xPts, xPa, xNet: xPts - xPa, luck: (t.fgPts - t.xp - (t.oFgPts - t.oXp)) / n };
     }
     return out;
   }
@@ -523,8 +525,9 @@
     return `<td class="num st-proj" title="${esc(tip)}">${Math.round(p.w)}-${Math.round(p.l)}</td>`;
   }
   const mg = (s) => s[`m${SB.impact.version()}`] ?? s.m1;
-  // The first xW column: MOUSSA's, or MOUSSA V2's while it's switched on (since Nov 26).
-  const xwM = (s) => (SB.impact.version() === 3 ? s.xw3 : s.xw2);
+  // The first xW column: MOUSSA's, or V2's while it's switched on (since Nov 26).
+  const xwV = () => (SB.impact.version() === 3 ? 3 : 4);
+  const xwM = (s) => s[`xw${xwV()}`];
   // ---------- sorting (since Nov 26) ----------
   // Every column: [key, value from a team, ascending first?]. null key: the table's own order.
   const l10Wins = (t) => Number(String(t.l10 || '').split('-')[0]);
@@ -589,7 +592,7 @@
       <td class="num">${esc(t.streak)}</td>
       <td class="num ${tone(t.diff)}">${sign1(t.diff)}</td>
       <td class="num ${s ? tone(mg(s)) : ''}">${s ? sign1(mg(s)) : '…'}</td>
-      <td class="num"${SB.impact.version() === 3 ? cur(3) : cur(2)}>${s ? fix1(xwM(s)) : '…'}</td>
+      <td class="num"${cur(xwV())}>${s ? fix1(xwM(s)) : '…'}</td>
       <td class="num"${cur(1)}>${s ? fix1(s.xw1) : '…'}</td>
       <td class="num">${s ? fix1(s.xPts) : '…'}</td>
       <td class="num">${s ? fix1(s.xPa) : '…'}</td>
@@ -617,7 +620,7 @@
           ${h('#', opts.seeds ? 'Playoff seed (ESPN, with tiebreakers). Click to return to this order' : 'Rank. Click to return to this order', '', 'rank')}${h('Team', 'Sort by name', '', 'team')}${h('W-L', 'Record', '', 'wl')}${h('Pct', 'Win percentage', '', 'pct')}${h('Proj', `Projected record: the rest of the season played out ${RUNS.toLocaleString()} times with ${N}'s pick model, as of this morning`, 'st-proj', 'proj')}${h('GB', 'Games behind the leader of this table', '', 'gb')}${h('L10', 'Last ten games', '', 'l10')}${h('Strk', 'Current streak', '', 'strk')}
           ${h('Diff', 'Point differential per game', '', 'diff')}
           ${h(`${N}/g`, `Team ${N} a game minus its opponents’: like Diff, in ${N}${N === 'MOUSSA' ? ' (it follows Diff closely, r .98)' : ''}. Switch metrics in settings`, '', 'mg')}
-          ${SB.impact.version() === 3 ? h('xW MOUSSA V2', 'Wins MOUSSA V2 says the team earned: each game’s MOUSSA V2 gap between the teams, turned into a win chance and added up (switch to MOUSSA in settings for its column)', cur(3), 'xw2') : h('xW MOUSSA', 'Wins MOUSSA says the team earned: each game’s MOUSSA gap between the teams, turned into a win chance and added up', cur(2), 'xw2')}
+          ${((M) => h(`xW ${M}`, `Wins ${M} says the team earned: each game’s ${M} gap between the teams, turned into a win chance and added up`, cur(xwV()), 'xw2'))(SB.impact.name(xwV()))}
           ${h('xW BONES', 'Wins BONES says the team earned (swing only, no game floor)', cur(1), 'xw1')}
           ${h('xPts', 'Expected points a game: the expected points of every shot taken (from where and how), plus free throws made', '', 'xpts')}
           ${h('xPts allowed', 'Expected points a game from the shots the team allows, plus opponents’ free throws made (fewest first)', '', 'xpa')}
