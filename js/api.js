@@ -221,10 +221,23 @@
     // date: 'YYYYMMDD' or undefined for the current slate.
     // all: college only — every Division I (FBS for football) game, not just
     // ESPN's Top 25 slate. College football always asks for all of FBS.
+    //
+    // College football with a date also sends seasontype=2. Once the bowls are
+    // set, ESPN ignores the date without it and answers any day with the whole
+    // postseason (Dec 13, 2026: 47 games from Dec 15 to Jan 26, so the playoff's
+    // first round showed as today's). With it, the date holds, and that day's
+    // bowl and playoff games still come back. In case that stops working, games
+    // that aren't on the day asked for are dropped: a day's kickoffs run from
+    // its midnight UTC to about 05:00 UTC the next day (36 hours leaves room).
     scoreboard(date, league = 'nba', all = false) {
       const cfg = LEAGUES[league];
-      const params = [date ? `dates=${date}` : '', all || league === 'ncaaf' ? cfg.allGroups : ''].filter(Boolean).join('&');
-      return getJSON(`${LEAGUES[league].site}/scoreboard${params ? `?${params}` : ''}`);
+      const cfb = league === 'ncaaf';
+      const params = [date ? `dates=${date}` : '', date && cfb ? 'seasontype=2' : '', all || cfb ? cfg.allGroups : ''].filter(Boolean).join('&');
+      const board = getJSON(`${LEAGUES[league].site}/scoreboard${params ? `?${params}` : ''}`);
+      if (!date || !cfb) return board;
+      const d = String(date);
+      const from = Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8));
+      return board.then((j) => ({ ...j, events: (j.events || []).filter((e) => Date.parse(e.date) >= from && Date.parse(e.date) < from + 36 * 3600e3) }));
     },
 
     // Play-by-play, per-play win probability, and box score for one game.
