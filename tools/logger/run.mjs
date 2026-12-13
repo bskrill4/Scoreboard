@@ -1,5 +1,5 @@
 // The slate logger (since Dec 6): opens the board headless with ?logger, waits until
-// today's picks (BONES, MOUSSA, MOUSSA V2, NFL), best bets, injury reports and stakes
+// today's picks (BONES, MOUSSA, SPENCER, NFL), best bets, injury reports and stakes
 // have been read (SB.loggerDone, js/main.js), and leaves the merged ledger in the file
 // it was given. The GitHub Action (.github/workflows/ledger.yml) runs it and commits
 // that file to the `ledger` branch, which every page reads (js/ledger.js).
@@ -76,8 +76,8 @@ function todayReport(data, day) {
   const picks = Object.entries(data['sb.moussa2Picks'] || {}).filter(([, p]) => p.t >= from && p.t < to);
   for (const [id, p] of picks.sort((a, b) => a[1].t - b[1].t)) {
     const inj = data['sb.injuryLog']?.[id];
-    const others = ['sb.bonesPicks', 'sb.moussaPicks'].map((k) => data[k]?.[id]).map((x) => (x ? `${x[x.side] || x.side} ${hhmm(x.injAt)}` : '-'));
-    lines.push(`  ${p.away}@${p.home} tip ${hhmm(p.t)}: V2 ${p[p.side] || p.side} ${p.conf} read ${hhmm(p.injAt)}; BONES ${others[0]}; MOUSSA ${others[1]}; injuries read ${hhmm(inj?.at)}${p.won != null ? (p.won ? ' won' : ' lost') : ''}`);
+    const others = ['sb.bonesPicks', 'sb.moussa3Picks'].map((k) => data[k]?.[id]).map((x) => (x ? `${x[x.side] || x.side} ${hhmm(x.injAt)}` : '-'));
+    lines.push(`  ${p.away}@${p.home} tip ${hhmm(p.t)}: SPENCER ${p[p.side] || p.side} ${p.conf} read ${hhmm(p.injAt)}; BONES ${others[0]}; MOUSSA ${others[1]}; injuries read ${hhmm(inj?.at)}${p.won != null ? (p.won ? ' won' : ' lost') : ''}`);
   }
   for (const [k, b] of Object.entries(data['sb.bestBets'] || {}).filter(([k]) => k.startsWith(day)).sort())
     lines.push(`  bet ${k}: ${b.abbr} ${b.ml > 0 ? '+' : ''}${b.ml} read ${hhmm(b.at)} lock ${hhmm(b.lock)}${b.first ? `; first ${b.first.abbr} ${b.first.ml > 0 ? '+' : ''}${b.first.ml} at ${hhmm(b.first.at)}` : ''}${b.won != null ? (b.won ? ' won' : ' lost') : ''}`);

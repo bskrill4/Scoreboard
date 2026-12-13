@@ -82,6 +82,7 @@
     let dirty = false; // data changed while the tab was hidden
     let aggKey = ''; // what `all` was built from
     let groupKey = ''; // what `players` was built from
+    let drawnVer = null; // the metric on the page
 
     // ---------- data ----------
     async function load() {
@@ -134,6 +135,7 @@
     // row: { teamId, name, stats, m } (m: minutes in the NBA, 1 a game in the NFL).
     function aggregate() {
       const map = new Map();
+      const ov = cfg.other ? cfg.other() : null; // the metric shown beside the chosen one
       const games = [...state.results.values()].sort((a, b) => a.t - b.t);
       for (const g of games) {
         for (const [id, row] of Object.entries(g.players)) {
@@ -142,7 +144,7 @@
           const imp = SB.impact.rowImpact(row); // with the game floor unless it's switched off
           let p = map.get(id);
           if (!p) {
-            p = { id, name: box.name, teamId: '', gp: 0, m: 0, s: {}, imp: 0, games: [] };
+            p = { id, name: box.name, teamId: '', gp: 0, m: 0, s: {}, imp: 0, oimp: 0, od: 0, games: [] };
             map.set(id, p);
           }
           p.teamId = String(box.teamId); // the latest team (trades)
@@ -150,6 +152,11 @@
           p.m += box.m;
           for (const k in box.stats) p.s[k] = (p.s[k] || 0) + box.stats[k];
           p.imp += imp;
+          if (ov)
+            SB.impact.withVersion(ov, () => {
+              p.oimp += SB.impact.rowImpact(row);
+              p.od += SB.impact.rowDefense(row) * 100;
+            });
           p.games.push({ t: g.t, v: imp * 100, m: box.m });
         }
       }
@@ -500,11 +507,15 @@
     }
     const tableTitle = () => (cfg.groups ? `${cfg.title} · ${cfg.groups.find(([k]) => k === state.group)[1]}` : cfg.title);
 
+    // The metric switch (since Dec 13): the same one as settings (main.js handles
+    // [data-bver], then calls refresh).
+    const metricHTML = () => seg('data-bver', SB.impact.SHOWN.map((v) => [v, SB.impact.name(v)]), SB.impact.version());
     // Whole page, built once per visit; parts are refreshed in place after that so
     // the search box keeps focus and the page doesn't jump.
     function shellHTML() {
       return `<div class="players-head">
           <div><h2>Rankings</h2><p class="ss-status">${esc(statusText())}</p></div>
+          ${cfg.version ? `<div class="ss-metric">${metricHTML()}</div>` : ''}
         </div>
         ${SB.ui.rankTabs(cfg.tab)}
         <div class="ss-top">${controlsHTML()}</div>
@@ -525,6 +536,13 @@
       lastDraw = Date.now();
       // Re-total only when games (or NFL positions) arrived, and re-group only
       // when that or the position changed; search, sort and paging reuse them.
+      // Switching metrics ranks by the one just chosen: a sort on the other's column
+      // moves with it to the front.
+      const ver = cfg.version ? cfg.version() : null;
+      if (ver !== drawnVer) {
+        if (drawnVer != null) [state.sort, state.page] = [{ ...state.sort, key: state.sort.key.replace(/^o_/, '') }, 0];
+        drawnVer = ver;
+      }
       const dataKey = `${state.results.size}|${cfg.version ? cfg.version() : ''}|${SB.impact.floorOn()}`;
       if (dataKey !== aggKey) [all, aggKey, groupKey] = [aggregate(), dataKey, ''];
       if (`${aggKey}|${state.group}` !== groupKey) [players, groupKey] = [grouped(), `${aggKey}|${state.group}`];
@@ -538,6 +556,8 @@
       root.querySelector('.ss-movers-slot').innerHTML = moversHTML();
       root.querySelector('.ss-title').textContent = tableTitle();
       root.querySelector('.ss-table-slot').innerHTML = tableHTML();
+      if (cfg.version) root.querySelector('.ss-metric').innerHTML = metricHTML();
+      root.querySelector('.players-note').innerHTML = cfg.note;
     }
     function schedule() {
       if (drawTimer) return;
@@ -648,6 +668,10 @@
     rootId: 'season',
     tab: 'season',
     title: 'NBA season standings',
+    // The chosen metric (its change re-totals the page), and the one beside it: MOUSSA
+    // and SPENCER for each other; with BONES on, MOUSSA.
+    version: () => SB.impact.version(),
+    other: () => (SB.impact.version() === 4 ? 3 : 4),
     startMonth: 9, // October
     placeholder: 'Search a player or team (BOS, Boston, Celtics)',
     tiers: [
@@ -680,8 +704,11 @@
       { k: 'stl', label: 'STL', v: count('stl'), f: 1 },
       { k: 'blk', label: 'BLK', v: count('blk'), f: 1 },
       { k: 'imp', label: SB.impact.name(), v: (p) => p.imp * 100, signed: true },
+      { k: 'o_imp', label: SB.impact.name(NBA.other()), v: (p) => p.oimp * 100, signed: true },
       { k: 'imp36', label: `${SB.impact.name()}/36`, v: (p) => per36(p.imp, p), signed: true },
-      { k: 'dbones', label: `Defensive ${SB.impact.name()}`, v: (p) => p.s.dbones || 0, signed: true },
+      { k: 'o_imp36', label: `${SB.impact.name(NBA.other())}/36`, v: (p) => per36(p.oimp, p), signed: true },
+      { k: 'dbones', label: `D ${SB.impact.name()}`, v: (p) => p.s.dbones || 0, signed: true },
+      { k: 'o_dbones', label: `D ${SB.impact.name(NBA.other())}`, v: (p) => p.od, signed: true },
     ],
     movers: {
       windows: [
@@ -703,9 +730,9 @@
     get note() {
       const n = SB.impact.name();
       const moussa = SB.impact.scoreOnly();
-      return `<b>${n}</b> is a season total from our own replay of every game (the same numbers as the board and the player drawer).
-      ${moussa ? 'MOUSSA has no game floor: every game opens at 50% for both teams, so a blowout is already credited as it happens.' : "BONES includes the <b>game floor</b> (switch it off in settings for swing only): a game that stayed one-sided still credits the winner, up to 75% of a typical game, split by the winning players' share of its swings. Close games are untouched, so a thriller still pays more than a blowout."}
-      <b>Defensive ${n}</b> is the part of a player's ${n}${moussa ? '' : ' (before the game floor)'} that came from defense: the five defenders on the floor credited for the expected value of every shot they allowed against the league's average shot (where it was taken, what kind, how far into the possession: whether it went in doesn't matter), plus his blocks, steals, defensive rebounds and the fouls he committed on defense. Beta.
+      return `<b>${n}</b> is a season total from our own replay of every game (the same numbers as the board and the player drawer), with ${SB.impact.name(NBA.other())} beside it: click any column to sort by it, or switch metrics at the top to put the other first.
+      ${moussa ? `${n} has no game floor: every game opens at 50% for both teams, so a blowout is already credited as it happens.` : "BONES includes the <b>game floor</b> (switch it off in settings for swing only): a game that stayed one-sided still credits the winner, up to 75% of a typical game, split by the winning players' share of its swings. Close games are untouched, so a thriller still pays more than a blowout."}
+      <b>D ${n}</b> (defensive ${n}) is the part of a player's ${n}${moussa ? '' : ' (before the game floor)'} that came from defense: the five defenders on the floor credited for the expected value of every shot they allowed against the league's average shot (where it was taken, what kind, how far into the possession: whether it went in doesn't matter), plus his blocks, steals, defensive rebounds and the fouls he committed on defense. Beta.
       <b>Per 36</b> scales a player's total to 36 minutes: total ÷ minutes × 36, so a reserve can be compared with a starter; it's noisy for players with few minutes, which is what the minutes filter is for.
       The chart's tiers are the top 1 / 5 / 20 / 80% of players by season ${n}, or everyone. The table's top six rows, in whatever order it's sorted, are colored in the chart (and drawn even if the tier leaves them out); everyone else is gray, fainter the more players are drawn. Hover a line to see who it is. A search (a name, or a team: BOS, Boston, Celtics, Boston Celtics) narrows the table and the chart to the same players; pick a tier to go back to the league. Regular season only (NBA Cup group games count; the Cup final doesn't).`;
     },

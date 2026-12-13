@@ -1,12 +1,12 @@
 // Where a player's MOUSSA comes from, in the player drawer (basketball; since
-// Nov 26). Every credit MOUSSA or MOUSSA V2 gives is tagged with the kind of
+// Nov 26). Every credit MOUSSA or SPENCER gives is tagged with the kind of
 // play that earned it (js/engine.js creditKind / kindAdd): made twos and
 // threes, free-throw trips, misses, assists, turnovers, rebounds, steals,
 // blocks, fouls, shot defense, and V2's shares of teammates' and opponents'
 // plays. Over the drawer's games the kinds add up to his total exactly. Each
 // kind is set against the average player in the same games, scaled to his
 // minutes, so it shows where he's ahead of the field and where he's behind.
-// A switch picks MOUSSA or MOUSSA V2 (it starts on the one switched on in settings).
+// A switch picks MOUSSA (version 4) or V2 (it starts on the one switched on in settings).
 //
 // The kinds aren't in the saved rows, so a button replays each game's
 // play-by-play once. Kept in memory for the page load and shared between
@@ -16,7 +16,7 @@
   const esc = (s) => SB.ui.esc(String(s ?? ''));
   const fmt = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
   const BASKETBALL = new Set(['nba', 'ncaam']);
-  const NAME = { 2: 'MOUSSA', 3: 'MOUSSA V2' };
+  const NAME = { 3: SB.impact.name(3), 4: SB.impact.name(4) };
 
   // [kind, label, what a play is called (for the count), what it covers]; groups in order.
   const GROUPS = [
@@ -24,10 +24,10 @@
       ['two', 'Twos made', 'make', 'Made two-point shots (the shooter’s share, after the passer’s).'],
       ['three', 'Threes made', 'make', 'Made three-pointers (the shooter’s share).'],
       ['ft', 'Free-throw trips', 'trip', 'Each trip as one unit: half of a typical trip for drawing the foul, plus what he made above or below it.'],
-      ['miss', 'Missed shots', 'miss', 'Every missed or blocked shot (in V2, his half of a late-clock miss).'],
+      ['miss', 'Missed shots', 'miss', 'Every missed or blocked shot (his half of one deep in the shot clock).'],
     ]],
     ['Playmaking', [
-      ['ast', 'Assists', 'assist', 'The passer’s share of a make (MOUSSA a flat 20%; V2 5%–50%, more for easier shots).'],
+      ['ast', 'Assists', 'assist', 'The passer’s share of a make (5%–50%, more for easier shots).'],
       ['tov', 'Turnovers', 'turnover', 'Turnovers, offensive fouls and violations (half of it when someone stole it).'],
     ]],
     ['Rebounding', [
@@ -35,16 +35,17 @@
       ['dreb', 'Defensive rebounds', 'rebound', 'Defensive rebounds he grabbed, plus his share of the ones teammates grabbed while he was on the floor.'],
     ]],
     ['Defense', [
-      ['stl', 'Steals', 'steal', 'His half of the turnovers he stole.'],
+      ['stl', 'Steals', 'steal', `His half of the turnovers he stole (counted three times in ${NAME[4]}).`],
       ['blk', 'Blocks', 'block', 'His half of the shots he blocked.'],
-      ['shotD', 'Shot defense on the floor', 'shot', 'Every opponent shot while he was on the floor, by how good a look it was (MOUSSA at half value; V2 full value plus a quarter of rim results), split five ways.'],
+      ['shotD', 'Shot defense on the floor', 'shot', 'Every opponent shot while he was on the floor, by how good a look it was (full value, plus a quarter of rim results), split five ways.'],
       ['foul', 'Fouls', 'foul', 'Free-throw trips he gave up, beyond the possession the other team had anyway.'],
     ]],
-    ['Team shares (V2)', [
+    ['Team shares', [
       ['rebOpp', 'Opponents’ rebounds', '', 'Zero-sum rebounding: his fifth of every rebound the other team got while he was on the floor (it pays the rebounders on his side).'],
       ['forced', 'Turnovers forced', '', 'His fifth of the defense’s half of turnovers forced without a steal (shot clock, offensive fouls, bad passes).'],
       ['lateMates', 'Teammates’ late misses', '', 'His quarter of the other half of a teammate’s miss deep in the shot clock.'],
     ]],
+    ['On the floor', [['floor', 'His team while he’s on', '', 'A fifth of every swing while he was on the floor, whoever made the play: plus when his side gained, minus when it lost.']]],
     ['Everything else', [['other', 'Other', '', 'Plays that fit none of the above.']]],
   ];
 
@@ -60,7 +61,7 @@
         if (!tape || !tape.plays.length) return out;
         tape._n = undefined;
         const view = eng.viewAt(tape, Infinity, true);
-        for (const pl of view.players) if (pl.played) out.set(String(pl.id), pl.kinds || { 2: {}, 3: {} });
+        for (const pl of view.players) if (pl.played) out.set(String(pl.id), pl.kinds || { 2: {}, 3: {}, 4: {} });
         return out;
       });
       p.catch(() => games.delete(key));
@@ -82,8 +83,8 @@
     const job = { key: keyOf(st, list), done: 0, total: list.length, res: null };
     runs.set(pane, job);
     SB.player.refresh();
-    const mine = { 2: {}, 3: {} };
-    const all = { 2: {}, 3: {} };
+    const mine = { 2: {}, 3: {}, 4: {} };
+    const all = { 2: {}, 3: {}, 4: {} };
     let min = 0;
     let allMin = 0;
     let failed = 0;
@@ -101,7 +102,7 @@
         try {
           const [map, rows] = await Promise.all([gameKinds(g.id, st.league), SB.player.finalPlayers(g.id, st.league)]);
           const me = map.get(st.id);
-          for (const m of [2, 3]) addTo(mine[m], me?.[m], true);
+          for (const m of [2, 3, 4]) addTo(mine[m], me?.[m], true);
           min += g.row[3]?.[1] || 0;
           // Everyone in the same games: the field he's measured against.
           for (const [id, k] of map) {
@@ -109,7 +110,7 @@
             const mins = Array.isArray(row) && row[3] ? row[3][1] || 0 : 0;
             if (!mins) continue;
             allMin += mins;
-            for (const m of [2, 3]) addTo(all[m], k[m], false);
+            for (const m of [2, 3, 4]) addTo(all[m], k[m], false);
           }
         } catch (e) {
           failed++;
@@ -141,8 +142,8 @@
     panes.set(pane.el, pane);
     const list = played(st);
     if (!list.length) return '';
-    const m = metricOf.get(pane) || (SB.impact.version() === 3 ? 3 : 2);
-    const seg = `<div class="seg bk-sw" role="group" aria-label="Breakdown of">${[2, 3]
+    const m = metricOf.get(pane) || (SB.impact.version() === 3 ? 3 : 4);
+    const seg = `<div class="seg bk-sw" role="group" aria-label="Breakdown of">${[4, 3]
       .map((v) => `<button type="button" data-bkm="${v}" class="${m === v ? 'on' : ''}" aria-pressed="${m === v}">${NAME[v]}</button>`)
       .join('')}</div>`;
     const range = `${list.length} game${list.length === 1 ? '' : 's'} · ${pane.range === 'week' ? 'last 7 days' : 'season'}`;

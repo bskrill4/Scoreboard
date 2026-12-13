@@ -9,6 +9,10 @@ Numbers are as of the date each test ran (the season grows daily, so baselines d
 "Log-loss" is the game backtest's: closer to 0 is better, a coin flip is −0.693. "90% range" is a bootstrap
 range for the change; when it includes 0, the change is within noise.
 
+**Names (since Dec 13, T50).** MOUSSA is now the formula T49 built as MOUSSA V3. In every test up to T49, "MOUSSA" is
+the first one, now MOUSSA V1. MOUSSA V2 ("V2") is **SPENCER** since the same day: the name only, its formula, picks and
+record are the same. Tests from T51 on use the new names.
+
 ## How we test
 
 | Test | What it measures | Notes |
@@ -55,7 +59,7 @@ range for the change; when it includes 0, the change is within noise.
 | T30 | Nov 25 | Day-to-day guess, and minutes averaged over games played | Played-only better for both, within noise; day-to-day needs forward data. Dec 4 re-run: day-to-day players lost 30.1% of their usual minutes (n 50), the guess is 30%; Out lost 91.6% (n 94) | **Adopted** (played-only, both); day-to-day 30% confirmed; Out 92% (the user's call, Dec 4); **Re-run** |
 | T31 | Nov 26 | Does MOUSSA favor teams that win close over teams that win big? | Team MOUSSA follows Diff (r .98); the pick model under-rates defense-first teams (Boston), but that doesn't predict misses yet | Informational |
 | T32 | Nov 26 | Team defense: players share their opponents' MOUSSA kept below average | Neutral at 10%, worse beyond; second half worse at every share | Rejected; **Re-run** with T17/T18 |
-| T33 | Nov 26 | MOUSSA V2: an outside review's ledger fixes, as a third metric | Last season +0.014 a game beyond noise; this season −0.023 within noise | **Built** beside MOUSSA; **Re-run** |
+| T33 | Nov 26 | MOUSSA V2: an outside review's ledger fixes, as a third metric | Last season +0.014 a game beyond noise; this season −0.023 within noise | **Built** beside MOUSSA; settled Dec 13 (better on both seasons: +0.0148 beyond noise, +0.0048) |
 | T34 | Nov 27 | Which turnovers V2 credits to the defense | Charges/offensive fouls + shot-clock calls beat the old list on both seasons; charges split the seasons | **Adopted** (V2); **Re-run** with T33 |
 | T35 | Nov 28 | Who pays for a lost rebound in V2's zero-sum rebounding | By position: +0.0028 last season, −0.0016 this one; dropping zero-sum entirely is better on both | **Zero-sum dropped from V2** (kept as an option); **Re-run** |
 | T36 | Nov 29 | Back-to-backs by travel (home/away yesterday and today), 3 games in 4 nights, days of rest | No split helps out of sample on either season or either MOUSSA; second-night teams win about what the model expects | Rejected; **Re-run** |
@@ -68,6 +72,9 @@ range for the change; when it includes 0, the change is within noise.
 | T45 | Dec 9 | Why MOUSSA had ATL 69% (BONES 61%) over BOS in the Cup semifinal, Dec 8, against the market's 37%; then how hard thin samples are shrunk (`SHRINK_MIN`, 150 minutes) | No bug: ATL's absences applied, ids right, not neutral (home edge as usual). MOUSSA rated ATL above BOS at full health (60%), and McCollum and Dort (9.0 / 8.8 a 36) giving way to higher-rated Kispert, Ejiofor and Daniels added 9 points; actual minutes change it by under 1. Shrink 300–1000: better on both seasons, last season beyond noise (500: +0.0032 / +0.0037 / +0.0028), this season +0.0025 to +0.0040 within noise; doesn't change this game | No bug; `SHRINK_MIN` 500 **Adopted** (the user's call, Dec 9); **Re-run** |
 | T46 | Dec 11 | The NBA Cup final left out of the season (ESPN files it as a regular-season game; it isn't one) | Marked by competition type "CC" / note "NBA Cup Championship": exactly the three finals in three seasons. Last season's was in the backtests: without it 1,151 games, log-loss +0.0001 / +0.0001 / +0.0001 (BONES / MOUSSA / V2), slope unchanged; its players move up to 0.6 a 36 (M. Robinson) | **Data fix** (no backtest gain needed); no re-read |
 | T47 | Dec 11 | No home edge at a neutral site (the Cup final, the semifinals in Las Vegas, games abroad) | 6 neutral games in two seasons (5 last season, 1 this one): last season −0.10 log-loss in all (−0.0001 a game), this season +0.06; the season's home record without them barely moves (0.210 → 0.209, 0.111 → 0.114). Tonight BOS 44.5 → 41.7% (BONES), 31.5 → 29.1% (MOUSSA), 30.8 → 28.5% (V2); no pick flips | **Correctness fix** (the user's call, Dec 11); too few games to judge |
+| T48 | Dec 13 | Are the models overconfident against the market in high-stakes games? (MOUSSA lost both Cup knockouts it saw far above the line) | Last season's 98 stakes games: gap from the market the size of ordinary games' (MOUSSA 10.8 points against 10.1). Last spring's playoff favorites won 13–14.5 points less than every model said, but over five postseasons that isn't steady. A 7–8-man rotation: no gain over five postseasons (+0.0028 / +0.0007 / 0.0000). This season's Cup is 7 games | No change; **Re-run** after the playoffs |
+| T49 | Dec 13 | MOUSSA V3: V2 plus a share of what happens while a player is on the floor, steals worth more, and a start from last season | Last season +0.0190 a game over V2, +0.0338 over MOUSSA (817 winners of 1,151 against 791 / 772), beyond noise. This season level with V2 (−0.0002) and +0.0047 over MOUSSA, within noise (191 of 285 against 189 / 192). Six seasons pooled +0.0145 over V2, beyond noise | **Built** beside the others (version 4); V2 untouched; **Re-run** |
+| T50 | Dec 13 | Can V3 replace MOUSSA, or does MOUSSA still know something V3 doesn't? | Mixing MOUSSA into V3's picks: +0.0006 a game over six seasons, within noise. On 859 games they called differently, V3 right on 522, MOUSSA 337; this season 21 and 22. MOUSSA's ratings repeat a little better | **Done** (the user's call): V3 is MOUSSA; the first one is MOUSSA V1, off the pages, still logging picks |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -1011,6 +1018,35 @@ Belluz). The top 3 changed on two nights: Dec 10 (now George, Hutson, Young; Tho
 **Status.** **Adopted** (the user's call, Dec 11): closer to the rule's goal, within noise (as I10's were); the Dec 10
 case is a mistake in the rule, not a judgment about what to reward. `opts.gap` keeps the old rule for tests. **Re-run**
 after a few NFL Sundays (football's non-regulars are the most likely to be past their sport's best).
+
+### I12: Hockey's overtime goals and the leverage divide (Dec 13)
+**Basis.** Dec 12: Ryan Nugent-Hopkins scored the only goal of a 1–0 overtime win and was 13th among the night's NHL
+players (+10.7 BONES; his share of the win-probability swing was 22.6, halved by the leverage divide). Lawson Crouse's
+two early goals in a 7–1 win were first (+17.3, cut only from 18.1). BONES divides a swing by the square root of its
+leverage, meant to be how much one score can move win probability then against a tied start; the code estimates that
+as 4·wp·(1−wp)·√(game length / time left), the same in every sport. In overtime "time left" is what's left of the five
+minutes, so the estimate runs from 3.5 to its cap of 8.
+**Procedure.** Every NHL game Nov 29 to Dec 12 (99; 15 won by an overtime goal, 7 in a shootout), the same plays
+re-weighted four ways. "Goal's worth" replaces the estimate with the engine's own answer: how much a goal either way
+moves win probability at that score and time (two average teams, even strength), over the same at 0–0 at the start
+(0.183). The game floor is 75% of each version's median game, as it was first set. Ranks are among that night's NHL players.
+
+Leverage, estimate against a goal's worth. Tied: 1.22 / 1.19 after one period, 1.73 / 1.54 after two, 2.45 / 1.88
+with 10:00 left, 3.46 / 2.15 with 5:00, 6.00 / 2.39 with 1:40; overtime 3.46 / 2.73 at the start, 6.00 / 2.73 with
+1:40 left. Up one: 1.18 / 1.15 after two periods, 1.32 / 1.33 late. Up two or three: within 0.04 everywhere checked.
+
+| Version | Overtime winner's scorer: median rank | in the top 5 (of 15) | median BONES | 2 goals in a 3+ goal game: median rank (34) | Positive BONES, median game: OT / won by 3+ | Odd–even games (398 skaters) |
+|---|---|---|---|---|---|---|
+| Current | 11 | 4 | +9.4 | 22 | 0.61 / 0.44 | .113 |
+| Goal's worth | 5 | 8 | +13.4 | 25 | 0.67 / 0.41 | .111 |
+| Exponent 0.35 | 6 | 7 | +11.8 | 25 | 0.64 / 0.41 | .111 |
+| Exponent 0.25 | 5 | 9 | +14.2 | 27 | 0.68 / 0.41 | .108 |
+
+Crouse stays first on Dec 12 in all four; Nugent-Hopkins goes 13th to 11th (goal's worth), 12th and 9th.
+**Status.** **Open, the user's call; nothing changed.** The estimate is right for hockey except in tied games late and
+in overtime, where it overstates a goal by up to 3x and so discounts the winner too much. Repeatability can't
+separate the versions, so there is no backtest for it. If one is adopted, the goal's worth version fixes the estimate
+and leaves the rest of the game as it is; the lower exponents lighten the divide for every play.
 
 ## Soccer
 
@@ -2025,35 +2061,163 @@ metric already had SA. The board shows SA 58% (BONES).
 (last season's listed home teams won more of theirs than an even edge says, this season's didn't). Nothing needs
 re-reading.
 
+### Mid-December re-runs (Dec 13)
+**Procedure.** Every mid-December row of the queue at once, on last season (1,151 graded games) and this one (285,
+through Dec 12). The app's own engine and backtest, run in bulk outside the page on saved play-by-play; it reproduces
+the page's numbers exactly. Log-loss per game against today's setting, paired bootstrap (2,000 draws, 90% range);
+\* = beyond noise, + = the alternative is better.
+
+| Test | Alternative | Last season | This season | Result |
+|---|---|---|---|---|
+| T17 | 25% of opponents' makes and misses to the defense (MOUSSA) | +0.0017 \* | −0.0036 | Rejected again. Team repeatability (odd/even, halves): −.14 / .00 last season, .37 / .24 this one |
+| T18 | (team residual against V2, first half to second half) | r .37 | r −.12 | Not steady; no change |
+| T20 | Thin samples toward 100% of average, not 70% | −0.0063 / −0.0061 / −0.0076 \* | −0.0060 \* / −0.0046 / −0.0071 | 70% confirmed over 100% |
+| T20 | ...toward 50% | +0.0024 / +0.0025 / +0.0025 \* | +0.0024 / +0.0011 / +0.0019 | Better on both for all three; a proposal, not adopted |
+| T24 | Miss charge 1.1 / 0.8 (MOUSSA) | −0.0019 \* / +0.0012 | +0.0002 / −0.0040 | Full charge stays |
+| T26 | Recovery 32.8% flat (MOUSSA / V2) | +0.0013 / +0.0022 \* | −0.0024 / −0.0002 | Stays at 27% |
+| T30 | Missed games counted as zeros | +0.0013 / +0.0022 / +0.0019 | −0.0127 / −0.0112 / −0.0107 \* | Played-only stays |
+| T32 | 25% team defense | +0.0086 / +0.0113 / +0.0071 \* | +0.0037 / +0.0027 / −0.0026 | Better last season, noise this one; the same signal as T49's floor share |
+| T33 | V2 against MOUSSA | +0.0148 \* | +0.0048 | **Settled:** both seasons now agree, and V2 was ahead in each of the four seasons before them |
+| T35 | Zero-sum rebounding by position in V2 | −0.0005 | −0.0093 | Stays off |
+| T36 | Back-to-back splits, fit on the other season or on 2021–25 | −0.0025 to +0.0004 | −0.0039 to 0.0000 | No split helps; see below |
+| T38 | Possessions counted twice | −0.0007 \* | +0.0001 | Counted once stays |
+| T39 | Every offensive foul, not charges only | +0.0024 \* | −0.0032 [−0.0072, +0.0009] | **The re-run trigger is hit:** charges only's gain this season has faded to within noise. V2 left as is (the user's instruction, Dec 13) |
+| T42 | V2 without assist by difficulty / late-miss sharing | −0.0012 / −0.0015 \* | +0.0018 / −0.0003 | Both stay |
+| T45 | `SHRINK_MIN` 150 / 1,000 | −0.0031 / −0.0036 / −0.0028; +0.0008 / +0.0012 / +0.0002 | −0.0034 / −0.0014 / −0.0014; +0.0007 / −0.0007 / −0.0008 | 500 stays |
+
+Three numbers are BONES / MOUSSA / V2; with one \* after them, at least one is beyond noise.
+**T30, the injury log** (93 games since Nov 25, players who usually play 15+ minutes): day-to-day 57, 67% played, 32.3%
+of minutes lost (guess 30%); Out 161, 6% played, 94.6% lost (guess 92%). Both guesses stay.
+**T36, a note.** A second night cost V2's teams more in earlier seasons (logit −0.36, −0.18, −0.31, −0.41 in 2021–22 to
+2024–25) than in the last two (−0.09, +0.02). Found while checking: the live picks never pass `predict` who is on a
+back-to-back (main.js, bonezone.js and standings.js send no `b2bHome` / `b2bAway`), so V2's rest term only exists in
+its backtest. It fits to −0.02 this season, so no pick is affected.
+**Locked picks** graded by all three (84 games since Nov 27): BONES 47, MOUSSA 50, V2 53 right; log-loss −0.698 /
+−0.725 / −0.702.
+
+### T48: High-stakes games against the market (Dec 13)
+**Basis.** MOUSSA had ATL at 69% (market about 37%) on Dec 8 and SA at 82% (market about 59%) on Dec 11, and lost both.
+**Procedure.** Each model's win chance against the no-vig moneyline in ESPN's feed: last season 967 ordinary games and
+98 stakes games (7 Cup knockouts, 6 play-in, 85 playoffs with a line), this season 279 and 7. Then, for the user's read
+(T45), a tighter rotation in the postseason: the top 7, 8 or 9 projected players scaled to 240, and a confidence
+scale, over five postseasons (2021–22 to 2025–26, 452 games).
+**Result.** Average distance from the market, in points of win chance; lean: the model's pick less the market on it.
+
+| | Ordinary, last season | Stakes, last season | Ordinary, this season | Cup, this season (7) |
+|---|---|---|---|---|
+| BONES | 11.8 (lean +2.3) | 12.5 (+1.2) | 11.0 (+1.2) | 8.9 (+2.2) |
+| MOUSSA | 10.1 (+1.4) | 10.8 (+2.2) | 10.3 (+4.0) | 19.0 (+16.2) |
+| V2 | 9.3 (+2.4) | 9.1 (+3.6) | 8.9 (+3.0) | 14.2 (+13.3) |
+| V3 (T49) | 6.3 (+2.1) | 6.1 (+1.3) | 5.7 (+1.7) | 7.3 (+1.0) |
+
+- The gap isn't larger when the stakes are. This season's Cup stands out for MOUSSA and V2, on 7 games.
+- Last spring every model's playoff favorites won 13–14.5 points less than it said (±5.4). Over the four postseasons before,
+  V2's favorites ran from −5 to +2, so that was mostly one spring.
+- Starters do play more: the top five play 1.9 minutes over projection in the playoffs and 1.4 in this season's Cup,
+  against 0.4–0.8 under it in ordinary games. It doesn't explain the misses. Log-loss with an 8-man rotation, against the
+  usual one, pooled: MOUSSA +0.0028, V2 +0.0007, V3 0.0000, all within noise (last spring +0.020, most earlier springs
+  worse). Seven men is no better. With the minutes really played, the Cup games come out worse.
+- Trimming postseason confidence by a quarter helps MOUSSA (+0.0064 [+0.0008, +0.0123]) and V2 (+0.0103 [+0.0033,
+  +0.0178]) over five postseasons, not every spring (both worse in 2023–24, MOUSSA in 2022–23 too). V3 doesn't need it (+0.0028, within noise).
+**Status.** No change. **Re-run** after the playoffs: the postseason confidence trim for MOUSSA is the one to decide by April.
+
+### T49: MOUSSA V3 (Dec 13)
+**Basis.** The user: V2 stays as it is; build a V3 that beats MOUSSA and V2 on last season and this one.
+**Procedure.** To keep the two target seasons honest, V3 was searched for on 2023–24 and 2024–25, which no test had
+used, then frozen and run on last season and this one. 2021–22 and 2022–23 were added later for the carry-over. Each
+season: the regular season without the Cup final, about 1,150 graded games.
+**What was found** (against V2, the two search seasons):
+- **On-floor margin.** A team's scoring while a player is on the floor predicts as well as V2 by itself over a full
+  season (−0.6063 / −0.6052 against −0.6081 / −0.6051), and V2 has none of it. Adding it: +0.009 on both. MOUSSA's own
+  swing does as well as points, so that is the form used: each of the ten gets 20% of every swing, his side's sign.
+- **Steals.** V2's steal credit is worth about three times its size (+0.0051 / +0.0053 alone); best at 3–4 times.
+- **Thin samples.** Toward 0, not 70% of average: +0.0030 / +0.0052 with the floor share in.
+- **Last season's rating.** Half of it as the starting point for a player's first 500 minutes' worth of weight: +0.011 a
+  game over the first 285 graded games and +0.0036 over the season, better in all four season pairs tested (2022–23
+  to 2025–26). Larger shares help early and cost later.
+- **Dropped.** Half credit for offensive rebounds (first frozen version had it): +0.0002 over five pooled seasons, so
+  V2's price stays. Also no better: weights on every other kind of credit, opponents' or own shooting luck,
+  recency, schedule strength, other minutes windows, per-minute ratings (worse).
+**Result.** The app's own backtest; V3's log-loss change per game:
+
+| Season | Graded | Winners: BONES / MOUSSA / V2 / V3 | V3's log-loss | Against MOUSSA | Against V2 |
+|---|---|---|---|---|---|
+| 2021–22 (no carry-over) | 1,152 | 741 / 744 / 765 / 786 | −0.6062 | +0.0279 \* | +0.0105 [+0.0037, +0.0173] \* |
+| 2022–23 | 1,151 | 698 / 730 / 741 / 754 | −0.6304 | +0.0168 \* | +0.0056 [−0.0008, +0.0123] |
+| 2023–24 | 1,149 | 761 / 756 / 770 / 792 | −0.5856 | +0.0334 \* | +0.0200 [+0.0130, +0.0271] \* |
+| 2024–25 | 1,152 | 732 / 752 / 770 / 802 | −0.5799 | +0.0417 \* | +0.0208 [+0.0124, +0.0287] \* |
+| **2025–26 (last season)** | 1,151 | 774 / 772 / 791 / **817** | −0.5732 | **+0.0338 \*** | **+0.0190 [+0.0107, +0.0276] \*** |
+| **2026–27 (this season)** | 285 | 187 / 192 / 189 / **191** | −0.6020 | +0.0047 [−0.0161, +0.0274] | **−0.0002 [−0.0175, +0.0185]** |
+| Pooled | 6,040 | | | +0.0295 \* | **+0.0145 [+0.0113, +0.0178] \*** |
+
+The lineup test agrees on all six (this season .066 against V2's .061, last season .085 against .079). V3 is also the
+closest to the market, 6 points away on average against 9–10 (T48), and in the postseason it beats V2 by 0.0190 a game
+over five springs.
+**The honest reading.** The goal was both seasons. Last season is won beyond noise. This season V3 ties V2, and the part
+that costs it is the floor share (−0.0135 this season, just beyond noise; better in all five seasons before, +0.0056
+pooled, beyond noise). It wasn't tuned away: nothing about this season explains it, and 285 games swing this much (2022–23
+was also behind V2 at this point, −0.006, and finished ahead). This season was looked at three times: the first
+frozen version (−0.0074 against V2), with the carry-over (−0.0019), and the final (−0.0002). Last season was clean for the
+first frozen version (+0.0175 over V2); it was one of the four seasons the carry-over was then chosen on.
+**What it does to players** (V2 rank → V3, this season, 250+ minutes): V3's top five are Wembanyama,
+Dončić, Sengun, Giannis and Curry (V2's had Clingan, now 8th, for Dončić, who was 6th). Up: LaMelo Ball 212 → 68, Josh Hart 221 → 91, Reed Sheppard 169 → 53, Dyson Daniels
+29 → 6. Down: Sabonis 26 → 179, Bamba 23 → 180, M. Wagner 116 → 250. Last season Caruso 184 → 35, Cason Wallace 118 →
+22, Claxton 58 → 189. Credit moves from bigs whose teams lose their minutes to guards and wings whose teams win theirs.
+None of this was a target.
+**Status.** **Built as version 4**, MOUSSA V3 (`SB.impact.M3`, rows [11] [12], `js/moussa3-prior.js`), beside the others.
+BONES, MOUSSA and V2 are unchanged to the last digit (34,734 player rows compared). CACHE_VERSION 38 re-reads this
+season. The Bone Zone and best bets still compare MOUSSA and V2 only. **Re-run** in mid-January and at the season's end.
+
+### T50: V3 takes the MOUSSA name (Dec 13)
+**Basis.** The user: is there anything in MOUSSA that V3 hasn't improved on? If not, V3 becomes MOUSSA.
+**Procedure.** Six seasons, 6,040 graded games. Both rating gaps in one fit, weights from the other five seasons; the
+two compared by slice; each metric against the same game's margin; each player's rating in odd games against even.
+**Result.** MOUSSA V1 against the new one:
+- **Nothing left to add.** The mix is +0.0006 [−0.0003, +0.0014] over V3 alone, and gives V1 a slightly negative weight.
+- **Every slice goes to V3 beyond noise:** early, middle and late season; nobody out, 1–2 out and 3+ out; V1's close
+  calls, middling ones and 75%+ ones. Where they split: 522 to 337 over six seasons, 102 to 55 last season, **21 to 22 this season**.
+- **Same games.** The winner had the higher team total in 98.9% of last season's games (V1 98.3%); team totals a game
+  follow point differential as closely (r .984 against .980; this season .972 against .974).
+- **What V1 does better.** Its player ratings repeat better: odd games against even, r .787 to .743 last season (251
+  players), .485 to .422 this season (223). Likely the steals and the floor share, which are noisier by nature.
+  It's also easier to explain: V3 credits and charges players for plays they had no direct part in.
+- **A bigger scale.** The floor share hands each side a whole extra swing in total, so team totals run about three times V1's
+  (DEN +95 a game, not +29). Compare ranks across the metrics, not raw numbers; sport-adjusted Rankings go by rank already.
+- **This season alone doesn't settle it:** +0.0047 [−0.0161, +0.0274], within noise.
+**Status.** **Swapped**, the user's call. Names only: no formula, saved number or stored key changed. MOUSSA's locked-pick record
+starts over on Dec 13; V1 keeps its own and goes on logging picks off the pages. The Bone Zone and best bets moved to the new MOUSSA
+and V2. **To undo:** `NAMES`, `SHOWN` and `asShown` in js/engine.js, `ZONE` in js/bonezone.js.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
 |---|---|---|
-| T17 | Mid-December (with T18, T32) | Team or defender repeatability climbing well past .2, and the backtest stops getting worse |
+| T17 | Season's end (Dec 13 re-run: no) | Team or defender repeatability climbing well past .2, and the backtest stops getting worse |
 | T21 | Season's end (this season had 16 games with 3+ out on Dec 2) | A confidence scale by players out, fit on one season, improving the other |
-| T20 | Mid-December | The 70% target falls behind 100% (undo it) |
+| T20 | Season's end | 50% (better on both seasons Dec 13, within noise on this one) still ahead of 70%, or the 70% target falling behind 100% |
 | T16 | When specialists log real minutes with 0–2 spacers | Their offensive-rebound rate drops sharply with fewer spacers |
 | T03 | A couple more weeks of games | A blend weight that holds steady from one stretch to the next |
 | T23 | Mid-season (shooters at 300+ shots) | Removing the non-skill part of shooting stops hurting the backtest |
 | I04 | A few soccer weekends | Live soccer readings run well above the other sports' live readings at equal stakes |
-| T33 | Mid-December (both seasons) | This season's half agrees with last season's on MOUSSA V2 against MOUSSA |
-| T30 | Mid-December (Dec 4: day-to-day 30.1% lost, on the guess) | Day-to-day moving far from 30%, or Out players still playing ~8% of the time: set `OUT_SHARE` from the log. Played-only minutes still ahead of counting zeros |
+| T30 | Season's end (Dec 13: day-to-day 32.3% lost, Out 94.6%) | Day-to-day moving far from 30%, or Out players still playing ~8% of the time: set `OUT_SHARE` from the log. Played-only minutes still ahead of counting zeros |
 | T28 | 15 more nights (from Nov 26) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too |
-| T26 | Mid-December, with T24 | The measured recovery rate (uniform or by cell) beats the flat 27% on log-loss beyond noise |
+| T26 | Season's end, with T24 | The measured recovery rate (uniform or by cell) beats the flat 27% on log-loss beyond noise |
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |
-| T24 | Mid-December | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
-| T35 | Mid-December, with T33 | Zero-sum rebounding (by position) beating V2 without it on both seasons: turn `V3.on.reb` back on |
-| T36 | Mid-December, with T33 | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
+| T24 | Season's end | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
+| T35 | Season's end | Zero-sum rebounding (by position) beating V2 without it on both seasons: turn `V3.on.reb` back on |
+| T36 | Season's end | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
 | I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
 | I06 | A few nights | A comeback from 5–10% losing the top spot to a duller game while it happened |
 | I07 | A few nights | A game fresh off a big swing losing the top spot to a quiet one too soon |
-| T37 | Season's end, with T33 | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
-| T38 | Mid-December, with T33 | This season's loss from counting each possession once holding beyond noise as games add up (switch back to false) |
-| T39 | Mid-December, with T33/T34 | Charges only (adopted Dec 4 on this season's sign) losing its gain this season: back to 'fouls' |
-| T42 | Mid-December, with T33 | The assist part's split between seasons settling one way; late-miss sharing falling behind on this season |
+| T37 | Season's end | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
+| T38 | Season's end | This season's loss from counting each possession once holding beyond noise as games add up (switch back to false) |
+| T39 | The user's call (Dec 13: this season's gain faded to within noise, the trigger to go back to 'fouls') | Charges only (adopted Dec 4 on this season's sign) losing its gain this season: back to 'fouls' |
+| T42 | Season's end | The assist part's split between seasons settling one way; late-miss sharing falling behind on this season |
 | T44 | Season's end, with T37 | Lower-half creators' absences costing 3+ points beyond the model on both seasons |
-| T45 | Mid-December, with T20; and the season's end | `SHRINK_MIN` 500 falling behind 150 (or another value) on this season as games add up: change it back. Playoffs (last season now, this one in April): a 7–8-man rotation beating the usual minutes projection in high-stakes games |
+| T45 | Season's end | `SHRINK_MIN` 500 falling behind 150 (or another value) as games add up: change it back. The 7–8-man rotation was tested in T48 (no gain) |
+| T48 | After the playoffs | A postseason confidence trim helping MOUSSA and V2 again this spring, or a stakes gap from the market larger than ordinary games on both seasons |
+| T49 | Mid-January, and the season's end | The new MOUSSA (V3) falling behind V2 or MOUSSA V1 beyond noise this season; or the floor share (−0.0135 so far this season, + in the five before) still costing it by then: lower `M3.floor` or drop it |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
 | N05 | Weekly (graded through week 13, Dec 8) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |
@@ -2072,5 +2236,6 @@ re-reading.
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
 | I11 | A few NFL Sundays | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
+| I12 | When the user decides (two weeks run, Dec 13) | If adopted: overtime winners crowding out the rest of the top 5 |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
 | C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |
