@@ -157,7 +157,7 @@
   "401910100": {"side":"home","conf":0.535,"t":1797199200000,"home":"IND","away":"DET","fav":"away","injAt":1797199151684,"won":true},
   "401910101": {"side":"away","conf":0.818,"t":1797202800000,"home":"CHI","away":"HOU","fav":"away","injAt":1797202792351,"won":false},
   "401910102": {"side":"home","conf":0.845,"t":1797206400000,"home":"SA","away":"LAC","fav":"home","injAt":1797206350280,"won":true},
-  "401910103": {"side":"away","conf":0.603,"t":1797213600000,"home":"SAC","away":"NO","fav":"away","injAt":1797213546200},
+  "401910103": {"side":"away","conf":0.603,"t":1797213600000,"home":"SAC","away":"NO","fav":"away","injAt":1797213546200,"won":true},
   "401937079": {"side":"home","conf":0.691,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":false},
   "401937080": {"side":"away","conf":0.65,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.774,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
@@ -249,7 +249,7 @@
   "401910100": {"side":"away","conf":0.602,"t":1797199200000,"home":"IND","away":"DET","fav":"away","injAt":1797199151684,"won":false},
   "401910101": {"side":"away","conf":0.864,"t":1797202800000,"home":"CHI","away":"HOU","fav":"away","injAt":1797202792351,"won":false},
   "401910102": {"side":"home","conf":0.904,"t":1797206400000,"home":"SA","away":"LAC","fav":"home","injAt":1797206350280,"won":true},
-  "401910103": {"side":"home","conf":0.575,"t":1797213600000,"home":"SAC","away":"NO","fav":"away","injAt":1797213546200},
+  "401910103": {"side":"home","conf":0.575,"t":1797213600000,"home":"SAC","away":"NO","fav":"away","injAt":1797213546200,"won":false},
   "401937079": {"side":"away","conf":0.508,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":true},
   "401937080": {"side":"away","conf":0.709,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.689,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
@@ -283,7 +283,7 @@
   "401910100": {"side":"away","conf":0.666,"t":1797199200000,"home":"IND","away":"DET","fav":"away","injAt":1797199151684,"won":false},
   "401910101": {"side":"away","conf":0.857,"t":1797202800000,"home":"CHI","away":"HOU","fav":"away","injAt":1797202792351,"won":false},
   "401910102": {"side":"home","conf":0.832,"t":1797206400000,"home":"SA","away":"LAC","fav":"home","injAt":1797206350280,"won":true},
-  "401910103": {"side":"away","conf":0.632,"t":1797213600000,"home":"SAC","away":"NO","fav":"away","injAt":1797213546200}
+  "401910103": {"side":"away","conf":0.632,"t":1797213600000,"home":"SAC","away":"NO","fav":"away","injAt":1797213546200,"won":true}
 },
 "sb.bonesPicks": {
   "401909305": {"side":"home","conf":0.783,"t":1795219200000,"home":"ATL","away":"CHA","fav":"home","won":true},
@@ -401,7 +401,7 @@
   "401910100": {"side":"home","conf":0.514,"t":1797199200000,"home":"IND","away":"DET","fav":"away","injAt":1797199151684,"won":true},
   "401910101": {"side":"away","conf":0.687,"t":1797202800000,"home":"CHI","away":"HOU","fav":"away","injAt":1797202792351,"won":false},
   "401910102": {"side":"home","conf":0.664,"t":1797206400000,"home":"SA","away":"LAC","fav":"home","injAt":1797206350280,"won":true},
-  "401910103": {"side":"away","conf":0.667,"t":1797213600000,"home":"SAC","away":"NO","fav":"away","injAt":1797213546200},
+  "401910103": {"side":"away","conf":0.667,"t":1797213600000,"home":"SAC","away":"NO","fav":"away","injAt":1797213546200,"won":true},
   "401937079": {"side":"home","conf":0.607,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":false},
   "401937080": {"side":"away","conf":0.641,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.668,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
