@@ -78,7 +78,7 @@
   "20261215|3|u": {"id":"401910116","side":"home","ml":109,"p":0.549,"ev":15,"t":1797393600000,"abbr":"POR","lock":1797382800000,"at":1797382532831,"first":{"abbr":"POR","ml":102,"at":1797336219538},"won":false,"close":106},
   "20261215|4|c": {"id":"401910115","side":"away","ml":-172,"p":0.67,"ev":6,"t":1797382800000,"abbr":"SA","lock":1797382800000,"at":1797382532831,"first":{"abbr":"SA","ml":-194,"at":1797336219538},"won":true,"close":-165},
   "20261215|4|u": {"id":"401910115","side":"away","ml":-172,"p":0.67,"ev":6,"t":1797382800000,"abbr":"SA","lock":1797382800000,"at":1797382532831,"first":{"abbr":"SA","ml":-194,"at":1797336219538},"won":true,"close":-165},
-  "20261216|3|c": {"id":"401910129","side":"away","ml":119,"p":0.584,"ev":28,"t":1797474600000,"abbr":"LAL","lock":1797465600000,"at":1797465314617,"first":{"abbr":"PHX","ml":168,"at":1797422618652}},
+  "20261216|3|c": {"id":"401910129","side":"away","ml":119,"p":0.584,"ev":28,"t":1797474600000,"abbr":"LAL","lock":1797465600000,"at":1797465314617,"first":{"abbr":"PHX","ml":168,"at":1797422618652},"won":true,"close":-119},
   "20261216|3|u": {"id":"401910117","side":"away","ml":347,"p":0.384,"ev":72,"t":1797465600000,"abbr":"WSH","lock":1797465600000,"at":1797465314617,"first":{"abbr":"WSH","ml":447,"at":1797422618652},"won":false,"close":297},
   "20261216|4|c": {"id":"401910120","side":"away","ml":205,"p":0.484,"ev":48,"t":1797465600000,"abbr":"GS","lock":1797465600000,"at":1797465314617,"first":{"abbr":"SA","ml":-119,"at":1797422618652},"won":false,"close":205},
   "20261216|4|u": {"id":"401910120","side":"away","ml":205,"p":0.484,"ev":48,"t":1797465600000,"abbr":"GS","lock":1797465600000,"at":1797465314617,"first":{"abbr":"SA","ml":-119,"at":1797422618652},"won":false,"close":205}
@@ -195,7 +195,7 @@
   "401910126": {"side":"away","conf":0.676,"t":1797469200000,"home":"NO","away":"NY","fav":"away","injAt":1797469149944,"won":true},
   "401910127": {"side":"home","conf":0.877,"t":1797469200000,"home":"OKC","away":"SAC","fav":"home","injAt":1797469149949,"won":true},
   "401910128": {"side":"home","conf":0.882,"t":1797471000000,"home":"HOU","away":"MIL","fav":"home","injAt":1797470951991,"won":true},
-  "401910129": {"side":"away","conf":0.763,"t":1797474600000,"home":"MIN","away":"LAL","fav":"away","injAt":1797474550849},
+  "401910129": {"side":"away","conf":0.763,"t":1797474600000,"home":"MIN","away":"LAL","fav":"away","injAt":1797474550849,"won":true},
   "401937079": {"side":"home","conf":0.691,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":false},
   "401937080": {"side":"away","conf":0.65,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.774,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
@@ -313,7 +313,7 @@
   "401910126": {"side":"away","conf":0.724,"t":1797469200000,"home":"NO","away":"NY","fav":"away","injAt":1797469149944,"won":true},
   "401910127": {"side":"home","conf":0.827,"t":1797469200000,"home":"OKC","away":"SAC","fav":"home","injAt":1797469149949,"won":true},
   "401910128": {"side":"home","conf":0.877,"t":1797471000000,"home":"HOU","away":"MIL","fav":"home","injAt":1797470951991,"won":true},
-  "401910129": {"side":"away","conf":0.718,"t":1797474600000,"home":"MIN","away":"LAL","fav":"away","injAt":1797474550849},
+  "401910129": {"side":"away","conf":0.718,"t":1797474600000,"home":"MIN","away":"LAL","fav":"away","injAt":1797474550849,"won":true},
   "401937079": {"side":"away","conf":0.508,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":true},
   "401937080": {"side":"away","conf":0.709,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.689,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
@@ -373,7 +373,7 @@
   "401910126": {"side":"away","conf":0.689,"t":1797469200000,"home":"NO","away":"NY","fav":"away","injAt":1797469149944,"won":true},
   "401910127": {"side":"home","conf":0.832,"t":1797469200000,"home":"OKC","away":"SAC","fav":"home","injAt":1797469149949,"won":true},
   "401910128": {"side":"home","conf":0.867,"t":1797471000000,"home":"HOU","away":"MIL","fav":"home","injAt":1797470951991,"won":true},
-  "401910129": {"side":"away","conf":0.625,"t":1797474600000,"home":"MIN","away":"LAL","fav":"away","injAt":1797474550849}
+  "401910129": {"side":"away","conf":0.625,"t":1797474600000,"home":"MIN","away":"LAL","fav":"away","injAt":1797474550849,"won":true}
 },
 "sb.bonesPicks": {
   "401909305": {"side":"home","conf":0.783,"t":1795219200000,"home":"ATL","away":"CHA","fav":"home","won":true},
@@ -517,7 +517,7 @@
   "401910126": {"side":"away","conf":0.534,"t":1797469200000,"home":"NO","away":"NY","fav":"away","injAt":1797469149944,"won":true},
   "401910127": {"side":"home","conf":0.798,"t":1797469200000,"home":"OKC","away":"SAC","fav":"home","injAt":1797469149949,"won":true},
   "401910128": {"side":"home","conf":0.797,"t":1797471000000,"home":"HOU","away":"MIL","fav":"home","injAt":1797470951991,"won":true},
-  "401910129": {"side":"away","conf":0.767,"t":1797474600000,"home":"MIN","away":"LAL","fav":"away","injAt":1797474550849},
+  "401910129": {"side":"away","conf":0.767,"t":1797474600000,"home":"MIN","away":"LAL","fav":"away","injAt":1797474550849,"won":true},
   "401937079": {"side":"home","conf":0.607,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":false},
   "401937080": {"side":"away","conf":0.641,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.668,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
