@@ -1201,7 +1201,12 @@
     document.body.classList.toggle('view-bonezone', v === 'bonezone');
     document.body.classList.toggle('view-faq', v === 'faq');
     const nav = v === 'season' || v === 'nflseason' ? 'players' : v; // both season tabs live under Rankings
-    for (const a of document.querySelectorAll('#views a')) a.classList.toggle('on', a.dataset.view === nav);
+    for (const a of document.querySelectorAll('#views a')) {
+      a.classList.toggle('on', a.dataset.view === nav);
+      if (a.dataset.view === nav) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
+    SB.touch?.menu(); // phones: the current page's link slides into view
     document.body.classList.toggle('view-players', v !== 'board');
   }
 
@@ -1236,9 +1241,21 @@
     const open = (on) => {
       // Phones: the panel is pinned under the (wrapping, taller) header.
       if (on && window.matchMedia('(max-width: 680px)').matches)
-        panel.style.top = `${Math.round(document.querySelector('header.bar').getBoundingClientRect().bottom) + 8}px`;
-      else panel.style.top = '';
+        panel.style.top = '0px';
+      else panel.style.top = panel.style.maxHeight = '';
+      panel.style.marginLeft = '';
       panel.hidden = !on;
+      if (on && !panel.style.top) {
+        // The menu can end near the window's edge: pull the panel back inside it.
+        const over = panel.getBoundingClientRect().right + 12 - document.documentElement.clientWidth;
+        if (over > 0) panel.style.marginLeft = `${-Math.ceil(over)}px`;
+      }
+      if (on && panel.style.top) {
+        // Measured, not assumed: "fixed" is from the header (it blurs what's behind it), which can be partly scrolled off.
+        const under = Math.round(document.querySelector('header.bar').getBoundingClientRect().bottom) + 8;
+        panel.style.top = `${under - Math.round(panel.getBoundingClientRect().top)}px`;
+        panel.style.maxHeight = `calc(100dvh - ${under + 12}px)`; // its last setting can be reached
+      }
       btn.setAttribute('aria-expanded', String(on));
       btn.classList.toggle('on', on);
     };

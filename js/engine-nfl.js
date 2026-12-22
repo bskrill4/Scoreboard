@@ -67,7 +67,7 @@
         s = s.replace(/\b([A-Z][a-z]?)\. (?=[A-Z][a-z])/g, '$1.'); // "T. Carter" -> "T.Carter"
       }
       s = s.replace(re`^Direct snap to ${NAME}\.\s*`, '');
-      return s.replace(/,?\s*Center-[^,.]*\.?/g, '').replace(/,?\s*Holder-[^,.]*\.?/g, '').trim();
+      return s.replace(/,?\s*(?:Center|Holder)-(?:[A-Z][A-Za-z]{0,2}\.\s?)?(?:St\.\s?)?[^,.]*?(?:\s[JS]r\.)?(?=[,.]|$)/g, '').trim();
     }
 
     const normalize = (s) =>

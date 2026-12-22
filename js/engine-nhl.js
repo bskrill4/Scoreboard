@@ -211,7 +211,7 @@
         const t = times[i];
 
         const type = p.type?.text || '';
-        const text = (p.text || '').replace(/\s+/g, ' ');
+        const text = (p.text || '').replace(/\s+/g, ' ').replace(/,?\s*\(?assists:? none\)?/i, ''); // "assists: none" says nothing
         const teamId = p.team ? String(p.team.id) : null;
         const strength = p.strength?.text || '';
         const parts = (p.participants || []).map((x) => ({ id: x.athlete?.id ? String(x.athlete.id) : null, role: x.type || '' }));
