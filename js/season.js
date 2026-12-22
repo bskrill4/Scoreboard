@@ -234,7 +234,7 @@
         .map((c) => {
           const on = c.k === col.k;
           const arrow = on ? (state.sort.dir < 0 ? ' ▾' : ' ▴') : '';
-          return `<th class="num${on ? ' sorted' : ''}" aria-sort="${on ? (state.sort.dir < 0 ? 'descending' : 'ascending') : 'none'}"><button type="button" data-ssort="${c.k}">${c.label}${arrow}</button></th>`;
+          return `<th class="num${on ? ' sorted' : ''}"${c.tip ? ` title="${esc(c.tip)}"` : ''} aria-sort="${on ? (state.sort.dir < 0 ? 'descending' : 'ascending') : 'none'}"><button type="button" data-ssort="${c.k}">${c.label}${arrow}</button></th>`;
         })
         .join('');
       const pager =
@@ -696,19 +696,19 @@
       return { teamId, name, m: min, stats: { min, pts, reb, ast, stl, blk, dbones: SB.impact.rowDefense(row) * 100 } };
     },
     cols: (group, count) => [
-      { k: 'gp', label: 'GP', v: (p) => p.gp, f: 0 },
-      { k: 'min', label: 'MIN', v: count('min'), f: 1 },
-      { k: 'pts', label: 'PTS', v: count('pts'), f: 1 },
-      { k: 'reb', label: 'REB', v: count('reb'), f: 1 },
-      { k: 'ast', label: 'AST', v: count('ast'), f: 1 },
-      { k: 'stl', label: 'STL', v: count('stl'), f: 1 },
-      { k: 'blk', label: 'BLK', v: count('blk'), f: 1 },
-      { k: 'imp', label: SB.impact.name(), v: (p) => p.imp * 100, signed: true },
-      { k: 'o_imp', label: SB.impact.name(NBA.other()), v: (p) => p.oimp * 100, signed: true },
-      { k: 'imp36', label: `${SB.impact.name()}/36`, v: (p) => per36(p.imp, p), signed: true },
-      { k: 'o_imp36', label: `${SB.impact.name(NBA.other())}/36`, v: (p) => per36(p.oimp, p), signed: true },
-      { k: 'dbones', label: `D ${SB.impact.name()}`, v: (p) => p.s.dbones || 0, signed: true },
-      { k: 'o_dbones', label: `D ${SB.impact.name(NBA.other())}`, v: (p) => p.od, signed: true },
+      { k: 'gp', label: 'GP', tip: 'Games played', v: (p) => p.gp, f: 0 },
+      { k: 'min', label: 'MIN', tip: 'Minutes', v: count('min'), f: 1 },
+      { k: 'pts', label: 'PTS', tip: 'Points', v: count('pts'), f: 1 },
+      { k: 'reb', label: 'REB', tip: 'Rebounds', v: count('reb'), f: 1 },
+      { k: 'ast', label: 'AST', tip: 'Assists', v: count('ast'), f: 1 },
+      { k: 'stl', label: 'STL', tip: 'Steals', v: count('stl'), f: 1 },
+      { k: 'blk', label: 'BLK', tip: 'Blocks', v: count('blk'), f: 1 },
+      { k: 'imp', label: SB.impact.name(), tip: `${SB.impact.name()} this season, all games added up`, v: (p) => p.imp * 100, signed: true },
+      { k: 'o_imp', label: SB.impact.name(NBA.other()), tip: `${SB.impact.name(NBA.other())} this season, all games added up`, v: (p) => p.oimp * 100, signed: true },
+      { k: 'imp36', label: `${SB.impact.name()}/36`, tip: `${SB.impact.name()} per 36 minutes played`, v: (p) => per36(p.imp, p), signed: true },
+      { k: 'o_imp36', label: `${SB.impact.name(NBA.other())}/36`, tip: `${SB.impact.name(NBA.other())} per 36 minutes played`, v: (p) => per36(p.oimp, p), signed: true },
+      { k: 'dbones', label: `D ${SB.impact.name()}`, tip: `The part of his ${SB.impact.name()} that came from defense`, v: (p) => p.s.dbones || 0, signed: true },
+      { k: 'o_dbones', label: `D ${SB.impact.name(NBA.other())}`, tip: `The part of his ${SB.impact.name(NBA.other())} that came from defense`, v: (p) => p.od, signed: true },
     ],
     movers: {
       windows: [

@@ -283,8 +283,8 @@
 
   function picksHTML(day) {
     const night = SB.bones.picks.all().filter((p) => SB.days.dayOf(p.t) === day);
-    if (!night.length) return `<p class="rc-empty">No picks were tracked on this device last night. BONES and MOUSSA lock their picks at tip-off while the board is open.</p>`;
-    // BONES against MOUSSA: each one's record, and the games they called differently.
+    if (!night.length) return `<p class="rc-empty">No picks were tracked on this device last night. The models lock their picks at tip-off while the board is open.</p>`;
+    // Each model's record, and the games they called differently.
     const of = (v) => new Map(SB.bones.picksOf(v).all().filter((p) => SB.days.dayOf(p.t) === day).map((p) => [p.id, p]));
     // MOUSSA is version 4 since Dec 13; a night before that shows the MOUSSA of the time (2).
     const mv = of(4).size ? 4 : 2;
@@ -294,14 +294,21 @@
       const d = [...m.values()].filter((p) => p.won != null);
       return d.length ? `${d.filter((p) => p.won).length}–${d.filter((p) => !p.won).length}` : '–';
     };
-    const splits = [...pb.values()].filter((b) => pm.has(b.id) && pm.get(b.id).side !== b.side);
+    const pv = of(3); // SPENCER, since Nov 26
+    // The games the three didn't all call the same way (SPENCER counted since Dec 22):
+    // who had the winner, and who had the other side.
+    const calls = (id) => [['BONES', pb], [M, pm], [SB.impact.name(3), pv]].filter(([, m]) => m.has(id)).map(([n, m]) => ({ n, p: m.get(id) }));
+    const splits = [...pb.values()].filter((b) => new Set(calls(b.id).map((c) => c.p.side)).size > 1);
     const splitRow = (b) => {
-      const m = pm.get(b.id);
-      const done = b.won != null && m.won != null;
-      const who = !done ? 'not graded yet' : m.won ? `${M} ✓ (BONES had ${esc(b[b.side])})` : `BONES ✓ (${M} had ${esc(m[m.side])})`;
+      const cs = calls(b.id);
+      const done = cs.every((c) => c.p.won != null);
+      const names = (xs) => xs.map((c) => c.n).join(', ');
+      const on = (side) => cs.filter((c) => c.p.side === side);
+      const who = !done
+        ? `${names(on('away'))}: ${esc(b.away)}; ${names(on('home'))}: ${esc(b.home)}`
+        : `${names(cs.filter((c) => c.p.won))} ✓ (${names(cs.filter((c) => !c.p.won))} had ${esc(cs.find((c) => !c.p.won).p.side === 'home' ? b.home : b.away)})`;
       return `<li class="${!done ? '' : 'hit'}"><b>${esc(b.away)} @ ${esc(b.home)}</b> <span>${who}</span></li>`;
     };
-    const pv = of(3); // SPENCER, since Nov 26
     const vs = `<p class="rc-vs"><b>BONES ${rec(pb)}</b> · <b>${M} ${rec(pm)}</b>${pv.size ? ` · <b>${SB.impact.name(3)} ${rec(pv)}</b>` : ''}${splits.length ? `` : ' <small>· same picks all night</small>'}</p>${
       splits.length ? `<h4>Where they split</h4><ul class="rc-picks rc-splits">${splits.map(splitRow).join('')}</ul>` : ''
     }`;
@@ -310,7 +317,7 @@
     const favs = built?.favs || {};
     const upset = (p) => favs[p.id] && favs[p.id] !== p.side && p.conf >= (SB.boneZone?.UPSET_MIN ?? 0.53);
     const head = done.length
-      ? `<p class="rc-big"><b>${right}–${done.length - right}</b> <small>picks right${night.length > done.length ? `, ${night.length - done.length} not graded yet` : ''}</small></p>`
+      ? `<p class="rc-big"><b>${right}–${done.length - right}</b> <small>${SB.impact.name()} picks right${night.length > done.length ? `, ${night.length - done.length} not graded yet` : ''}</small></p>`
       : `<p class="rc-big"><small>${night.length} pick${night.length === 1 ? '' : 's'}, not graded yet</small></p>`;
     // Best calls: upsets that hit first, then the surest picks that came in.
     // Worst beats: the surest picks that missed.
@@ -363,7 +370,7 @@
         <button type="button" class="rc-close" aria-label="Close last night's recap" title="Close until tomorrow's recap">×</button>
       </div>
       <div class="rc-cols">
-        <section class="rc-col"><h3>Picks <small>BONES vs MOUSSA</small></h3>${picksHTML(day)}</section>
+        <section class="rc-col"><h3>Picks <small>each model's record</small></h3>${picksHTML(day)}</section>
         <section class="rc-col"><h3>Top players <small>${built?.metric || SB.impact.name()}, sport-adjusted</small></h3>${playersHTML()}</section>
         <section class="rc-col rc-best"><h3>Best game</h3>${bestHTML()}</section>
       </div>`;

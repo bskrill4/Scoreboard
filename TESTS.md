@@ -54,7 +54,7 @@ record are the same. Tests from T51 on use the new names.
 | T25 | Nov 24 | Is getting your misses back a shooter's own trait? | No (r .03); it's shot type and teammates (team r .34) | Shooter rate rejected; shot-type price proposed |
 | T26 | Nov 24 | Price each miss by its shot type's recovery rate | Neutral to slightly worse, all within noise | Rejected; **Re-run** |
 | T27 | Nov 25 | Both metrics against the betting market, and best bets by size of edge | MOUSSA level with the market; the biggest edges lose | Informational; led to proposals |
-| T28 | Nov 25 | Best-bet rules: cap the edge, or pull toward the market (earlier nights only) | Cap at 50% better in 90%, within noise; BONES has no edge over the market | **Adopted** (cap at $50, tracked); **Re-run** |
+| T28 | Nov 25 | Best-bet rules: cap the edge, or pull toward the market (earlier nights only) | Cap at 50% better in 90%, within noise; BONES has no edge over the market | **Adopted** (cap at $50, tracked); kept Dec 22 (capped +2.4 units, uncapped −3.9) |
 | T29 | Nov 25 | Recency weighting (older games count less) | No half-life helps; the recent slump gets worse | Rejected |
 | T30 | Nov 25 | Day-to-day guess, and minutes averaged over games played | Played-only better for both, within noise; day-to-day needs forward data. Dec 4 re-run: day-to-day players lost 30.1% of their usual minutes (n 50), the guess is 30%; Out lost 91.6% (n 94) | **Adopted** (played-only, both); day-to-day 30% confirmed; Out 92% (the user's call, Dec 4); **Re-run** |
 | T31 | Nov 26 | Does MOUSSA favor teams that win close over teams that win big? | Team MOUSSA follows Diff (r .98); the pick model under-rates defense-first teams (Boston), but that doesn't predict misses yet | Informational |
@@ -78,7 +78,7 @@ record are the same. Tests from T51 on use the new names.
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
-| N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Week 13 (14 games): 8–6, the market's favorite 9–5; log-loss −0.144 a game against the market [−0.242, −0.058], all 6 games 5+ points off the market went its way; margin alone −0.030; the QB layer cost most where it moved 3+ points | **Built**; flagged (re-run trigger hit after one week, no change); graded weekly |
+| N05 | Nov 30 | Live NFL picks: today's starter from the depth chart and injury report, locked at kickoff | Week 13 (14 games): 8–6, the market's favorite 9–5; log-loss −0.144 a game against the market [−0.242, −0.058], all 6 games 5+ points off the market went its way; margin alone −0.030; the QB layer cost most where it moved 3+ points | **Built**; week 13's flag lifted Dec 22 (45 games: −0.021 [−0.070, +0.026], within noise); graded weekly |
 | N07 | Dec 1 | QB rating: garbage-time dropbacks at partial weight; a planned starter's own prior instead of a backup's | Garbage time: no gain (0.000 / −0.001 at half weight). Planned starter at league −0.1: +0.0038 / +0.0035 a game over N04, both seasons, within noise | Garbage time rejected; planned prior **Adopted** (−0.1); **Re-run** |
 | N08 | Dec 2 | NFL rest: short weeks, long rest and byes on top of margin + QB | Short weeks untestable (every Thursday game had both teams short); bye and long rest flip sign between seasons and hurt the other season | Rejected; **Re-run** |
 | N11 | Dec 3 | Receivers: who's targeted, what a target is worth, and teams missing their top targets | Target share repeats (r .55–.86), value a target barely (r .08–.27); teams missing 20%+ of their targets do what margin + QB expects; no term helps the other season | Rejected (as a pick term); target parsing **built**; **Re-run** |
@@ -92,6 +92,7 @@ record are the same. Tests from T51 on use the new names.
 | N17 | Dec 8 | NFL pick confidence on lopsided games: a lighter or heavier ridge on the margin ratings, and win-chance curves that let big gaps go further | Ridge 1 / 2: +0.0062 / +0.0029 on 2026, −0.0047 / −0.0016 on 2025 (ridge 5 the reverse); every curve worse on both seasons (−0.0025 to −0.0065), the two seasons fit opposite shapes | Rejected; **Re-run** |
 | N18 | Dec 8 | NFL recency: recent games weigh more in the team margin and in each QB's dropbacks (half-lives 4–12 weeks) | Team margin: −0.016 to −0.005 on 2026 (beyond noise at every half-life), +0.002 on 2025; QB dropbacks: +0.0005 / +0.0005 at 6–8 weeks, nothing | Rejected; `half`, `qbHalf` switches; **Re-run** |
 | N19 | Dec 8 | NFL QB layer: passers rated net of the defenses they faced, and a cap on a team's QB move | Defense-net: −0.0005 / −0.0008 (shrink 300); cap 4 / 6 / 8 points: +0.004 / +0.003 / +0.002 on 2026, −0.016 / −0.008 / −0.003 on 2025 (beyond noise) | Rejected; `qbDef`, `qbCap` switches; **Re-run** |
+| N20 | Dec 22 | Our live NFL win chance in the last seconds, against ESPN's | Level overall; trailing by 1–3 in the last minute ours is 7–12 points too hopeful (23–35 games) | **No change**; a fade for the last minute to test |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -2188,6 +2189,65 @@ two compared by slice; each metric against the same game's margin; each player's
 starts over on Dec 13; V1 keeps its own and goes on logging picks off the pages. The Bone Zone and best bets moved to the new MOUSSA
 and V2. **To undo:** `NAMES`, `SHOWN` and `asShown` in js/engine.js, `ZONE` in js/bonezone.js.
 
+### Late-December re-runs (Dec 22)
+**T28, the best-bet cap.** Bets locked at each night's first tip, Nov 28 to Dec 21, three NBA metrics together, one unit
+a bet. Capped at 50%: 14–25, +2.37 units, closing line value +2.28% (beat the close 19 of 39). Uncapped: 12–27, −3.88
+units, +2.57% (20 of 39). On the 15 bets where the two differ: capped +7.22, uncapped +0.97. NFL: capped +2.58,
+uncapped −2.93. The cap stays. The closing line value is the same either way, so its lead in units is mostly results,
+on few bets.
+
+**N05, the live NFL picks.** Log-loss a game against the market's on the same games:
+
+| Week | Games | Picks right | Market's favorite right | Ours against the market |
+|---|---|---|---|---|
+| 13 | 14 | 8–6 | 9–5 | −0.144 |
+| 14 | 15 | 10–5 | 10–5 | +0.040 |
+| 15 | 15 | 9–6 | 9–6 | +0.025 |
+| To date | 45 | | | −0.021 [−0.070, +0.026] |
+
+Since week 14: +0.032 [−0.018, +0.084] over 30 games. The week-13 flag is lifted: level with the market, within noise.
+
+**I11, non-regulars past their sport's best.** Rankings' Players view, Dec 11 to 21 (11 nights, two NFL Sundays), scored
+with the rule and with the old one (`opts.gap`).
+
+| Top 5, 11 nights | NBA | NHL | NCAAM | Soccer | NCAAF | NFL | χ² |
+|---|---|---|---|---|---|---|---|
+| Expected (games' share) | 16.2 | 18.2 | 10.9 | 3.0 | 2.1 | 4.6 | |
+| Old (raw gap) | 14 | 21 | 12 | 3 | 1 | 4 | 1.49 |
+| New (rarity) | 14 | 21 | 13 | 3 | 1 | 3 | 2.27 |
+
+The two rules differ on one spot, Dec 21's: the old one puts NE's kicker (Borregales) in the top 5, the new one has him
+16th. One non-regular made a top 5: Adam Fantilli, two goals and the overtime winner, third on Dec 21. Sport shares are
+within noise of games' share under both. **Keep.** Re-run at the season's end.
+
+### N20: Our live NFL win chance in the last seconds (Dec 22)
+**Basis.** Dec 21, NE 23–20 KC. Down 4 with 1st and goal at the 9 and 13 seconds left, NE was .67 on our number (N09) and
+.36 on ESPN's, so the winning touchdown earned less than half what it would have. Then KC, down 3 with 5 seconds left and
+a 68-yard kick to come, was .37 on ours and .07 on ESPN's, so the miss cost Justin Tucker 35.3.
+**Procedure.** This season's 222 games: each fourth-quarter snap's log-loss, ESPN's chance less ours (above 0: ESPN's is
+better), 90% ranges by game; and how often the trailing team won against what each said.
+
+| Time left | ESPN less ours |
+|---|---|
+| Under 10 seconds | −0.025 [−0.168, +0.110] |
+| Under 30 seconds | −0.007 [−0.069, +0.055] |
+| Under 1 minute | −0.006 |
+| Under 2 minutes | 0.000 |
+| Under 5 minutes | +0.003 [−0.008, +0.015] |
+
+| Trailing by 1–3 | Ours | ESPN's | Won |
+|---|---|---|---|
+| Last 10 seconds (30 snaps) | .363 | .227 | .267 |
+| 10–30 seconds (70) | .374 | .277 | .257 |
+| 30–60 seconds (91) | .304 | .232 | .231 |
+
+Trailing by 4–8, ours is the closer one early on and both run near the results (.106 / .111 / .102 against .073 / .123 / .134).
+**Reading.** Ours gives a team down a field goal too much hope in the last minute, by 7 to 12 points, on 23 to 35 games.
+Overall it's level with ESPN's, so swapping ESPN's in wouldn't help. The gap has a football reason: the ball's expected
+points count in full however little time is left to use them.
+**Status.** **No change**; the next version to test fades the ball's worth over the last minute by what can still be
+reached (field-goal range, plays left), fit on 2025 and judged on 2026. Last season not run yet.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -2200,7 +2260,7 @@ and V2. **To undo:** `NAMES`, `SHOWN` and `asShown` in js/engine.js, `ZONE` in j
 | T23 | Mid-season (shooters at 300+ shots) | Removing the non-skill part of shooting stops hurting the backtest |
 | I04 | A few soccer weekends | Live soccer readings run well above the other sports' live readings at equal stakes |
 | T30 | Season's end (Dec 13: day-to-day 32.3% lost, Out 94.6%) | Day-to-day moving far from 30%, or Out players still playing ~8% of the time: set `OUT_SHARE` from the log. Played-only minutes still ahead of counting zeros |
-| T28 | 15 more nights (from Nov 26) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too |
+| T28 | Mid-January (kept Dec 22) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too |
 | T26 | Season's end, with T24 | The measured recovery rate (uniform or by cell) beats the flat 27% on log-loss beyond noise |
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |
@@ -2220,7 +2280,7 @@ and V2. **To undo:** `NAMES`, `SHOWN` and `asShown` in js/engine.js, `ZONE` in j
 | T49 | Mid-January, and the season's end | The new MOUSSA (V3) falling behind V2 or MOUSSA V1 beyond noise this season; or the floor share (−0.0135 so far this season, + in the five before) still costing it by then: lower `M3.floor` or drop it |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
-| N05 | Weekly (graded through week 13, Dec 8) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |
+| N05 | Weekly (graded through week 15, Dec 22) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |
 | N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
 | N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |
 | N08 | Season's end, or a third season | A rest term (bye, long rest) helping on the season it wasn't fit on, with the same sign on both |
@@ -2233,9 +2293,10 @@ and V2. **To undo:** `NAMES`, `SHOWN` and `asShown` in js/engine.js, `ZONE` in j
 | N17 | Season's end | A ridge or curve helping on both seasons, or the model's big favorites staying short of the market's as 2026 fills in |
 | N18 | Season's end, or a third season | Recency (team or QB) helping on the season it wasn't fit on, both seasons |
 | N19 | Season's end, with N05 | A cap or defense-net QB rating helping on both seasons, or N05's QB-moved games staying well behind the market |
+| N20 | When the last-minute fade is built | A fade fit on 2025 beating the current number under a minute on 2026, and no worse earlier |
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
-| I11 | A few NFL Sundays | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
+| I11 | Season's end (kept Dec 22) | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
 | I12 | When the user decides (two weeks run, Dec 13) | If adopted: overtime winners crowding out the rest of the top 5 |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
 | C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |

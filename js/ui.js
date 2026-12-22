@@ -1504,14 +1504,14 @@
     const bottom = nBottom > 0 ? rows.slice(-nBottom).reverse() : [];
     const bottomHTML = bottom.length
       ? `<h3 class="ptable-sub">Bottom five</h3><div class="ptable-wrap"><table class="ptable bottom">
-            <thead><tr><th>#</th><th>Player</th><th>Game</th><th${col('imp')}${valHead.tip ? ` title="${esc(valHead.tip)}"` : ''}>${valHead.text}</th><th${relCol} title="Where the player ranks among that sport's regulars today, read off the same place among all sports' regulars together: BONES on one scale across sports">Sport-adj.</th><th>Line</th></tr></thead>
+            <thead><tr><th>#</th><th>Player</th><th class="gm">Game</th><th${col('imp')}${valHead.tip ? ` title="${esc(valHead.tip)}"` : ''}>${valHead.text}</th><th${relCol} title="Where the player ranks among that sport's regulars today, read off the same place among all sports' regulars together: BONES on one scale across sports">Sport-adj.</th><th>Line</th></tr></thead>
             <tbody>${bottom.map((r, k) => rowHTML(r, rows.length - 1 - k)).join('')}</tbody>
           </table></div>`
       : '';
     return `${filters}${soccerSw}${crownHTML}${
       top.length
         ? `<div class="ptable-wrap"><table class="ptable">
-            <thead><tr><th>#</th><th>Player</th><th>Game</th><th${col('imp')}${valHead.tip ? ` title="${esc(valHead.tip)}"` : ''}>${valHead.text}</th><th${relCol} title="Where the player ranks among that sport's regulars today, read off the same place among all sports' regulars together: BONES on one scale across sports">Sport-adj.</th><th>Line</th></tr></thead>
+            <thead><tr><th>#</th><th>Player</th><th class="gm">Game</th><th${col('imp')}${valHead.tip ? ` title="${esc(valHead.tip)}"` : ''}>${valHead.text}</th><th${relCol} title="Where the player ranks among that sport's regulars today, read off the same place among all sports' regulars together: BONES on one scale across sports">Sport-adj.</th><th>Line</th></tr></thead>
             <tbody>${body}</tbody>
           </table></div>${bottomHTML}`
         : '<div class="empty-note">No games with play-by-play yet today.</div>'
@@ -1546,7 +1546,7 @@
       s.credits
         .map((c) => {
           const pl = g.players.find((p) => p.id === c.id);
-          if (!pl) return '';
+          if (!pl || Math.abs(c.s) < 0.0005) return ''; // a tackler listed at +0.0 did nothing to the number
           const team = pl.teamId === g.home.id ? g.home : g.away;
           return `<span class="by" ${playerAttrs(g, pl, team)}>${headshot(pl, 'sm')}<span><b>${esc(pl.last || pl.name)}</b><em class="${c.s >= 0 ? 'pos' : 'neg'}">${fmtWPA(c.s)}</em></span></span>`;
         })
@@ -1576,13 +1576,15 @@
         </tr>`
       )
       .join('');
+    // With MOUSSA or SPENCER on, basketball plays are in it and the rest stay in BONES: say both.
+    const mixed = SB.impact.scoreOnly() && top.some((r) => hasMoussa(r.g)) && top.some((r) => !hasMoussa(r.g));
     const whenSeg = `<div class="when" role="group" aria-label="When">${Object.entries(WHEN)
       .map(([k, w]) => `<button type="button" data-when="${k}" class="${playsWhen === k ? 'on' : ''}" aria-pressed="${playsWhen === k}">${w.label}</button>`)
       .join('')}</div>`;
     return `${whenSeg}${crownHTML}${
       top.length
         ? `<div class="ptable-wrap"><table class="ptable plays">
-            <thead><tr><th>#</th><th>Play</th><th>By</th><th>Score</th><th${col('imp')}>${bonesLabel()}</th></tr></thead>
+            <thead><tr><th>#</th><th>Play</th><th>By</th><th>Score</th><th${col('imp')}${mixed ? ` title="${esc(`${bonesLabel()} for basketball; BONES for football and hockey`)}"` : ''}>${mixed ? `${bonesLabel()} / BONES` : top.every((r) => !hasMoussa(r.g)) ? 'BONES' : bonesLabel()}</th></tr></thead>
             <tbody>${body}</tbody>
           </table></div>`
         : '<div class="empty-note">No plays with play-by-play yet today.</div>'
