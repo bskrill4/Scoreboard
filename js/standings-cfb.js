@@ -56,7 +56,7 @@
   const FIELD = 12;
   const AUTO = 5; // conference champions guaranteed a place
   const esc = (s) => SB.ui.esc(String(s ?? ''));
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
 
   const state = { confs: null, teams: new Map(), ranks: null, at: 0, loading: false, error: null };
   const games = { weeks: new Map(), post: [], at: 0, loading: false, error: null, season: null };
@@ -158,7 +158,7 @@
     if (!first && Date.now() - games.at < LIVE_MS) return;
     games.loading = true;
     try {
-      const year = SB.api.currentSeason ? SB.api.currentSeason('ncaaf') : new Date().getFullYear();
+      const year = SB.api.currentSeason('ncaaf');
       // The first time, every week; after that, only weeks with games still to finish.
       const todo = first ? Array.from({ length: WEEKS }, (_, i) => i + 1) : [...games.weeks].filter(([, list]) => list.some((g) => g.state !== 'post')).map(([w]) => w);
       // The postseason (since Dec 6): ESPN lists every bowl and playoff game in one

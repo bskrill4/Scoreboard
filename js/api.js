@@ -144,6 +144,9 @@
     return res.json();
   }
 
+  // A failed read below is given up on for this long, then asked for again.
+  const RETRY_AFTER = 5 * 60e3;
+
   // Career triple-doubles per athlete (NBA or college), fetched once on first ask.
   // undefined = not asked yet / loading, null = unavailable, number = count.
   const careerTD = new Map();
@@ -156,7 +159,10 @@
           for (const c of data.splits?.categories || []) for (const s of c.stats || []) if (s.name === 'tripleDouble') n = s.value || 0;
           careerTD.set(id, n);
         })
-        .catch(() => careerTD.set(id, null));
+        .catch(() => {
+          careerTD.set(id, null);
+          setTimeout(() => careerTD.delete(id), RETRY_AFTER);
+        });
     }
     return careerTD.get(id);
   }
@@ -170,7 +176,10 @@
       rosters.set(key, undefined);
       getJSON(`${LEAGUES[league].site}/teams/${teamId}/roster`)
         .then((d) => rosters.set(key, d.athletes || []))
-        .catch(() => rosters.set(key, []));
+        .catch(() => {
+          rosters.set(key, []);
+          setTimeout(() => rosters.delete(key), RETRY_AFTER);
+        });
     }
     return rosters.get(key);
   }
@@ -215,6 +224,8 @@
       return schedules.get(key);
     },
     leagues: Object.keys(LEAGUES),
+    getJSON,
+    currentSeason,
     tripleDoubles,
     roster,
 

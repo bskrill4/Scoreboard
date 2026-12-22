@@ -26,7 +26,7 @@
   // ---------- the games ----------
   const cache = new Map(); // sport -> { at, day, games, loading, error }
   const FRESH_MS = 60e3;
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
   function parse(e) {
     const c = e.competitions?.[0] || {};
     const side = (h) => {

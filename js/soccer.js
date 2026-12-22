@@ -981,6 +981,8 @@
       }
     return out;
   }
+  // Whether any of a day's scores (the leagues switched on) are still to load.
+  const pending = (d, isOn = () => true) => LEAGUES.some((l) => isOn(l.id) && !data.has(`${l.id}:${d}`));
   // The board filter for a soccer match: team names, the competition, or "soccer".
   const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').trim();
   function matches(terms, g) {
@@ -1538,6 +1540,7 @@
     render,
     load,
     boardModels,
+    pending,
     boardTileHTML,
     boardHeroHTML,
     barHTML,

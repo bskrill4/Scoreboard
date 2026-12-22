@@ -49,7 +49,14 @@ jobs:
   log:
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    env:
+      # Through the environment, never pasted into a command: it's typed in by hand.
+      HOURS: ${{ inputs.hours || '5.4' }}
     steps:
+      - name: Check the hours
+        run: |
+          if ! [[ "$HOURS" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then echo 'hours must be a number, like 5.4'; exit 1; fi
+
       - name: Check out the board
         uses: actions/checkout@v4
         with:
@@ -89,7 +96,7 @@ jobs:
         working-directory: tools/logger
         env:
           LEDGER_WORKTREE: ${{ runner.temp }}/ledger-branch
-        run: node run.mjs --ledger "$RUNNER_TEMP/ledger/ledger.json" --profile "$RUNNER_TEMP/profile" --watch --hours "${{ inputs.hours || '5.4' }}" --push-every 10 --push-cmd "node push.mjs" --chain "$RUNNER_TEMP/chain"
+        run: node run.mjs --ledger "$RUNNER_TEMP/ledger/ledger.json" --profile "$RUNNER_TEMP/profile" --watch --hours "$HOURS" --push-every 10 --push-cmd "node push.mjs" --chain "$RUNNER_TEMP/chain"
 
       # Only localStorage is worth keeping; the HTTP and code caches would bloat every saved copy.
       - name: Trim the browser profile
@@ -118,4 +125,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ ! -f "$RUNNER_TEMP/chain" ]; then echo 'no hand-over asked for; the cron triggers restart the chain'; exit 0; fi
-          gh workflow run ledger.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" -f hours="${{ inputs.hours || '5.4' }}"
+          gh workflow run ledger.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" -f hours="$HOURS"

@@ -45,24 +45,32 @@
   }
 
   // ---------- entering and leaving ----------
+  let entry = 0; // counts entries, so an interrupted one can tell
   async function enter(id) {
     if (phase !== 'off') return;
     phase = 'entering';
     focusId = id;
+    // exit() can run while this waits (another view opened): stop there then,
+    // or the page would end up in focus mode with focus off.
+    const my = ++entry;
+    const cut = () => phase !== 'entering' || entry !== my;
     // Focus is the whole screen: open drawers close first (the page takes
     // their space back), then the board clears.
     if (SB.player?.isOpen()) await SB.player.close();
+    if (cut()) return;
     onChange(id); // pin it (it's already the top game, so nothing moves)
     const body = document.body;
     body.classList.add('focus-out');
     if (!reduced()) await wait(OUT_MS);
+    if (cut()) return;
     await transition(() => {
+      if (cut()) return;
       body.classList.remove('focus-out');
       body.classList.add('focus-mode');
       window.scrollTo(0, 0);
       build();
     });
-    if (phase !== 'entering') return;
+    if (cut()) return;
     phase = 'on';
     for (const s of sides) s.classList.add('in');
     onChange(id); // redraw the card with "Exit focus"
@@ -80,7 +88,7 @@
       if (!reduced()) await wait(PANELS_OUT_MS);
     }
     await transition(() => {
-      body.classList.remove('focus-mode');
+      body.classList.remove('focus-out', 'focus-mode');
       body.classList.add('focus-back');
       for (const s of sides || []) s.remove();
       sides = null;
@@ -458,8 +466,9 @@
 
   // ---------- Defense ----------
   function defense({ g }) {
-    const v2 = SB.impact?.version?.() === 2;
-    const dv = (p) => (v2 ? p.defBonesN : p.defBones) || 0;
+    // The metric that's on (js/engine.js): BONES, the first MOUSSA, SPENCER, MOUSSA.
+    const field = { 1: 'defBones', 2: 'defBonesN', 3: 'defN3', 4: 'defN4' }[SB.impact.version()] || 'defBones';
+    const dv = (p) => p[field] || 0;
     const list = (g.players || []).filter((p) => p.played).sort((a, b) => dv(b) - dv(a));
     if (!list.length) return empty('Fills in at tip-off');
     const top = list.slice(0, 5);

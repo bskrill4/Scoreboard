@@ -567,10 +567,13 @@
     if (posMap) return posMap;
     try {
       const c = JSON.parse(localStorage.getItem(POS_KEY) || 'null');
-      if (c && Date.now() - c.t < 86400000) return (posMap = c.map);
+      if (c && Object.keys(c.map || {}).length && Date.now() - c.t < 86400000) return (posMap = c.map);
     } catch (e) {}
     const map = {};
-    const lists = await Promise.all(teamIds.map((t) => SB.api.teamRoster(t, 'nba').catch(() => [])));
+    const lists = await Promise.all(teamIds.map((t) => SB.api.teamRoster(t, 'nba').catch(() => null)));
+    // A rank among some of the teams would be wrong: no positions this time, and
+    // nothing saved, so the next drawer asks again for the rosters that failed.
+    if (!lists.length || lists.includes(null)) return null;
     for (const list of lists) for (const a of list) if (a?.id) map[String(a.id)] = posGroup(a.position?.abbreviation);
     try {
       localStorage.setItem(POS_KEY, JSON.stringify({ t: Date.now(), map }));
@@ -600,7 +603,7 @@
       st.rank = { error: true };
       return draw(pane);
     }
-    const pos = await positions([...SB.season.teams().keys()]).catch(() => ({}));
+    const pos = await positions([...SB.season.teams().keys()]).catch(() => null);
     if (pane.token !== my) return;
     st.rank = { ready: true, pos };
     draw(pane);
@@ -611,7 +614,7 @@
   let totalsMemo = { key: '', v: null };
   function seasonTotals() {
     const v = SB.impact.version();
-    const key = `${v}|${SB.impact.floorOn()}|${SB.season.teams().size}`;
+    const key = `${v}|${SB.impact.floorOn()}|${SB.season.stamp()}`;
     if (totalsMemo.key !== key) totalsMemo = { key, v: SB.season.totals(v) };
     return totalsMemo.v;
   }
@@ -632,7 +635,7 @@
     const [nr, nn] = at(list);
     const team = list.filter((p) => p.teamId === me.teamId);
     const [tr, tn] = at(team);
-    const g = r.pos[me.id] || posGroup(st.info.posAbbr);
+    const g = r.pos ? r.pos[me.id] || posGroup(st.info.posAbbr) : null; // null: the rosters didn't all load
     const grp = g ? list.filter((p) => (r.pos[p.id] || (p === me ? g : null)) === g) : null;
     const [pr, pn] = grp ? at(grp) : [null, null];
     const tot = me.imp * 100;

@@ -80,7 +80,7 @@ function todayReport(data, day) {
     lines.push(`  ${p.away}@${p.home} tip ${hhmm(p.t)}: SPENCER ${p[p.side] || p.side} ${p.conf} read ${hhmm(p.injAt)}; BONES ${others[0]}; MOUSSA ${others[1]}; injuries read ${hhmm(inj?.at)}${p.won != null ? (p.won ? ' won' : ' lost') : ''}`);
   }
   for (const [k, b] of Object.entries(data['sb.bestBets'] || {}).filter(([k]) => k.startsWith(day)).sort())
-    lines.push(`  bet ${k}: ${b.abbr} ${b.ml > 0 ? '+' : ''}${b.ml} read ${hhmm(b.at)} lock ${hhmm(b.lock)}${b.first ? `; first ${b.first.abbr} ${b.first.ml > 0 ? '+' : ''}${b.first.ml} at ${hhmm(b.first.at)}` : ''}${b.won != null ? (b.won ? ' won' : ' lost') : ''}`);
+    lines.push(b.none ? `  bet ${k}: no edge left, no bet (was ${b.abbr}), read ${hhmm(b.at)} lock ${hhmm(b.lock)}` : `  bet ${k}: ${b.abbr} ${b.ml > 0 ? '+' : ''}${b.ml} read ${hhmm(b.at)} lock ${hhmm(b.lock)}${b.first ? `; first ${b.first.abbr} ${b.first.ml > 0 ? '+' : ''}${b.first.ml} at ${hhmm(b.first.at)}` : ''}${b.push ? ' push' : b.won != null ? (b.won ? ' won' : ' lost') : ''}`);
   return lines.join('\n');
 }
 

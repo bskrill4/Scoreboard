@@ -57,8 +57,9 @@
   const hooks = () => (SB.ledgerHooks = SB.ledgerHooks || {});
 
   const isObj = (x) => !!x && typeof x === 'object';
+  const settled = (x) => x.won != null || x.push === true; // push: a tied game's bet
   // The copy that knows more: settled beats open, then a closing price, then more fields.
-  const known = (x) => (isObj(x) ? (x.won != null ? 100 : 0) + (x.close != null ? 10 : 0) + Object.keys(x).length : 0);
+  const known = (x) => (isObj(x) ? (settled(x) ? 100 : 0) + (x.close != null ? 10 : 0) + Object.keys(x).length : 0);
   // When the entry was last read before its lock.
   // A pick read at or after its scheduled start (a board still showing the game "pre",
   // or one waking up the next morning) ranks below any reading from before: it can't
@@ -69,14 +70,14 @@
     return !x.at && x.injAt && x.t && r >= x.t ? -1 : r;
   };
   const sameCall = (a, b) => a.side === b.side && (a.id == null || b.id == null || String(a.id) === String(b.id));
-  const SETTLED = ['won', 'close', 'final'];
+  const SETTLED = ['won', 'push', 'close', 'final'];
   function entry(local, saved) {
     if (!isObj(saved)) return local;
     if (!isObj(local)) return saved;
     const [fl, fs] = [fresh(local), fresh(saved)];
     if (fl !== fs) {
       const [newer, older] = fl > fs ? [local, saved] : [saved, local];
-      if (older.won != null && newer.won == null && sameCall(newer, older)) {
+      if (settled(older) && !settled(newer) && !newer.none && sameCall(newer, older)) {
         const out = { ...newer };
         for (const f of SETTLED) if (older[f] != null && out[f] == null) out[f] = older[f];
         return out;

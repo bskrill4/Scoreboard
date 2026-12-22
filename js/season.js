@@ -85,9 +85,34 @@
     let drawnVer = null; // the metric on the page
 
     // ---------- data ----------
-    async function load() {
-      state.status = 'loading';
-      draw();
+    // Loaded once, then again when the day turns or after RELOAD_MS (the board stays
+    // open for days); a failed load is tried again after RETRY_MS. A reload keeps the
+    // page as it is and adds the games finished since.
+    const RELOAD_MS = 3 * 36e5;
+    const RETRY_MS = 60e3;
+    let loadP = null; // the load under way
+    let loadedAt = 0;
+    let loadedDay = '';
+    let failedAt = 0;
+    function due() {
+      if (loadP) return false;
+      if (state.status === 'idle') return true;
+      if (Date.now() - failedAt < RETRY_MS) return false;
+      return state.status === 'error' || loadedDay !== SB.days.today() || Date.now() - loadedAt > RELOAD_MS;
+    }
+    function load() {
+      loadP ||= doLoad().finally(() => (loadP = null));
+      return loadP;
+    }
+    async function doLoad() {
+      const first = state.status !== 'done';
+      const today = SB.days.today();
+      const games = [];
+      if (first) {
+        state.status = 'loading';
+        state.loaded = 0;
+        draw();
+      }
       try {
         const boards = await Promise.all(seasonMonths(cfg.startMonth).map((m) => SB.api.scoreboardMonth(m, cfg.league)));
         const seen = new Set();
@@ -95,7 +120,7 @@
           for (const e of b.events || []) {
             if (seen.has(e.id) || e.season?.slug !== 'regular-season' || SB.api.isCupFinal(e) || e.status?.type?.state !== 'post') continue; // the Cup final isn't a season game (T46)
             seen.add(e.id);
-            state.games.push({ id: e.id, t: Date.parse(e.date) });
+            games.push({ id: e.id, t: Date.parse(e.date) });
             for (const c of e.competitions?.[0]?.competitors || []) {
               const t = c.team || {};
               state.teams.set(String(t.id), {
@@ -107,27 +132,34 @@
             }
           }
         }
-        state.games.sort((a, b) => a.t - b.t);
+        games.sort((a, b) => a.t - b.t);
+        state.games = games;
       } catch (e) {
-        state.status = 'error';
+        failedAt = Date.now();
+        if (first) state.status = 'error';
         return draw();
       }
       if (cfg.prepare) cfg.prepare([...state.teams.keys()]).then(schedule); // positions, in the background
 
-      const queue = state.games.slice();
+      let missed = 0;
+      const queue = first ? games.slice() : games.filter((g) => !state.results.has(g.id));
       async function worker() {
         while (queue.length) {
           const g = queue.shift();
           try {
             const out = await SB.player.finalPlayers(g.id, cfg.league);
             if (out) state.results.set(g.id, { t: g.t, players: out });
-          } catch (e) {} // a game that won't load is left out
-          state.loaded++;
+          } catch (e) {
+            missed++; // left out for now
+          }
+          if (first) state.loaded++;
           schedule();
         }
       }
       await Promise.all(Array.from({ length: CONCURRENCY }, worker));
       state.status = 'done';
+      loadedDay = today;
+      loadedAt = Date.now() - (missed ? RELOAD_MS - 10 * 60e3 : 0); // a game that failed: again in 10 minutes
       draw();
     }
 
@@ -631,8 +663,8 @@
         root = document.getElementById(cfg.rootId);
         bind();
       }
-      if (state.status === 'idle') load();
-      else if (dirty || !root.querySelector('.ss-chart-slot')) draw();
+      if (due()) load();
+      if (dirty || !root.querySelector('.ss-chart-slot')) draw();
     }
 
     // Redraw after a setting changes (the game floor), now or when next shown.
@@ -643,13 +675,13 @@
     }
 
     // For the player drawer (js/player.js): the season so far, loading it
-    // first if the page was never opened (progress(loaded, total) while it
+    // first if the page was never opened or it's out of date (progress(loaded, total) while it
     // does), and every player's totals under BONES (1) or MOUSSA (2).
     function standings(progress) {
-      if (state.status === 'idle') load();
+      if (due()) load();
       return new Promise((resolve) => {
         const check = () => {
-          if (state.status === 'done' || state.status === 'error') return resolve(state.status === 'done');
+          if (!loadP) return resolve(state.status === 'done');
           if (progress) progress(state.loaded, state.games.length);
           setTimeout(check, 400);
         };
@@ -658,7 +690,10 @@
     }
     const totals = (v) => SB.impact.withVersion(v, aggregate);
 
-    return { render, refresh, standings, totals, teams: () => state.teams };
+    // Changes when more games are in: for views that keep totals.
+    const stamp = () => `${loadedAt}|${state.results.size}`;
+
+    return { render, refresh, standings, totals, due, stamp, teams: () => state.teams };
   }
 
   // ---------- NBA ----------

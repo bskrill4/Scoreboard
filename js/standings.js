@@ -78,7 +78,7 @@
   const fix1 = (x) => (Number.isFinite(x) ? x.toFixed(1) : '–');
   const pct3 = (x) => (Number.isFinite(x) ? x.toFixed(3).replace(/^0/, '') : '–');
   const pct0 = (x) => `${Math.round(x * 100)}%`;
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
 
   // ---------- ESPN: standings and injuries ----------
   function entry(e) {
@@ -268,7 +268,7 @@
   // Kept in memory only (nothing saved).
   const RUNS = 1000;
   const OUT_DAYS = 14; // an Out player without a return date
-  const proj = { day: null, sched: null, loading: false, error: null, byV: {} };
+  const proj = { retryAt: 0, day: null, sched: null, loading: false, error: null, byV: {} };
   // mulberry32: a small seeded random number generator.
   const rng = (seed) => () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -464,13 +464,14 @@
   }
   async function loadProjection() {
     const today = SB.days.today();
-    if (proj.loading || (proj.day === today && proj.sched)) return;
+    if (proj.loading || Date.now() < proj.retryAt || (proj.day === today && proj.sched)) return;
     proj.loading = true;
     try {
       const sched = await scheduleLeft(today);
       Object.assign(proj, { day: today, sched, byV: {}, error: null });
     } catch (e) {
       proj.error = 'Couldn’t load the rest of the schedule.';
+      proj.retryAt = Date.now() + 30e3; // the page asks again on every tick
     }
     proj.loading = false;
     draw();
