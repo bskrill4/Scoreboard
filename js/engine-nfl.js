@@ -365,7 +365,9 @@
             const into = (nEl - REG_GAME) % OT;
             const left = nEl < REG_GAME ? REG_GAME - nEl : into === 0 && home !== away ? 0 : OT - into;
             const st = (nx ? nx.start : p.end) || {};
-            wp = ours({ lead: home - away, down: st.down, dist: st.distance, ytg: st.yardsToEndzone, pos: st.possessionText, off: st.team?.id != null ? String(st.team.id) : null, left });
+            // A regulation snap still to come: the feed stamps a last-second kick 0:00.
+            const snap = (nx?.period?.number || period) <= 4 && (nx ? !/^end/i.test(nx.type?.text || '') : left > 0);
+            wp = ours({ lead: home - away, down: st.down, dist: st.distance, ytg: st.yardsToEndzone, pos: st.possessionText, off: st.team?.id != null ? String(st.team.id) : null, left, snap });
           }
         }
         if (wp == null || phantom[i]) wp = prevWP == null ? 0.5 : prevWP;

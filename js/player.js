@@ -25,7 +25,11 @@
   const CONCURRENCY = 4;
 
   // Keys: sb.final.v<N>.<league>.<event>.
-  const cacheKey = (eventId, league) => `${CACHE_PREFIX}${league}.${eventId}`;
+  // A sport whose own math changed gets a revision, so the others' games aren't
+  // downloaded again: sb.final.v<N>.<league>.r<rev>.<event>.
+  const LEAGUE_REV = { nfl: 2, nhl: 2 }; // 2: Dec 22, the last kick (N20) and hockey's leverage (I12)
+  const leaguePrefix = (league) => `${CACHE_PREFIX}${league}.${LEAGUE_REV[league] ? `r${LEAGUE_REV[league]}.` : ''}`;
+  const cacheKey = (eventId, league) => `${leaguePrefix(league)}${eventId}`;
   function cacheGet(eventId, league) {
     try {
       const s = localStorage.getItem(cacheKey(eventId, league));
@@ -45,7 +49,9 @@
     const stale = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith('sb.final.') && !k.startsWith(CACHE_PREFIX)) stale.push(k);
+      if (!k || !k.startsWith('sb.final.')) continue;
+      const old = Object.keys(LEAGUE_REV).some((l) => k.startsWith(`${CACHE_PREFIX}${l}.`) && !k.startsWith(leaguePrefix(l)));
+      if (old || !k.startsWith(CACHE_PREFIX)) stale.push(k);
     }
     stale.forEach((k) => localStorage.removeItem(k));
   } catch (e) {}

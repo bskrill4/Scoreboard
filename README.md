@@ -160,7 +160,8 @@ shooter for making them; college, which has no table yet: points scored − 1.08
 probability moves ~+5% on a make but only ~−2.4% on a miss and its rebound. Crediting makes and misses mostly measured
 opponents' shooting luck: Nov 16 had MIN +21.5 as a team on Portland's cold night, but by shot quality MIN allowed
 slightly above-average shots, −3.8), then is divided by √leverage, where leverage =
-4·wp·(1−wp)·√(game length ÷ time left) (1 = tied at tip-off). Clutch plays still count more, but a
+4·wp·(1−wp)·√(game length ÷ time left) (1 = tied at tip-off; hockey, since Dec 22, uses its own model's answer: what a
+goal is worth then against one at 0-0 at the start, I12). Clutch plays still count more, but a
 blowout or a heavy underdog's game isn't starved. Two feed corrections (Impact only; WPA is untouched):
 a **free-throw trip** (foul through last free throw) counts as one unit, split between the fouler (charged)
 and the shooter (credited) for its expected value, plus the shooter's makes above or below it, since the
@@ -994,7 +995,8 @@ starts from expected points:
   the pre-game line (margin + QB, from the pick) × the share of the game left, over a spread of 19.5 × √(share left +
   0.0053). It beats ESPN's feed on every snap of both seasons (+0.003 / +0.018 log-loss), so js/engine-nfl.js uses it
   for every NFL game with a pick: the chart, the index's tension, swings and crunch time, and football BONES credits.
-  A game without a pick, and college football, keep ESPN's. Timeouts and quarter ends don't move it.
+  A game without a pick, and college football, keep ESPN's. Timeouts and quarter ends don't move it. Down 1-3 with the
+  ball inside 20 seconds, the chance is the field goal's from there (N20, since Dec 22; `lastKick`).
 - **Weeks ahead** (N06; `runAhead`, `ahead`): the QB layer for the season projection, each week a cut and every game
   after it predicted, graded by horizon. Knowing who starts helps at every horizon; guessing doesn't, so the
   projection names the starter for a team's next game only and uses its usual starter after that.
