@@ -43,6 +43,7 @@
   let holdAt = null;
   let heroId = null;
   let pinnedId = null;
+  const isSoccerId = (id) => /^s\d/.test(id || ''); // soccer matches' board ids (js/soccer.js boardModels)
   let prevOrder = [];
   let loaded = false;
   let chimeDay = null; // the day the last tick showed, so a day switch doesn't chime
@@ -579,14 +580,16 @@
     }
     prevOrder = order;
 
-    if (pinnedId && !byId.has(pinnedId)) pinnedId = null;
+    // A soccer pin waits for its day's scores, which load after the board's (showGame).
+    const waiting = isSoccerId(pinnedId) && !byId.has(pinnedId) && SB.soccer?.pending(loadedDay, (id) => !hiddenLeagues.has(id));
+    if (pinnedId && !byId.has(pinnedId) && !waiting) pinnedId = null;
     if (keep) {
       order = order.filter((id) => keep(byId.get(id)));
       filterHeroId = pinnedId && order.includes(pinnedId) ? pinnedId : pickTop(order.map((id) => byId.get(id)), byId.get(filterHeroId));
       return [filterHeroId, ...order.filter((id) => id !== filterHeroId)].filter(Boolean).map((id) => byId.get(id));
     }
     filterHeroId = null;
-    if (pinnedId) heroId = pinnedId;
+    if (pinnedId && !waiting) heroId = pinnedId;
     else heroId = pickTop(order.map((id) => byId.get(id)), byId.get(heroId));
     return [heroId, ...order.filter((id) => id !== heroId)].filter(Boolean).map((id) => byId.get(id));
   }
@@ -870,7 +873,7 @@
     // A pinned college basketball game between two unranked teams isn't on
     // ESPN's default slate at all: look it up on the full Division I scoreboard.
     // (College football already asks for all of FBS, so it's in `next`.)
-    if (any && pinnedId && !next.some((ev) => ev.id === pinnedId)) {
+    if (any && pinnedId && !isSoccerId(pinnedId) && !next.some((ev) => ev.id === pinnedId)) {
       try {
         const all = await SB.api.scoreboard(day, 'ncaam', true);
         const ev = (all.events || []).find((e) => e.id === pinnedId);
@@ -970,10 +973,14 @@
           if (ev._league === 'nba') noteFavorite(ev.id, sum);
           const inj = SB.bones.injuries(sum);
           inj.at = Date.now(); // when this report was read: stamped on the picks it locks
-          pregame.get(ev.id).inj = inj;
+          // The entry is gone if the day changed while this loaded (forgetOldGames).
+          const entry = pregame.get(ev.id);
+          if (!entry) continue;
+          entry.inj = inj;
           changed = true;
         } catch (e) {
-          pregame.get(ev.id).at = Date.now() - PREGAME_EVERY + 60e3; // try again in a minute
+          const entry = pregame.get(ev.id);
+          if (entry) entry.at = Date.now() - PREGAME_EVERY + 60e3; // try again in a minute
         }
       }
     };
@@ -1132,22 +1139,28 @@
     }
   }
 
+  async function pollPass() {
+    if (syncDay()) lastBoard = 0; // 6am rollover (or first load)
+    else drawDays(); // relabel at 6am ("Tomorrow" becomes "Today")
+    // In a background tab, keep polling (slower) so top-game alerts still fire.
+    // Chrome also slows a hidden tab's timers to about once a minute.
+    const hidden = document.hidden;
+    if (hidden && !(SB.alerts.isOn() && Date.now() - lastHidden >= HIDDEN_EVERY)) return;
+    if (hidden) lastHidden = Date.now();
+    if (!replay ? Date.now() - lastBoard >= SCOREBOARD_EVERY : !events.length) {
+      await pollScoreboard();
+      lastBoard = Date.now();
+    }
+    await pollSummaries();
+    await pollPregame();
+    if (hidden) tick(); // the render loop may be throttled; this is what fires an alert
+  }
   async function pollLoop() {
     for (;;) {
-      if (syncDay()) lastBoard = 0; // 6am rollover (or first load)
-      else drawDays(); // relabel at 6am ("Tomorrow" becomes "Today")
-      // In a background tab, keep polling (slower) so top-game alerts still fire.
-      // Chrome also slows a hidden tab's timers to about once a minute.
-      const hidden = document.hidden;
-      if (!hidden || (SB.alerts.isOn() && Date.now() - lastHidden >= HIDDEN_EVERY)) {
-        if (hidden) lastHidden = Date.now();
-        if (!replay ? Date.now() - lastBoard >= SCOREBOARD_EVERY : !events.length) {
-          await pollScoreboard();
-          lastBoard = Date.now();
-        }
-        await pollSummaries();
-        await pollPregame();
-        if (hidden) tick(); // the render loop may be throttled; this is what fires an alert
+      try {
+        await pollPass();
+      } catch (e) {
+        console.error(e); // one bad pass mustn't stop the board
       }
       await new Promise((r) => setTimeout(r, 2000));
     }
@@ -1377,7 +1390,8 @@
     });
     // A banner's "Go to game" (or its notification) moves that game to the top spot, like clicking its card.
     SB.banners.onPick = (id) => {
-      if (!events.some((ev) => ev.id === id)) return;
+      // Soccer matches aren't in events: they join the board in tick().
+      if (!events.some((ev) => ev.id === id) && !(isSoccerId(id) && SB.soccer?.findMatch(id))) return;
       if (location.hash && view() !== 'board') location.hash = '';
       pinnedId = id;
       tick(true);
@@ -1579,12 +1593,17 @@
     lastBoard = 0;
     tick();
   });
-  for (const league of SB.api.leagues) {
+  // A star list that fails to load is asked for again: after a minute, then
+  // twice as long each time, up to 10 minutes.
+  const loadStars = (league, wait = 60e3) =>
     SB.api
       .stars(league)
       .then((m) => m.forEach((v, k) => stars.set(k, v)))
-      .catch((e) => console.warn('No star list for', league, e));
-  }
+      .catch((e) => {
+        console.warn('No star list for', league, e);
+        setTimeout(() => loadStars(league, Math.min(10 * 60e3, wait * 2)), wait);
+      });
+  for (const league of SB.api.leagues) loadStars(league);
   pollLoop();
 
   // ---------- the logger: ?logger (tools/logger, since Dec 6) ----------

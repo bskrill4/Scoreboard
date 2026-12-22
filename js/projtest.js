@@ -31,7 +31,7 @@
 // printed to the console.
 (function () {
   const SB = (window.SB = window.SB || {});
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
   const SITE = 'https://site.api.espn.com/apis/site/v2/sports';
   const ymd = (s) => String(s).replace(/-/g, '').slice(0, 8);
   const months = (y0, m0, y1, m1) => {

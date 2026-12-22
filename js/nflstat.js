@@ -27,7 +27,7 @@
 (function () {
   const SB = (window.SB = window.SB || {});
   const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
   const WEEKS = 18;
   const POOL = 6; // summaries fetched at once
 
@@ -604,7 +604,7 @@
   // one: each season graded with an EP surface it didn't build), both baselines
   // and the EPA variants, scales fit on the other season.
   async function run(opts = {}) {
-    const year = opts.year ?? (SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear());
+    const year = opts.year ?? SB.api.currentSeason('nfl');
     const [cur, last] = await Promise.all([loadSeason(year, opts.onProgress), loadSeason(year - 1, opts.onProgress)]);
     const epLast = fitEP(last);
     const epCur = fitEP(cur);
@@ -720,7 +720,7 @@
     return { n: rows.length, games: G.length, mean: mean((i) => i), lo: bs[Math.floor(B * 0.05)], hi: bs[Math.floor(B * 0.95)] };
   }
   async function runAhead(opts = {}) {
-    const year = opts.year ?? (SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear());
+    const year = opts.year ?? SB.api.currentSeason('nfl');
     const [cur, last, before] = await Promise.all([loadSeason(year, opts.onProgress), loadSeason(year - 1, opts.onProgress), loadSeason(year - 2, opts.onProgress)]);
     const epLast = fitEP(last);
     const epCur = fitEP(cur);
@@ -806,7 +806,7 @@
     return x == null || y == null ? null : x / (x + y);
   };
 
-  const live = { weeks: new Map(), at: 0, busy: null, error: null, seasonAt: 0 };
+  const live = { weeks: new Map(), at: 0, retryAt: 0, busy: null, error: null, seasonAt: 0 };
   // Predict a week: { week, games: [{ id, t, home, away, state, hs, as, qbH, qbA, pHome, market, spread }] }.
   async function predictWeek(year, W) {
     if (Date.now() - live.seasonAt > 6 * 36e5) {
@@ -948,7 +948,7 @@
     return { prm, ll: best };
   }
   async function runWP(opts = {}) {
-    const year = opts.year ?? (SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear());
+    const year = opts.year ?? SB.api.currentSeason('nfl');
     const [cur, last, before] = await Promise.all([loadSeason(year), loadSeason(year - 1), loadSeason(year - 2)]);
     const eps = { cur: fitEP(last).ep, last: fitEP(cur).ep }; // each season's EP from the other
     // Pre-game lines: margin + QB (N04/N07), each week from the weeks before (week 4 on).
@@ -1088,7 +1088,7 @@
   // from the weeks before (week 4 on). Correlations, and their difference
   // bootstrapped by game.
   async function runPre(opts = {}) {
-    const year = opts.year ?? (SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear());
+    const year = opts.year ?? SB.api.currentSeason('nfl');
     const prior = opts.recordPrior ?? 3;
     const [cur, last, before] = await Promise.all([loadSeason(year), loadSeason(year - 1), loadSeason(year - 2)]);
     const out = {};
@@ -1443,10 +1443,16 @@
     if (live.busy) return live.busy;
     live.busy = (async () => {
       try {
-        const year = SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear();
+        const year = SB.api.currentSeason('nfl');
         const now = await getJSON(`${SITE}/scoreboard`);
         const cw = now.season?.type === 2 ? now.week?.number : null;
-        if (!cw) return;
+        if (!cw) {
+          // The playoffs or the off-season: there's nothing to pick, and that counts
+          // as read (at 0 means "not read yet" to tick() and the logger).
+          live.at = Date.now();
+          live.error = null;
+          return;
+        }
         // Last week (to settle its last picks), this week and the next.
         const wks = [cw];
         if (cw > 1) wks.unshift(cw - 1);
@@ -1461,6 +1467,7 @@
         SB.boneZone?.bets?.trackNfl?.(); // the slate's NFL best bet (js/bonezone.js)
       } catch (e) {
         live.error = 'Couldn’t read this week’s games for the picks.';
+        live.retryAt = Date.now() + 60e3;
       } finally {
         live.busy = null;
         SB.standings?.redraw?.();
@@ -1471,7 +1478,7 @@
   // From the app's loop: every 3 hours, every 30 minutes in the 6 hours before a
   // kickoff, every 10 in the last hour (the injury report and depth chart move).
   function tick() {
-    if (live.busy) return;
+    if (live.busy || Date.now() < live.retryAt) return;
     const next = Math.min(...[...live.weeks.values()].flatMap((w) => w.games.filter((g) => g.state === 'pre' && g.t > Date.now()).map((g) => g.t)));
     const to = next - Date.now();
     const every = !Number.isFinite(to) ? 3 * 36e5 : to < 36e5 ? 10 * 60e3 : to < 6 * 36e5 ? 30 * 60e3 : 3 * 36e5;
@@ -1520,7 +1527,7 @@
       );
   }
   function ensure() {
-    if (!live.at && !live.busy) refresh();
+    if (!live.at && !live.busy && Date.now() >= live.retryAt) refresh();
   }
 
   // ---------- Rankings › NFL QBs ----------

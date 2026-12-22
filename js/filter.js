@@ -57,7 +57,10 @@
         rosters.set(key, list.map((a) => a.displayName || a.fullName || ''));
         onLoad();
       })
-      .catch(() => rosters.set(key, []));
+      .catch(() => {
+        rosters.set(key, []);
+        setTimeout(() => rosters.delete(key), 5 * 60e3); // then ask again
+      });
     return null;
   }
 

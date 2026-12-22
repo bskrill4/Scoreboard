@@ -360,7 +360,8 @@
   // ---------- best-bet tracker (since Nov 25) ----------
   // Each night's best bet per metric, capped and uncapped, kept in this browser
   // ('sb.bestBets'), settled at the final. Key: night|metric|c (capped) or u.
-  // { id, side, ml, p, ev, t, abbr, lock, at, close?, won? }
+  // { id, side, ml, p, ev, t, abbr, lock, at, close?, won?, push?, none? } (push: a tie;
+  // none: the edge was gone before the lock, so there's no bet)
   // Since Nov 28 a night's bets lock together at its FIRST tip (lock), not each at
   // its own game's: until then each forecast read (and the board's own refresh,
   // refreshBets) may replace them as lines move; after it, nothing changes, and a
@@ -378,12 +379,29 @@
       localStorage.setItem(BETS_KEY, JSON.stringify(tracked));
     } catch (e) {}
   };
+  // A later read found no bet with a positive return: the slot's earlier bet, still
+  // open to change, is marked 'no bet' (none) rather than locking as one the model no
+  // longer makes. Marked, not deleted: the ledger's merge would bring it back from
+  // another copy (js/ledger.js). Its game's price must have been read this time; an
+  // unpriced game says nothing about the edge. A later edge replaces the mark.
+  function dropBet(key, lock, now, pricedIds) {
+    const cur = tracked[key];
+    if (!cur || cur.none || !(now < lock) || (cur.lock ?? cur.t) <= now || !pricedIds.has(String(cur.id))) return;
+    tracked[key] = { ...cur, none: true, at: now, lock };
+  }
   function trackBets(games) {
     const now = Date.now();
+    const priced = games.filter((g) => g.ml);
+    const night = priced.map((g) => SB.days.dayOf(g.t)).sort()[0];
+    const tonight = priced.filter((g) => SB.days.dayOf(g.t) === night);
+    const nightLock = games.firstTip?.[night] ?? Math.min(...tonight.map((g) => g.t));
     for (const v of ZONE)
       for (const [tag, cap] of [['c', EDGE_CAP], ['u', Infinity]]) {
         const b = bestBet(games, v, cap);
-        if (!b || !(b.ev > 0)) continue;
+        if (!b || !(b.ev > 0)) {
+          dropBet(`${night}|${v}|${tag}`, nightLock, now, new Set(tonight.filter((g) => g.calls[v]).map((g) => String(g.id))));
+          continue;
+        }
         const lock = games.firstTip?.[b.night] ?? b.g.t;
         if (now >= lock) continue; // the night's first game has tipped: its bets are locked
         const key = `${b.night}|${v}|${tag}`;
@@ -429,15 +447,22 @@
     const weeks = SB.nflStat?.live?.weeks;
     return weeks ? [...weeks.values()].flatMap((w) => w.games) : [];
   }
-  function nflBest(cap = EDGE_CAP) {
+  // The next day of kickoffs with prices: { day, lock (its first kickoff), priced }.
+  function nflSlate() {
     const now = Date.now();
     const games = nflGames();
     const priced = games.filter((g) => g.state === 'pre' && g.t > now && g.pHome != null && g.mlH != null && g.mlA != null);
     if (!priced.length) return null;
     const day = priced.map((g) => SB.days.dayOf(g.t)).sort()[0];
     const lock = Math.min(...games.filter((g) => SB.days.dayOf(g.t) === day).map((g) => g.t));
+    return { day, lock, priced: priced.filter((g) => SB.days.dayOf(g.t) === day) };
+  }
+  function nflBest(cap = EDGE_CAP) {
+    const slate = nflSlate();
+    if (!slate) return null;
+    const { day, lock, priced } = slate;
     let best = null;
-    for (const g of priced.filter((x) => SB.days.dayOf(x.t) === day))
+    for (const g of priced)
       for (const side of ['home', 'away']) {
         const p = side === 'home' ? g.pHome : 1 - g.pHome;
         const ml = side === 'home' ? g.mlH : g.mlA;
@@ -449,8 +474,10 @@
   }
   function trackNfl() {
     const now = Date.now();
+    const slate = nflSlate();
     for (const [tag, cap] of [['c', EDGE_CAP], ['u', Infinity]]) {
       const b = nflBest(cap);
+      if (slate && (!b || !(b.ev > 0))) dropBet(`${slate.day}|nfl|${tag}`, slate.lock, now, new Set(slate.priced.map((g) => String(g.id))));
       if (!b || !(b.ev > 0) || now >= b.lock) continue;
       const key = `${b.day}|nfl|${tag}`;
       if (tracked[key] && (tracked[key].lock ?? tracked[key].t) <= now) continue;
@@ -465,6 +492,7 @@
   function nflBetsHTML() {
     if (!SB.nflStat?.live) return '';
     if (!nflGames().length) {
+      if (SB.nflStat.live.at()) return `<div class="bz-bets"><h3>NFL best bet</h3><div class="bz-bet none"><em>NFL</em><span>No regular-season games this week.</span></div></div>`;
       SB.nflStat.live.ensure();
       return `<div class="bz-bets"><h3>NFL best bet</h3><div class="bz-bet none"><em>NFL</em><span>Reading the NFL lines, depth charts and injury reports…</span></div></div>`;
     }
@@ -482,7 +510,7 @@
   }
 
   async function settleBets() {
-    const open = Object.values(tracked).filter((b) => b.won == null && b.t < Date.now() - 4 * 36e5);
+    const open = Object.values(tracked).filter((b) => b.won == null && !b.push && !b.none && b.t < Date.now() - 4 * 36e5);
     const days = [...new Set(open.map((b) => `${SB.days.dayOf(b.t)}|${b.lg || 'nba'}`))];
     const boards = await Promise.all(days.map((d) => SB.api.scoreboard(d.split('|')[0], d.split('|')[1]).catch(() => null)));
     const winners = new Map();
@@ -490,13 +518,21 @@
       for (const e of bd?.events || []) {
         if (!e.status?.type?.completed) continue;
         const cs = e.competitions[0].competitors;
-        const w = cs.find((c) => c.winner) || cs.slice().sort((a, b) => Number(b.score) - Number(a.score))[0];
+        const w = cs.find((c) => c.winner);
+        const [x, y] = cs.map((c) => (c.score == null || c.score === '' ? NaN : Number(c.score)));
+        // No winner flagged: by the score. A tie (the NFL has them) is a push.
         if (w) winners.set(String(e.id), w.homeAway);
+        else if (x === y) winners.set(String(e.id), 'push');
+        else if (x > y || y > x) winners.set(String(e.id), cs[x > y ? 0 : 1].homeAway);
       }
-    for (const b of open) if (winners.has(String(b.id))) b.won = winners.get(String(b.id)) === b.side;
+    for (const b of open) {
+      const w = winners.get(String(b.id));
+      if (w === 'push') b.push = true; // the stake back: 0 units, outside the record
+      else if (w) b.won = w === b.side;
+    }
     // The closing price for each settled bet's side (the game summary's pick center
     // after the final), for closing line value.
-    const noClose = Object.values(tracked).filter((b) => b.won != null && b.close == null && !b.noClose);
+    const noClose = Object.values(tracked).filter((b) => (b.won != null || b.push) && b.close == null && !b.noClose);
     for (const b of noClose.slice(0, 12)) {
       try {
         const pc = ((await SB.api.summary(b.id, b.lg || 'nba'))?.pickcenter || [])[0];

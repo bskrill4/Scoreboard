@@ -52,7 +52,7 @@
     ['league', 'League'],
   ];
   const esc = (s) => SB.ui.esc(String(s ?? ''));
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
 
   const state = { confs: null, at: 0, loading: false, error: null };
   const games = { weeks: new Map(), week: null, at: 0, loading: false, error: null };
@@ -152,7 +152,7 @@
     if (!first && Date.now() - games.at < LIVE_MS) return;
     games.loading = true;
     try {
-      const year = SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear();
+      const year = SB.api.currentSeason('nfl');
       // This week: the scoreboard's own (or past the last week, the last).
       const now = await getJSON(`${SITE}/scoreboard`);
       let week = now.season?.type === 2 ? now.week?.number : now.season?.type > 2 ? WEEKS : 1;

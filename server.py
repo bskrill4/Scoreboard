@@ -40,7 +40,20 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path.split('?')[0] != '/ledger':
             return self.send_error(404)
-        n = int(self.headers.get('Content-Length') or 0)
+        # Only this page may write it: any other site open in the browser can send a
+        # POST here too. Its Origin gives it away, and so does the Host of a name
+        # pointed at this machine; JSON can't be sent across sites without asking.
+        host = (self.headers.get('Host') or '').lower()
+        origin = self.headers.get('Origin')
+        ctype = (self.headers.get('Content-Type') or '').split(';')[0].strip().lower()
+        if host not in HOSTS or (origin is not None and origin.lower() not in ORIGINS):
+            return self.send_error(403)
+        if ctype != 'application/json':
+            return self.send_error(415)
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            return self.send_error(400)
         if n <= 0 or n > LEDGER_MAX:
             return self.send_error(413)
         try:
@@ -59,6 +72,9 @@ class NoCacheHandler(http.server.SimpleHTTPRequestHandler):
 
 
 port = int(sys.argv[1]) if len(sys.argv) > 1 else 5173
+# The addresses this server answers to (a browser leaves port 80 out).
+HOSTS = {f'{h}:{port}' for h in ('localhost', '127.0.0.1')} | ({'localhost', '127.0.0.1'} if port == 80 else set())
+ORIGINS = {f'http://{h}' for h in HOSTS}
 handler = functools.partial(NoCacheHandler, directory=os.path.dirname(os.path.abspath(__file__)))
 # Localhost only: binding every interface would serve this folder (and .git) to the whole network.
 with http.server.ThreadingHTTPServer(('127.0.0.1', port), handler) as server:

@@ -25,16 +25,16 @@
   // match-to-match noise, which weigh the same at about 8 matches (1.2² / 0.4²).
   const SHRINK = 8;
   const MATCH_MIN = 95; // a match with stoppage time
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
 
-  const sched = { day: null, at: 0, games: null, loading: false, error: null };
+  const sched = { day: null, at: 0, retryAt: 0, games: null, loading: false, error: null };
   let memo = { key: null, out: null };
 
   // Every league match not finished yet: { home, away, live: { h, a, left } }.
   async function loadSchedule() {
     const today = SB.days.today();
     // Fixtures: once a day; matches today get their live scores every 2 minutes.
-    if (sched.loading || (sched.day === today && Date.now() - sched.at < 120e3)) return;
+    if (sched.loading || Date.now() < sched.retryAt || (sched.day === today && Date.now() - sched.at < 120e3)) return;
     sched.loading = true;
     try {
       const months = SB.proj.monthsTo(4);
@@ -61,7 +61,7 @@
       Object.assign(sched, { day: today, at: Date.now(), games, error: null });
     } catch (e) {
       sched.error = 'Couldn’t load the rest of the fixtures.';
-      sched.at = Date.now();
+      sched.retryAt = Date.now() + 30e3; // the redraw below asks again at once
     }
     sched.loading = false;
     SB.standings?.redraw?.();

@@ -115,7 +115,7 @@
     state.status = 'loading';
     draw();
     try {
-      const year = SB.api.currentSeason ? SB.api.currentSeason('nfl') : new Date().getFullYear();
+      const year = SB.api.currentSeason('nfl');
       const pos = state.pos;
       const data = await cfg().load(year);
       if (state.pos !== pos) {

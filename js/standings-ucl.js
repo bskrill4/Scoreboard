@@ -51,10 +51,10 @@
   const SHRINK = 8;
   const MATCH_MIN = 95;
   const ET = 1 / 3; // extra time: a third of a match's goals
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
   const esc = (s) => SB.ui.esc(String(s ?? ''));
 
-  const sched = { day: null, at: 0, games: null, all: null, loading: false, error: null };
+  const sched = { day: null, at: 0, retryAt: 0, games: null, all: null, loading: false, error: null };
   let memo = { key: null, out: null };
   let drawNo = 1; // the draw on the page (Redo the draw: the next one)
   let order = 'current'; // the bracket from today's table or the projected one
@@ -84,7 +84,7 @@
     const today = SB.days.today();
     // Every 2 minutes; every minute while a match is on.
     const live = sched.all?.some((g) => g.state === 'in');
-    if (sched.loading || (sched.day === today && Date.now() - sched.at < (live ? 60e3 : 120e3))) return;
+    if (sched.loading || Date.now() < sched.retryAt || (sched.day === today && Date.now() - sched.at < (live ? 60e3 : 120e3))) return;
     sched.loading = true;
     try {
       const boards = await Promise.all(months().map((m) => getJSON(`${SITE}/${LEAGUE}/scoreboard?dates=${m}&limit=500`)));
@@ -113,7 +113,7 @@
       Object.assign(sched, { day: today, at: Date.now(), games, all: all.sort((a, b) => a.t - b.t || a.id - b.id), error: null });
     } catch (e) {
       sched.error = 'Couldn’t load the rest of the league phase.';
-      sched.at = Date.now();
+      sched.retryAt = Date.now() + 30e3; // the redraw below asks again at once
     }
     sched.loading = false;
     SB.standings?.redraw?.();

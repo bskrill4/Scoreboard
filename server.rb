@@ -16,10 +16,18 @@ server = WEBrick::HTTPServer.new(
 # /ledger replaces it (the page merges before writing). Kept out of git (.gitignore).
 require 'json'
 require 'fileutils'
+# Only this page may write it: any other site open in the browser can send a POST
+# here too (see server.py).
+hosts = ["localhost:#{port}", "127.0.0.1:#{port}"]
+hosts += ['localhost', '127.0.0.1'] if port == 80
+origins = hosts.map { |h| "http://#{h}" }
 ledger = File.join(__dir__, 'data', 'ledger.json')
 server.mount_proc('/ledger') do |req, res|
   res['Cache-Control'] = 'no-cache'
   if req.request_method == 'POST'
+    origin = req['Origin']
+    raise WEBrick::HTTPStatus::Forbidden unless hosts.include?(req['Host'].to_s.downcase) && (origin.nil? || origins.include?(origin.downcase))
+    raise WEBrick::HTTPStatus::UnsupportedMediaType unless req['Content-Type'].to_s.split(';').first.to_s.strip.downcase == 'application/json'
     body = req.body.to_s
     raise WEBrick::HTTPStatus::BadRequest if body.empty? || body.bytesize > 4 * 1024 * 1024
     data = JSON.parse(body) rescue nil

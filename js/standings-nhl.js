@@ -39,7 +39,7 @@
     ['league', 'League'],
   ];
   const esc = (s) => SB.ui.esc(String(s ?? ''));
-  const getJSON = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status} ${url}`))));
+  const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
 
   const state = { confs: null, at: 0, loading: false, error: null };
   const sched = { at: 0, day: null, games: null, loading: false, error: null };

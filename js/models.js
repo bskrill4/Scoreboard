@@ -154,17 +154,17 @@
   let ranksMemo = { key: '', r: null };
   function seasonRanks() {
     // Only once every game is in: ranks from half a season would be kept (memo below).
-    if (state.season !== 'ready') {
-      if (!state.season) {
-        state.season = 'loading';
-        SB.season.standings().then((ok) => {
-          state.season = ok ? 'ready' : 'error';
-          draw();
-        });
-      }
-      return null;
+    // Asked for again after an error, and when more games have finished (due()).
+    if (state.season !== 'loading' && (!state.season || SB.season.due())) {
+      const had = state.season === 'ready';
+      if (!had) state.season = 'loading';
+      SB.season.standings().then((ok) => {
+        state.season = ok ? 'ready' : 'error';
+        draw();
+      });
     }
-    const key = `${SB.impact.floorOn()}|${SB.season.teams().size}|${state.models?.[2]?.backtest?.n}`;
+    if (state.season !== 'ready') return null;
+    const key = `${SB.impact.floorOn()}|${SB.season.stamp()}|${state.models?.[2]?.backtest?.n}`;
     if (ranksMemo.key !== key) {
       const r = {};
       for (const v of V) r[v] = new Map(SB.season.totals(v).map((p, i) => [p.id, i + 1]));
@@ -493,7 +493,7 @@
   function betsHTML() {
     const Z = SB.boneZone?.bets;
     if (!Z) return '';
-    const all = Object.entries(Z.all()).map(([key, b]) => {
+    const all = Object.entries(Z.all()).filter(([, b]) => !b.none).map(([key, b]) => { // none: no bet by the lock
       const [night, v, tag] = key.split('|');
       return { ...b, night, v: v === 'nfl' ? 'nfl' : Number(v), tag }; // 'nfl': the NFL stat's best bets (since Nov 30)
     });
@@ -531,7 +531,7 @@
       .slice(0, 12)
       .map((b) => {
         const kind = b.tag === 'u' ? 'uncapped' : !twin(b, 'u') || sameBet(b, twin(b, 'u')) ? 'both' : 'capped';
-        return `<tr><td>${dayLabel(b.t)}</td><th style="--c:${LEDGER_COLOR[b.v]}">${LEDGER_NAME[b.v]}</th><td>${kind}</td><td>${esc(b.abbr)} ${ml(b.ml)}</td><td>${b.close != null ? `${ml(b.close)}${clvText(clv(b))}` : '–'}</td><td>${Math.round(b.p * 100)}%</td><td>+$${b.ev}</td><td class="${b.won == null ? '' : b.won ? 'pos' : 'neg'}">${b.won == null ? 'open' : b.won ? `+${Z.profit(b.ml).toFixed(2)}u` : '−1u'}</td></tr>`;
+        return `<tr><td>${dayLabel(b.t)}</td><th style="--c:${LEDGER_COLOR[b.v]}">${LEDGER_NAME[b.v]}</th><td>${kind}</td><td>${esc(b.abbr)} ${ml(b.ml)}</td><td>${b.close != null ? `${ml(b.close)}${clvText(clv(b))}` : '–'}</td><td>${Math.round(b.p * 100)}%</td><td>+$${b.ev}</td><td class="${b.won == null ? '' : b.won ? 'pos' : 'neg'}">${b.push ? 'push' : b.won == null ? 'open' : b.won ? `+${Z.profit(b.ml).toFixed(2)}u` : '−1u'}</td></tr>`;
       })
       .join('');
     return card(
