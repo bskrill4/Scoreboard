@@ -94,6 +94,22 @@
       return scored * share + (1 - scored) * 0.5; // then a shootout
     }
 
+    // The leverage a play's credit is divided by (SB.impact): how much a goal either
+    // way moves the win chance at this score and time, between two average teams at
+    // even strength, against the same at 0-0 at the start. Hockey's own answer since
+    // Dec 22 (TESTS.md I12): the estimate every sport shares put a tied game late, and
+    // overtime, at up to 3x what a goal is really worth, and cut the winner's credit for it.
+    const AVG = [BASE, BASE];
+    const goalWorth = (elapsed, period, diff) => {
+      const wp = winProb(AVG, elapsed, period, diff, null);
+      return (Math.abs(winProb(AVG, elapsed, period, diff + 1, null) - wp) + Math.abs(winProb(AVG, elapsed, period, diff - 1, null) - wp)) / 2;
+    };
+    let worthAtStart = 0;
+    function leverage(elapsed, period, diff) {
+      worthAtStart ||= goalWorth(0, 1, 0);
+      return goalWorth(elapsed, period, diff) / worthAtStart;
+    }
+
     // diff = home − away; pp = { team: 'home'|'away', left, two } or null.
     function winProb(rates, elapsed, period, diff, pp) {
       const [rh, ra] = rates;
@@ -186,6 +202,7 @@
       });
       const times = wallTimes((summary.plays || []).map(wallOf), rowElapsed);
       let prevWP = null;
+      let prevDiff = 0; // the score going into the play (home − away)
       let pp = null; // { team: teamId, until, two, since }
       const goalieIn = { [homeId]: startGoalie[homeId] || null, [awayId]: startGoalie[awayId] || null };
       const opp = (tid) => (tid === homeId ? awayId : homeId);
@@ -279,7 +296,8 @@
         let wp = winProb(rates, elapsed, period, homeScore - awayScore, ppFor(elapsed));
         if (end) wp = homeScore > awayScore ? 1 : homeScore < awayScore ? 0 : wp;
         const delta = prevWP == null ? 0 : wp - prevWP;
-        const weight = SB.impact.weight(prevWP, elapsed, REG_GAME, otLen);
+        const weight = SB.nhl.oldLeverage ? SB.impact.weight(prevWP, elapsed, REG_GAME, otLen) : SB.impact.weightOf(leverage(elapsed, period, prevDiff));
+        prevDiff = homeScore - awayScore;
         prevWP = wp;
 
         // Shots that didn't go in: Impact only.
@@ -538,7 +556,7 @@
       return view;
     }
 
-    return { buildTape, viewAt, periodLabel, parseClock, winProb, REG_GAME, QUARTER: PERIOD, OT: OT_RS };
+    return { buildTape, viewAt, periodLabel, parseClock, winProb, leverage, REG_GAME, QUARTER: PERIOD, OT: OT_RS };
   }
 
   // Regular season and playoffs differ only in overtime. The board uses one
@@ -548,6 +566,7 @@
   const isPlayoff = (summary) => summary?.header?.season?.type === 3;
   SB.nhl = {
     ...rs,
+    oldLeverage: false, // tests: the estimate every other sport uses (I12)
     buildTape(summary) {
       const tape = (isPlayoff(summary) ? po : rs).buildTape(summary);
       if (tape) tape.playoff = isPlayoff(summary);

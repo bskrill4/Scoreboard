@@ -1033,11 +1033,29 @@
   // week 4 on), the 2025 EP surface and the margin + QB line the picks use.
   const WP_LIVE = { a: 0.865, b: 1.6, s: 19.54, c: 0.0053 };
 
+  // The last kick (N20, Dec 22). Down 1-3 with the ball and seconds left, only a
+  // field goal is likely to matter, and the ball's expected points (a whole drive's
+  // worth) gave the trailing team 50% where it won 32%. So the chance is the kick's
+  // from here (N10's make chance; half of it when it only ties), never under 4% (a
+  // long heave), fully from 10 seconds down and not at all from 20 up.
+  const HEAVE = 0.04;
+  function lastKick(p, st) {
+    // p: the home side's chance; st: { lead (home side), left, offHome, ytg }
+    const behind = st.offHome ? -st.lead : st.lead;
+    if (!(behind >= 1 && behind <= 3) || !(st.ytg > 0) || st.left >= 20) return p;
+    const kick = st.ytg + 17;
+    const make = kick > 70 ? 0 : 1 / (1 + Math.exp(-(FOURTH.fg[0] + FOURTH.fg[1] * kick)));
+    const off = Math.max(HEAVE, behind === 3 ? make / 2 : make);
+    const w = st.left <= 10 ? 1 : (20 - st.left) / 10;
+    return w * (st.offHome ? off : 1 - off) + (1 - w) * p;
+  }
+
   // Live (js/engine-nfl.js): a game's win chance function, or null when there's no
   // pre-game line for it (the picks' chance before kickoff, locked or not; N09 says
   // the model without one is worse than ESPN's early on, so ESPN's stays then).
   // The function takes { lead, down, dist, ytg, pos, off, left } (home side lead;
-  // the ball after the play; seconds left) and gives the home side's chance.
+  // the ball after the play; seconds left; snap: a
+  // regulation snap is still to come) and gives the home side's chance.
   function wpFn(eventId, home, abbrs) {
     const id = String(eventId);
     const locked = store.get()[id];
@@ -1047,13 +1065,16 @@
     const gap = SCALE * Math.log(p / (1 - p));
     return (st) => {
       let ep = 0;
+      let ball = null; // yards to the end zone, with a down to play
       if (st.down >= 1 && st.down <= 4 && st.ytg > 0 && st.off) {
         const m = /^([A-Z]+)?\s*(\d+)$/.exec(String(st.pos || '').trim());
         const ytg = !m ? st.ytg : !m[1] ? Number(m[2]) : m[1] === abbrs[st.off] ? 100 - Number(m[2]) : Number(m[2]);
         const e = epLive(st.down, st.dist || 10, ytg);
         ep = st.off === String(home) ? e : -e;
+        ball = ytg;
       }
-      return wpOf({ lead: st.lead, ep, left: st.left, gap });
+      const p = wpOf({ lead: st.lead, ep, left: st.left, gap });
+      return ball && st.snap ? lastKick(p, { lead: st.lead, left: st.left, offHome: st.off === String(home), ytg: ball }) : p;
     };
   }
 
@@ -1688,5 +1709,5 @@
     return { rows, games: games.length, perGame, lastWeek, at: Date.now() };
   }
 
-  SB.nflStat = { tune, loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, runWP, fitWP, wpRows, wpOf, fit4th, fourth, runPre, qbSeason, receiverSeason, wrValue, live: { refresh, tick, ensure, teamQB, liveEPA, liveFourth, qbNow, wpFn, fourth, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
+  SB.nflStat = { tune, loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, runWP, fitWP, wpRows, wpOf, lastKick, fit4th, fourth, runPre, qbSeason, receiverSeason, wrValue, live: { refresh, tick, ensure, teamQB, liveEPA, liveFourth, qbNow, wpFn, fourth, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
 })();

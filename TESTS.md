@@ -92,7 +92,7 @@ record are the same. Tests from T51 on use the new names.
 | N17 | Dec 8 | NFL pick confidence on lopsided games: a lighter or heavier ridge on the margin ratings, and win-chance curves that let big gaps go further | Ridge 1 / 2: +0.0062 / +0.0029 on 2026, −0.0047 / −0.0016 on 2025 (ridge 5 the reverse); every curve worse on both seasons (−0.0025 to −0.0065), the two seasons fit opposite shapes | Rejected; **Re-run** |
 | N18 | Dec 8 | NFL recency: recent games weigh more in the team margin and in each QB's dropbacks (half-lives 4–12 weeks) | Team margin: −0.016 to −0.005 on 2026 (beyond noise at every half-life), +0.002 on 2025; QB dropbacks: +0.0005 / +0.0005 at 6–8 weeks, nothing | Rejected; `half`, `qbHalf` switches; **Re-run** |
 | N19 | Dec 8 | NFL QB layer: passers rated net of the defenses they faced, and a cap on a team's QB move | Defense-net: −0.0005 / −0.0008 (shrink 300); cap 4 / 6 / 8 points: +0.004 / +0.003 / +0.002 on 2026, −0.016 / −0.008 / −0.003 on 2025 (beyond noise) | Rejected; `qbDef`, `qbCap` switches; **Re-run** |
-| N20 | Dec 22 | Our live NFL win chance in the last seconds, against ESPN's | Level overall; trailing by 1–3 in the last minute ours is 7–12 points too hopeful (23–35 games) | **No change**; a fade for the last minute to test |
+| N20 | Dec 22 | Our live NFL win chance in the last seconds | Eleven general fixes lost out of sample; pricing the last field goal for a team down 1–3 inside 20 seconds: +0.162 a snap on 2022–23, unseen [+0.076, +0.257], ahead in all five seasons | **Adopted** (after a 4% floor added on 2024) |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -1048,6 +1048,17 @@ Crouse stays first on Dec 12 in all four; Nugent-Hopkins goes 13th to 11th (goal
 in overtime, where it overstates a goal by up to 3x and so discounts the winner too much. Repeatability can't
 separate the versions, so there is no backtest for it. If one is adopted, the goal's worth version fixes the estimate
 and leaves the rest of the game as it is; the lower exponents lighten the divide for every play.
+
+**Adopted (the user's call, Dec 22): goal's worth.** A fix to an estimate that was wrong for hockey, not a backtest win.
+Every NHL game Nov 29 to Dec 21 (162; 33 won by an overtime goal):
+
+| Version | Overtime winner's scorer: median rank | top 5 | first | median BONES | 2+ goals in a 3+ goal game: median rank (53) | Top-5 spots from overtime games (of 115) |
+|---|---|---|---|---|---|---|
+| Old estimate | 12 | 8 | 1 | +9.2 | 21 | 52 |
+| Goal's worth | 6 | 14 | 6 | +12.5 | 21 | 59 |
+
+Overtime winners aren't crowding out the rest: 14 of 115 top-5 spots. The game floor, still 75% of a median game, goes
+from 0.35 to 0.36. `leverage` in js/engine-nhl.js; `SB.nhl.oldLeverage` brings the old estimate back for tests.
 
 ## Soccer
 
@@ -2245,8 +2256,35 @@ Trailing by 4–8, ours is the closer one early on and both run near the results
 **Reading.** Ours gives a team down a field goal too much hope in the last minute, by 7 to 12 points, on 23 to 35 games.
 Overall it's level with ESPN's, so swapping ESPN's in wouldn't help. The gap has a football reason: the ball's expected
 points count in full however little time is left to use them.
-**Status.** **No change**; the next version to test fades the ball's worth over the last minute by what can still be
-reached (field-goal range, plays left), fit on 2025 and judged on 2026. Last season not run yet.
+**Status (morning).** No change; versions that fade the ball's worth to be tested.
+
+**The versions (Dec 22, evening).** Snaps in the last two minutes, week 4 on; the change in log-loss a snap against the
+live number, fit on one season and graded on the other. Eleven versions: the ball's worth fading with the clock (alone,
+with a tighter spread, or only for the trailing team), recalibrations, and chances built from kick length and plays
+left. In the last minute, graded on 2026 / 2025, the fades lost beyond noise (−0.033 / −0.019), a free-form curve lost
+(−0.045 / −0.022) and recalibrating lost (−0.017 / −0.029). None won on both. Only one part did, in the last ten
+seconds: the field-goal chance for a team down 1–3 (+0.017 / +0.094).
+**The rule.** Down 1–3 with the ball, the offense's chance is N10's make chance from that spot, halved when the kick only
+ties; in full from 10 seconds down, fading out by 20. Nothing fitted. Since the window was picked after seeing 2025 and
+2026, it was judged on seasons not looked at:
+
+- **2024: failed** as first written (−0.146 a snap where it applies, 32 games). One game did it: out of range, 65 yards
+  away with 6 seconds left, the rule said 0% and the team won. It was ahead over the other 31 games together. A 4%
+  floor (a long heave) was added, so 2024 no longer counts as unseen.
+- **2022 and 2023: passed**, with nothing changed after:
+
+| Where the rule applies | Snaps (games) | Change in log-loss a snap | Old said | Rule says | ESPN's | Won |
+|---|---|---|---|---|---|---|
+| **2022 + 2023 (unseen)** | 108 (55) | **+0.162 [+0.076, +0.257]** | .504 | .391 | .306 | .324 |
+| 2022 | 49 (24) | +0.271 [+0.121, +0.437] | .448 | .268 | .223 | .245 |
+| 2023 | 59 (31) | +0.072 [−0.010, +0.156] | .550 | .493 | .375 | .390 |
+| 2024 | 73 (32) | +0.007 [−0.113, +0.138] | .457 | .391 | .287 | .438 |
+| 2025 | 73 (30) | +0.162 [+0.101, +0.235] | .465 | .410 | .321 | .370 |
+| 2026 | 40 (18) | +0.077 [−0.070, +0.204] | .455 | .412 | .307 | .375 |
+
+Over the whole last minute of 2022 and 2023: +0.011 [+0.005, +0.019].
+**Status.** **Adopted** (Dec 22; `lastKick` in js/nflstat.js), regulation only. Still a little generous to the trailing
+team. It doesn't touch a team down 4–8 (the other half of the Dec 21 case): no version of that helped.
 
 ## Re-run queue
 
@@ -2293,10 +2331,10 @@ reached (field-goal range, plays left), fit on 2025 and judged on 2026. Last sea
 | N17 | Season's end | A ridge or curve helping on both seasons, or the model's big favorites staying short of the market's as 2026 fills in |
 | N18 | Season's end, or a third season | Recency (team or QB) helping on the season it wasn't fit on, both seasons |
 | N19 | Season's end, with N05 | A cap or defense-net QB rating helping on both seasons, or N05's QB-moved games staying well behind the market |
-| N20 | When the last-minute fade is built | A fade fit on 2025 beating the current number under a minute on 2026, and no worse earlier |
+| N20 | Season's end | The last-kick rule behind the old number on 2026's full season |
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
 | I11 | Season's end (kept Dec 22) | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
-| I12 | When the user decides (two weeks run, Dec 13) | If adopted: overtime winners crowding out the rest of the top 5 |
+| I12 | Season's end (adopted Dec 22) | Overtime winners taking a third or more of the top-5 spots |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
 | C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |

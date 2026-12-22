@@ -21,7 +21,7 @@
   const WINDOW = { from: 6, to: 12 }; // local hours, [from, to)
   const CLOSED_KEY = 'sb.recapClosed'; // the day whose recap was closed
   const CACHE_KEY = 'sb.recap'; // { day, v, players, favs, best, games }
-  const VERSION = 5; // 5: players carry the metric they were ranked by (BONES or MOUSSA)
+  const VERSION = 6; // 6: Dec 22's hockey leverage and NFL last kick; 5: players carry the metric they were ranked by (BONES or MOUSSA)
   const TOP_N = 5;
   const PICKS_EACH = 2; // best calls, and worst beats
   const POOL = 4; // summaries fetched at once

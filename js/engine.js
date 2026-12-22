@@ -122,16 +122,18 @@
   // single point could move win probability at that moment, relative to a
   // tied game at tip-off. Clutch plays still count more, just not 5x more, and
   // because it's all in win probability the same rule works for any sport.
-  //   leverage = 4·wp·(1−wp) · sqrt(game length / time left)    (1 = tied at the start)
+  //   leverage = 4·wp·(1−wp) · sqrt(game length / time left)    (1 = tied at the start;
+  //              hockey uses its own, js/engine-nhl.js)
   //   impact   = swing / sqrt(leverage)
   const IMPACT = { exponent: 0.5, minLev: 0.05, maxLev: 8, minLeft: 30 };
   function impactWeight(wpBefore, elapsed, reg, ot) {
     const w = wpBefore == null ? 0.5 : Math.min(0.999, Math.max(0.001, wpBefore));
     let left = elapsed < reg ? reg - elapsed : ot - ((elapsed - reg) % ot);
     left = Math.max(left, IMPACT.minLeft);
-    const lev = Math.min(IMPACT.maxLev, Math.max(IMPACT.minLev, 4 * w * (1 - w) * Math.sqrt(reg / left)));
-    return Math.pow(lev, -IMPACT.exponent);
+    return weightOf(4 * w * (1 - w) * Math.sqrt(reg / left));
   }
+  // The divide itself, for a sport that knows its leverage directly (hockey: js/engine-nhl.js).
+  const weightOf = (lev) => Math.pow(Math.min(IMPACT.maxLev, Math.max(IMPACT.minLev, lev)), -IMPACT.exponent);
   // ---- The game floor ----
   // Impact pays for swings, so a game that stayed one-sided hands out little
   // credit and the winner's dominance never shows (GSW-SA, Nov 13: 37 in total
@@ -149,7 +151,7 @@
   // and quarterbacks, on every pass), and no one gets more than FLOOR_CAP of it.
   // Split by positive Impact alone, a cupcake's tiny pool made noise huge
   // (Nov 15: USC 122-46 UAPB, pool 2, one player +1.4 -> +36, #4 on the day).
-  const FLOOR = { nba: 1.23, ncaam: 0.49, nfl: 0.59, ncaaf: 0.45, nhl: 0.35 };
+  const FLOOR = { nba: 1.23, ncaam: 0.49, nfl: 0.59, ncaaf: 0.45, nhl: 0.36 };
   const FLOOR_CAP = 0.25;
   const playTime = (p) => (p.stints ? p.stints.reduce((s, st) => s + Math.max(0, (st.e ?? st.s) - st.s), 0) : 1);
   let floorOn = true;
@@ -346,7 +348,7 @@
   // window (impactAdjust) when set; null = the league's own.
   const tune = { orebShare: 1, missShare: 1, spikeSec: null, keepFn: null, decidedW: 1, decidedAt: 0.9, defMake: 0, offMake: 1, shooterSkill: null, skillDefense: false, missCost: 1, missRecovery: null };
 
-  SB.impact = { SHOWN, short: (v = bonesV) => SHORT[v] || NAMES[v], tune, V3, M3, weight: impactWeight, IMPACT, FLOOR, FLOOR_CAP, applyFloor, setFloor, floorOn: () => floorOn, rowImpact, rowDefense, applyVersion, setVersion, withVersion, version: () => bonesV, name: (v = bonesV) => NAMES[asVersion(v)], NAMES, VERSIONS, scoreOnly };
+  SB.impact = { SHOWN, short: (v = bonesV) => SHORT[v] || NAMES[v], tune, V3, M3, weight: impactWeight, weightOf, IMPACT, FLOOR, FLOOR_CAP, applyFloor, setFloor, floorOn: () => floorOn, rowImpact, rowDefense, applyVersion, setVersion, withVersion, version: () => bonesV, name: (v = bonesV) => NAMES[asVersion(v)], NAMES, VERSIONS, scoreOnly };
 
   // On-court defense (basketball, beta): on every field-goal attempt, the five
   // defenders on the floor share ON_COURT_D of what the shot was worth against
