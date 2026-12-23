@@ -30,9 +30,9 @@
   // counted once and kept (statsBy) until the numbers change underneath.
   // Since Dec 13 MOUSSA is version 4 (T50); bets made by the first one keep their v 2.
   // Since Nov 26 the Bone Zone compares MOUSSA and SPENCER (3) only; BONES
-  // lives on everywhere else (and still locks its picks for the morning recap).
+  // is a player rating everywhere else; its picks are locked but not shown (since Dec 23).
   // With BONES switched on in settings, the zone opens on MOUSSA.
-  const ZONE = [4, 3];
+  const ZONE = SB.impact.PICKERS;
   const zoneV = (v) => (ZONE.includes(Number(v)) ? Number(v) : 4);
   let checkV = zoneV(SB.impact.version());
   // The × on the skull's bubble hides it (and its Back / Next) until the page
@@ -305,7 +305,7 @@
   }
   const list = (xs) => (xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
-  // The record of the picks BONES locked at tip-off in this browser.
+  // The record of the picks the checked metric locked at tip-off in this browser.
   function trackRecord() {
     const done = SB.bones.picksOf(checkV).all().filter((p) => p.won != null);
     if (!done.length) return '';

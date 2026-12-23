@@ -895,10 +895,10 @@
     }
   }
 
-  // ---------- pre-game basketball: injury reports and the BONES pick ----------
+  // ---------- pre-game basketball: injury reports and the pick ----------
   // Before tip-off an NBA or college game's summary is small and carries the
   // injury report; it's fetched every few minutes. NBA games also get the
-  // BONES pick and each team's top BONES per 36 (js/bones.js), from a model
+  // pick (MOUSSA's, or SPENCER's when it's on) and each team's top players by the toggle's metric (js/bones.js), from models
   // built once from the season (cached per game in localStorage).
   const PREGAME_LEAGUES = new Set(['nba', 'ncaam']);
   const PREGAME_EVERY = 10 * 60e3;
@@ -927,12 +927,12 @@
     const f = SB.boneZone.favoredHome(summary);
     if (f != null) favorites.set(id, f ? 'home' : 'away');
   }
-  // A BONES upset: the pick goes against the favorite, at upset confidence (as in the Bone Zone).
+  // An upset pick: the pick goes against the favorite, at upset confidence (as in the Bone Zone).
   function bonesUpset(fav, side, conf) {
     return !!fav && !!side && side !== fav && conf >= SB.boneZone.UPSET_MIN;
   }
   let bonesModel = null; // the toggle's metric (BONES or MOUSSA)
-  let bonesModels = null; // { 1: BONES, 2: MOUSSA }: picks are locked for both
+  let bonesModels = null; // every version's model (SB.impact.VERSIONS): picks are locked for all
   let bonesProgress = null; // [done, total] while the season loads
   let bonesFailed = 0;
 
@@ -1003,7 +1003,7 @@
       if (bonesModel) {
         const out = inj?.out || new Map();
         const site = { neutral: !!ev.competitions?.[0]?.neutralSite }; // no home edge at a neutral site (T47)
-        const pr = SB.bones.predict(bonesModel, g.home.id, g.away.id, out, site);
+        const pr = SB.bones.predict(bonesModels[SB.impact.pickV()], g.home.id, g.away.id, out, site); // the pick shown: MOUSSA's or SPENCER's
         // Each metric locks its own pick (all of SB.impact.VERSIONS: the ones on the pages, and MOUSSA V1 as the baseline).
         if (!replay && bonesModels)
           for (const v of SB.impact.VERSIONS) {
@@ -1034,7 +1034,7 @@
     return info;
   }
 
-  // In-game NBA: the BONES pick this game was locked with (made now, flagged
+  // In-game NBA: the pick this game was locked with (made now, flagged
   // late, if the board wasn't open before tip-off), settled at the final, and
   // the lineup edge between the two fives on the floor.
   function bonesLive(ev, g, evState, ac, hc) {

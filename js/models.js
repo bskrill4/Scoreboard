@@ -1,6 +1,6 @@
-// Models (#models, since Nov 26): BONES, MOUSSA and SPENCER graded side by
+// Models (#models, since Nov 26; BONES left it Dec 23): MOUSSA and SPENCER graded side by
 // side, one widget per question and none repeating another:
-//   - What we're tracking: the three, in a line each, and how long this browser
+//   - What we're tracking: the two, in a line each, and how long this browser
 //     has been locking their picks.
 //   - The race: games above .500 through the season, from the honest backtest
 //     (every game predicted from that morning's ratings) or from the picks
@@ -10,21 +10,21 @@
 //   - Calibration: does a 70% pick win 70% of the time (backtest).
 //   - Tonight they disagree: tonight's locked picks, splits first, and how each
 //     model has done on the games where they split (backtest).
-//   - Players they disagree on: the widest gaps between the three ratings'
+//   - Players they disagree on: the widest gaps between the two ratings'
 //     ranks (a row opens the player's drawer).
 //   - Best-bet ledger: every tracked best bet (MOUSSA, SPENCER), units won.
 //     Tonight's own bet stays in the Bone Zone.
 //   - Test schedule: TESTS.md's re-run queue, read live, dated tests counting down.
 //   - Last season (since Nov 27): on request, last season's regular season read
-//     into memory (SB.bones.pastSeason, nothing saved) and backtested for all
-//     three, with SPENCER against MOUSSA game by game (a 90% range).
+//     into memory (SB.bones.pastSeason, nothing saved) and backtested for
+//     both, with SPENCER against MOUSSA game by game (a 90% range).
 // Everything is read from what the app already keeps: the season's games and
 // models (SB.bones.models), the pick stores, the Bone Zone's bet tracker and
 // TESTS.md. Nothing new is saved.
 (function () {
   const SB = (window.SB = window.SB || {});
   const esc = (s) => SB.ui.esc(String(s ?? ''));
-  const V = SB.impact.SHOWN; // BONES, MOUSSA (4) and SPENCER (3); MOUSSA V1 (2) is kept, not shown (T50)
+  const V = SB.impact.PICKERS; // MOUSSA (4) and SPENCER (3); BONES (1) and MOUSSA V1 (2) lock picks unseen
   const NAME = Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, SB.impact.name(v)]));
   const COLOR = { 1: '#9aa0ff', 2: '#8f8f7a', 3: '#ff8a3d', 4: 'var(--yellow)', pd: 'var(--dim)' };
   const pct = (x) => (Number.isFinite(x) ? `${(x * 100).toFixed(1)}%` : '–');
@@ -35,7 +35,7 @@
 
   let root = null;
   let started = false;
-  const state = { models: null, progress: null, error: null, loading: false, tests: null, race: 'backtest', pair: 'all', teams: new Map(), past: null, plRank: 'min' };
+  const state = { models: null, progress: null, error: null, loading: false, tests: null, race: 'backtest', teams: new Map(), past: null, plRank: 'min' };
   try {
     if (localStorage.getItem('sb.modelsRank') === 'total') state.plRank = 'total';
   } catch (e) {}
@@ -74,7 +74,7 @@
       boots.sort((a, b) => a - b);
       return { mean, lo: boots[100], hi: boots[1900], better: boots.filter((x) => x > 0).length / boots.length };
       };
-      state.past = { year, games: games.length, bt, diffs: [[3, 4], [1, 4], [1, 3]].map(([a, b]) => [`${NAME[b]} against ${NAME[a]}`, against(a, b)]) };
+      state.past = { year, games: games.length, bt, diffs: [[3, 4]].map(([a, b]) => [`${NAME[b]} against ${NAME[a]}`, against(a, b)]) };
     } catch (e) {
       state.past = { year, error: true };
     }
@@ -202,7 +202,6 @@
   function trackingHTML() {
     const on = SB.impact.version();
     const line = {
-      1: 'Credit on ESPN’s win probability, pregame favorite priced in.',
       3: 'Swings Per Event, No Credit for Enjoying the Ride: the same win probability, paid only for the plays, nothing for being out there.',
       4: 'Credit on a score-only win probability (every game starts even), plus a share of everything while he’s on the floor, steals worth more, and a start from last season.',
     };
@@ -321,7 +320,7 @@
         <thead><tr><th rowspan="2"></th><th colspan="2">Backtest, season</th><th colspan="2">Second half</th><th colspan="2">Locked picks</th><th rowspan="2" title="Locked picks that went against the market's favorite">Against the favorite</th></tr>
         <tr><th>Right</th><th>Log-loss</th><th>Right</th><th>Log-loss</th><th>Record</th><th>Log-loss</th></tr></thead>
         <tbody>${body}${pdRow}</tbody></table></div>
-      <p class="md-fine">Backtest: ${state.models?.[2]?.backtest?.n || '…'} games, each predicted from ratings as of that morning (who sat taken as known). Highlighted: the best of the three in each column.</p>`
+      <p class="md-fine">Backtest: ${state.models?.[2]?.backtest?.n || '…'} games, each predicted from ratings as of that morning (who sat taken as known). Highlighted: the better of the two in each column.</p>`
     );
   }
 
@@ -401,7 +400,7 @@
     const splits = games.filter((g) => g.split).length;
     // Head to head on the season's split games (backtest).
     const g = Object.fromEntries(V.map((v) => [v, new Map(graded(v).map((r) => [r.id, r]))]));
-    const pairs = [[4, 3], [1, 4], [1, 3]]
+    const pairs = [[4, 3]]
       .map(([a, b]) => {
         let n = 0;
         let wa = 0;
@@ -426,7 +425,7 @@
   function playersHTML() {
     const ms = state.models;
     if (!ms) return card('md-pl', 'Players they disagree on', '', '<p class="md-empty">Reading the season…</p>');
-    // One pool for all three (minutes played, from MOUSSA's model; V2's own
+    // One pool for both (minutes played, from MOUSSA's model; V2's own
     // minutes are weighted possessions), each model ranking it by its rating.
     // Since Nov 28 the ranks are the player drawer's: each metric's season total,
     // among every NBA player who has played (SB.season.totals), so a name here shows
@@ -455,8 +454,7 @@
     const rows = ids
       .map((id) => {
         const r = V.map((v) => rank[v].get(id));
-        const cmp = state.pair === 'all' ? r : r.slice(1); // MOUSSA vs SPENCER: their two ranks only
-        return { id, r, spread: Math.max(...cmp) - Math.min(...cmp), p: ms[2].players.get(id) };
+        return { id, r, spread: Math.max(...r) - Math.min(...r), p: ms[2].players.get(id) };
       })
       .sort((a, b) => b.spread - a.spread)
       .slice(0, 10);
@@ -468,25 +466,19 @@
     };
     const body = rows
       .map(({ id, r, spread, p }) => {
-        const shown = state.pair === 'all' ? r : r.slice(1);
         const t = team(p.team);
         return `<tr data-mdp="${esc(id)}" data-team="${esc(p.team)}" data-name="${esc(p.name)}" tabindex="0" title="Open ${esc(p.name)}'s drawer">
           <th><img src="https://a.espncdn.com/i/headshots/nba/players/full/${esc(id)}.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">${esc(p.name)}<small>${esc(t?.abbr || '')}</small></th>
-          ${shown.map((x) => cell(x, shown)).join('')}<td class="sp">${spread}</td></tr>`;
+          ${r.map((x) => cell(x, r)).join('')}<td class="sp">${spread}</td></tr>`;
       })
       .join('');
     return card(
       'md-pl',
       'Players they disagree on',
       perMin ? `rank per minute among the ${n} players with ${MIN}+ minutes` : `season-total rank among all ${n} players · ${MIN}+ minutes listed`,
-      `${sw}<div class="seg md-sw" role="group" aria-label="Compare">${[
-        ['all', 'All three'],
-        ['m', `${NAME[4]} vs ${NAME[3]}`],
-      ]
-        .map(([k, l]) => `<button type="button" data-mdpair="${k}" class="${state.pair === k ? 'on' : ''}" aria-pressed="${state.pair === k}">${l}</button>`)
-        .join('')}</div>
-      <table class="md-t md-plt"><thead><tr><th>Player</th>${(state.pair === 'all' ? V : [4, 3]).map((v) => `<th style="--c:${COLOR[v]}">${NAME[v]}</th>`).join('')}<th>Gap</th></tr></thead><tbody>${body}</tbody></table>
-      <p class="md-fine">${perMin ? `Each model’s rating a minute (as its picks use it), ranked among the ${n} players with ${MIN}+ minutes: the “per minute” rank in each player’s drawer.` : 'Each model’s season total, ranked against every NBA player who has played: the NBA rank in each player’s drawer. Totals carry each metric’s average level, so big-minute players swing furthest.'} Yellow: the model that likes him most; red: least.</p>`
+      `${sw}
+      <table class="md-t md-plt"><thead><tr><th>Player</th>${V.map((v) => `<th style="--c:${COLOR[v]}">${NAME[v]}</th>`).join('')}<th>Gap</th></tr></thead><tbody>${body}</tbody></table>
+      <p class="md-fine">${perMin ? `Each model’s rating a minute (as its picks use it), ranked among the ${n} players with ${MIN}+ minutes: the “per minute” rank in each player’s drawer.` : 'Each model’s season total, ranked against every NBA player who has played: the NBA rank in each player’s drawer. Totals carry each metric’s average level, so big-minute players swing furthest.'} Yellow: the model that likes him more; red: less.</p>`
     );
   }
 
@@ -610,7 +602,7 @@
     const loading = !state.models
       ? `<p class="md-load">${state.error ? esc(state.error) : `Reading the season${state.progress ? `… ${state.progress[0]} of ${state.progress[1]} games` : '…'}`}</p>`
       : '';
-    const html = `<div class="players-head md-head"><div><h2>Models</h2><p>${NAME[1]}, ${NAME[4]} and ${NAME[3]}, graded on the same games</p></div></div>
+    const html = `<div class="players-head md-head"><div><h2>Models</h2><p>${NAME[4]} and ${NAME[3]}, graded on the same games</p></div></div>
       ${loading}
       <div class="md-grid">
         ${trackingHTML()}${tableHTML()}${pastHTML()}${raceHTML()}${calibrationHTML()}${disagreeHTML()}${playersHTML()}${betsHTML()}${testsHTML()}
@@ -638,11 +630,6 @@
           try {
             localStorage.setItem('sb.modelsRank', state.plRank);
           } catch (err) {}
-          return draw();
-        }
-        const pr = e.target.closest('[data-mdpair]');
-        if (pr) {
-          state.pair = pr.dataset.mdpair;
           return draw();
         }
         const p = e.target.closest('[data-mdp]');

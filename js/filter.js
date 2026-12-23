@@ -3,7 +3,7 @@
 // city or abbreviation: "Spurs", "San Antonio", "SA") or by player (anyone on
 // either roster: "Wembanyama", "Victor Wembanyama", "Wemb"). Commas separate
 // terms, and a game shows if it matches any of them: "Duke, Kansas".
-// "upset" keeps the NBA games BONES calls an upset.
+// "upset" keeps the NBA games MOUSSA (or SPENCER, when it's on) calls an upset.
 (function () {
   const SB = (window.SB = window.SB || {});
 
@@ -64,7 +64,7 @@
     return null;
   }
 
-  // "upset": NBA games where BONES picks against the favorite (the Bone Zone's
+  // "upset": NBA games where the model picks against the favorite (the Bone Zone's
   // upset picks), before, during and after the game.
   const UPSET_WORDS = new Set(['upset', 'upsets', 'upset pick', 'upset picks', 'bones upset', 'bones upsets']);
 

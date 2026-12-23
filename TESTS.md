@@ -29,7 +29,7 @@ record are the same. Tests from T51 on use the new names.
 |---|---|---|---|---|
 | T01 | Nov 17 | On-court defense credit (ablation) | Hurt when it used makes and misses | Rebuilt on expected points (T02) |
 | T02 | Nov 17 | Defense on expected shot value | Better than make/miss defense | **Adopted** |
-| T03 | Nov 19 | BONES + point-differential blend | Share swung with the stretch | Kept BONES alone; **Re-run** |
+| T03 | Nov 19 | BONES + point-differential blend | Share swung with the stretch. Dec 23 re-run, two seasons: about 45% BONES, better than BONES alone on both (+0.0277 beyond noise, +0.0153 within it), still behind MOUSSA | **Closed** (the user's call, Dec 23): BONES makes no shown NBA picks |
 | T04 | Nov 20 | Blowouts vs the betting line | BONES too timid in mismatches | Led to MOUSSA |
 | T05 | Nov 20 | MOUSSA (score-only win probability) | 74.3% vs 67.6% of winners | **Adopted** as its own metric |
 | T06 | Nov 20 | Share offensive-rebound / miss credit (game backtest) | Every share worse | Rejected |
@@ -75,6 +75,7 @@ record are the same. Tests from T51 on use the new names.
 | T48 | Dec 13 | Are the models overconfident against the market in high-stakes games? (MOUSSA lost both Cup knockouts it saw far above the line) | Last season's 98 stakes games: gap from the market the size of ordinary games' (MOUSSA 10.8 points against 10.1). Last spring's playoff favorites won 13–14.5 points less than every model said, but over five postseasons that isn't steady. A 7–8-man rotation: no gain over five postseasons (+0.0028 / +0.0007 / 0.0000). This season's Cup is 7 games | No change; **Re-run** after the playoffs |
 | T49 | Dec 13 | MOUSSA V3: V2 plus a share of what happens while a player is on the floor, steals worth more, and a start from last season | Last season +0.0190 a game over V2, +0.0338 over MOUSSA (817 winners of 1,151 against 791 / 772), beyond noise. This season level with V2 (−0.0002) and +0.0047 over MOUSSA, within noise (191 of 285 against 189 / 192). Six seasons pooled +0.0145 over V2, beyond noise | **Built** beside the others (version 4); V2 untouched; **Re-run** |
 | T50 | Dec 13 | Can V3 replace MOUSSA, or does MOUSSA still know something V3 doesn't? | Mixing MOUSSA into V3's picks: +0.0006 a game over six seasons, within noise. On 859 games they called differently, V3 right on 522, MOUSSA 337; this season 21 and 22. MOUSSA's ratings repeat a little better | **Done** (the user's call): V3 is MOUSSA; the first one is MOUSSA V1, off the pages, still logging picks |
+| T51 | Dec 23 | Do low-minute players' MOUSSA ratings hold up in the next half? | They fell 2.2 a 36 more than the other top-50 players, [−5.8, +1.4] | Informational; **Re-run** |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -2286,6 +2287,63 @@ Over the whole last minute of 2022 and 2023: +0.011 [+0.005, +0.019].
 **Status.** **Adopted** (Dec 22; `lastKick` in js/nflstat.js), regulation only. Still a little generous to the trailing
 team. It doesn't touch a team down 4–8 (the other half of the Dec 21 case): no version of that helped.
 
+### Dec 23 re-runs: T03, I05, I06, I07
+**T03, BONES blended with point differential.** Both slopes and the mix fit on one season, graded on the other (last
+season 1,151 games, this one 359 through Dec 22). Change in log-loss a game against the metric alone, 90% ranges, \* = beyond noise.
+
+| Metric | Mix fit on last season | On this season | Mix fit on this season | On last season |
+|---|---|---|---|---|
+| BONES | 40% BONES | +0.0153 [−0.0068, +0.0353] | 45% | +0.0277 [+0.0168, +0.0386] \* |
+| SPENCER | 55% | −0.0015 [−0.0156, +0.0114] | 85% | +0.0100 [+0.0071, +0.0131] \* |
+| MOUSSA | 85% | −0.0016 [−0.0051, +0.0019] | 100% | 0 |
+
+The weight now holds from season to season for BONES, though a fifth of a season alone still puts it anywhere from 0 to
+55% (last season). Winners on last season: BONES 773, blend 812, SPENCER 789, MOUSSA 817 of 1,151; on this one 230, 233, 235,
+242 of 359. The blend stays behind MOUSSA beyond noise on both (−0.0174, −0.0234). MOUSSA has nothing to gain from
+point differential. **Closed, not adopted:** the user dropped BONES's NBA picks from
+the pages the same day, so only MOUSSA and SPENCER are compared from here on. BONES still locks picks unseen, like MOUSSA V1.
+
+**I05, I06, I07.** Replays of Dec 13 to 22 (10 nights, two NFL Sundays, 236 games), 5,613 minutes with a game on. The
+replays leave out My teams, and stakes come from today's projections or the log.
+
+- **I05, stakes.** No minute had a decided game (trailing side under 3%) on top of a clearly closer one (tension .5+
+  and .2 above it). **Keep.**
+- **I06, crunch time from 10%.** Against the old 5%, the top spot differs in 106 minutes, over 41 games: the leader held on in 37. In
+  the 4 comebacks (TB–BAL, TTU–MIA, ATL–WSH, NE–KC) the spot went to a close fourth quarter three times; only NE–KC
+  (Dec 21, 3 minutes) lost it to a duller game, the Lakers' second quarter, by 3 points or less. **Keep.**
+- **I07, fading swings.** Against the old hard window the top spot differs in 132 minutes; in 22 the game that lost it was
+  the tighter one (tension .1+ more), by a few points. One-minute drops of 8+: 356, against 381. **Keep.**
+
+### I13: Hockey's jump at 2:00 (Dec 23)
+**Basis.** Dec 22: one-goal games sat in the 30s and 40s until 2:00 left, then leapt (NJ–NYR 32 → 62, BUF–PIT 33 → 55,
+STL–TB 43 → 65). Over the ten nights, the median jump across 2:00 is 23 points for a one-goal game (20 games), 10 for a tie (16).
+**Procedure.** Crunch time (and the no-fade rule for a one-goal game) from 3:00 and 4:00 instead of 2:00, hockey only.
+Every third-period goal in the last five minutes that left the teams within one: did the game hold the top spot 15 seconds before it?
+**Result.** On top for 5 of 18 goals now, 6 of 18 from 3:00 or 4:00. The top spot changes in 16 and 33 minutes. On Dec 22, from
+3:00, BUF–PIT (4–3) would have outranked MTL–CBJ's overtime from 8:35:15 through its winning goal; now they were level at 63.
+**Status.** **Rejected**: one goal better on 18, and overtime can lose the spot to a one-goal game.
+
+### I14: Sudden death has no finish bonus (Dec 23)
+**Basis.** A tied game in the last two minutes gets up to 14 index points of finish bonus (I09). Sudden-death overtime
+(hockey, college football) is scored apart and gets none: STL–TB fell from 87 to 74 as overtime began, WPG–NSH stayed at 80.
+**Procedure.** The same ten nights. The index 20 seconds before the end of a tied third period against 30 seconds into overtime;
+then sudden death given the bonus its last seconds of regulation had (14 points, capped at 99; not tuned).
+**Result.** Entering overtime the index fell in 15 of 24 games, by as much as 14 (median −1). With the bonus, the game that
+ended in overtime held the top spot 15 seconds before the winner in 16 of 19, not 13: added SEA–PIT (Dec 18), NYR–NYI (Dec 20) and MTL–CBJ
+(Dec 22). The top spot changes in 11 of 5,613 minutes. One cost: FLA–BOS's overtime would have taken the spot from CGY–BUF (Dec 15)
+just before Calgary tied it with 4 seconds left.
+**Status.** **Adopted** (the user's call, Dec 23; `finishOf` in js/watch.js): crunch time's top value (0.95 × 15, about 14 points)
+while the game is in doubt, fading with the trailing side's chance as crunch time does. It touches the index only, not tension.
+Checked in the Dec 22 replay as built: entering overtime, STL–TB 87 → 88, WPG–NSH 81 → 94, MTL–CBJ 68 → 78.
+
+### T51: Do low-minute players' MOUSSA ratings hold up? (Dec 23)
+**Basis.** MOUSSA's per-36 top 20 has several part-time bigs and defenders (Reed, Thybulle, Sharpe, Beringer, Kalkbrenner).
+**Procedure.** Ratings through Nov 17 against ratings since, 249 players with 150+ minutes in each half; the top 50 of the
+first half split at 24 minutes a game. How far each group fell, 90% bootstrap range for the gap.
+**Result.** MOUSSA: the 14 low-minute players fell 6.7 a 36, the other 36 fell 4.5; gap −2.2 [−5.8, +1.4]. SPENCER −0.6
+[−3.8, +2.6], BONES −2.5 [−5.0, +0.1] (6 players).
+**Status.** Within noise; no change. **Re-run** at the season's end.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -2294,7 +2352,6 @@ team. It doesn't touch a team down 4–8 (the other half of the Dec 21 case): no
 | T21 | Season's end (this season had 16 games with 3+ out on Dec 2) | A confidence scale by players out, fit on one season, improving the other |
 | T20 | Season's end | 50% (better on both seasons Dec 13, within noise on this one) still ahead of 70%, or the 70% target falling behind 100% |
 | T16 | When specialists log real minutes with 0–2 spacers | Their offensive-rebound rate drops sharply with fewer spacers |
-| T03 | A couple more weeks of games | A blend weight that holds steady from one stretch to the next |
 | T23 | Mid-season (shooters at 300+ shots) | Removing the non-skill part of shooting stops hurting the backtest |
 | I04 | A few soccer weekends | Live soccer readings run well above the other sports' live readings at equal stakes |
 | T30 | Season's end (Dec 13: day-to-day 32.3% lost, Out 94.6%) | Day-to-day moving far from 30%, or Out players still playing ~8% of the time: set `OUT_SHARE` from the log. Played-only minutes still ahead of counting zeros |
@@ -2305,9 +2362,9 @@ team. It doesn't touch a team down 4–8 (the other half of the Dec 21 case): no
 | T24 | Season's end | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
 | T35 | Season's end | Zero-sum rebounding (by position) beating V2 without it on both seasons: turn `V3.on.reb` back on |
 | T36 | Season's end | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
-| I05 | A few NFL Sundays | A decided high-stakes game holding the top spot over a close game with less at stake |
-| I06 | A few nights | A comeback from 5–10% losing the top spot to a duller game while it happened |
-| I07 | A few nights | A game fresh off a big swing losing the top spot to a quiet one too soon |
+| I05 | Season's end (kept Dec 23) | A decided high-stakes game holding the top spot over a close game with less at stake |
+| I06 | Season's end (kept Dec 23) | A comeback from 5–10% losing the top spot to a duller game while it happened |
+| I07 | Season's end (kept Dec 23) | A game fresh off a big swing losing the top spot to a quiet one too soon |
 | T37 | Season's end | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
 | T38 | Season's end | This season's loss from counting each possession once holding beyond noise as games add up (switch back to false) |
 | T39 | The user's call (Dec 13: this season's gain faded to within noise, the trigger to go back to 'fouls') | Charges only (adopted Dec 4 on this season's sign) losing its gain this season: back to 'fouls' |
@@ -2335,6 +2392,8 @@ team. It doesn't touch a team down 4–8 (the other half of the Dec 21 case): no
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
 | I11 | Season's end (kept Dec 22) | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
+| I14 | Mid-January (adopted Dec 23) | A sudden-death game taking the top spot from a late tying goal more often than it catches a winner |
+| T51 | Season's end | Low-minute players' MOUSSA falling more than the others' beyond noise |
 | I12 | Season's end (adopted Dec 22) | Overtime winners taking a third or more of the top-5 spots |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |
 | C02 | Next December, refit with 2026 added | The re-rank falling behind the fixed ranking out of sample, or the fit moving far from (2.5, 1.5, 2) |

@@ -108,7 +108,7 @@ that sleeps stops the watch: on Dec 8 this PC slept from 5:39 PM to 6 AM, 21 min
 Both skip the top game and games whose score is hidden, stay quiet on first load and on a day change, follow the stream delay, and become browser notifications while the board is in the background with Top game alerts on.
 
 **Last night (morning recap).** A card above the Scores board that sums up last night in three columns:
-- **BONES picks:** the record, then at most four picks. The two best calls are upsets that hit first, then the surest picks that came in. The two worst beats are the surest picks that missed.
+- **Picks:** MOUSSA's and SPENCER's records (BONES's left Dec 23) and the games they split, then at most four picks. The two best calls are upsets that hit first, then the surest picks that came in. The two worst beats are the surest picks that missed.
 - **Top players:** the night's top five by sport-adjusted BONES, the same ranking as Rankings › Players for that day.
 - **Best game:** the game with the highest watch index at its final, the number its card shows at the end of the night (same star list as the board), with its win probability chart.
 
@@ -134,7 +134,7 @@ from 5:04 left in the 1st half stamped 12:16:54 AM, 86 minutes late, and froze t
 | `js/projtest.js` | Backtests for the Premier League and NHL projections (`SB.projTest.run`; set up, not run yet: TESTS.md). |
 | `js/clutch.js` | Clutch time and overtime banners for games that aren't in the top spot, written out as a sentence (Settings › Sound › Clutch time alerts). |
 | `js/bignight.js` | Big-night banners: a player reaching a rare line in a game that isn't in the top spot (thresholds per sport at the top of the file; Settings › Sound › Big-night alerts). |
-| `js/recap.js` | The morning recap card on Scores (see Last night above): last night's best and worst BONES picks, top five players and best game, closed until the next morning by its ×. |
+| `js/recap.js` | The morning recap card on Scores (see Last night above): last night's best and worst picks, top five players and best game, closed until the next morning by its ×. |
 | `js/myteams.js` | My teams: the starred teams (localStorage `sb.myTeams`), the Settings summary and the Set preferences picker. The boost is in `js/watch.js`, the break-mode jump and college slate in `js/main.js`. |
 | `js/filter.js` | The filter box on Scores (`/` to focus, Esc to clear). A term keeps games by sport ("NBA", "hockey", "college basketball"), team (name, city or abbreviation) or player (anyone on either roster; word starts work: "wemb"). Commas mean or: "Duke, Kansas". "upset" keeps the NBA games where BONES picks against the favorite (the Bone Zone's upset picks), before, during and after the game; the favorite is saved with each pick at tip-off because ESPN drops the line at the final, and it's never shown. The top spot goes to the best game the filter keeps, and clearing it brings back the full board's top game; changing the filter never chimes. |
 | `js/watch.js` | The watchability index (0–99) and its reasons. Weights live at the top of the file. |
@@ -517,7 +517,9 @@ whichever is on; single-play swings always say BONES. **Picks for both**: `SB.bo
 (`sb.bonesPicks`, `sb.moussaPicks`; `SB.bones.picksOf(v)`); a final settles both. The morning recap shows both records,
 the games where they split and who was right. **The Bone Zone** has its own check buttons (since Nov 26 **MOUSSA check /
 SPENCER check** only: BONES left the zone, which now compares MOUSSA and SPENCER; with BONES on in settings it opens on
-MOUSSA, and BONES still locks its picks for the recap)
+MOUSSA). **Since Dec 23 BONES makes no shown NBA picks**: cards, the recap, the "upset" filter, the Models page, projected
+records and the bracket use `SB.impact.pickV()`, SPENCER when it's switched on and MOUSSA otherwise. BONES stays a player rating, and
+its picks, like MOUSSA V1's, are still locked and settled unseen)
 (starting from the toggle; each check is counted once and kept until a setting changes the numbers): the skull grades the
 chosen metric (rows read under it with `SB.impact.withVersion`; its team-vs-margin check uses MOUSSA's own rows, which
 have no floor). Asking about upcoming games lists **both** metrics' calls for every game, the checked one brighter, and

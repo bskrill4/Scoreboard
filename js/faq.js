@@ -45,7 +45,7 @@
     {
       q: 'What is SPENCER?',
       a: `<p><b>Swings Per Event, No Credit for Enjoying the Ride.</b> It has every rule in the list above except the first three: no share of the floor, steals at face value, no start from last season. A player earns from the plays he's part of: his own, and the team's work on a stop, a forced turnover or a bailout miss, which the five split.</p>
-        <p>It was built Nov 26 from an outside review (Gemini) of our write-up, and was called MOUSSA V2 until Dec 13; only the name changed, so its record carries over. Last season it picked 68.7% of winners, behind MOUSSA beyond noise; on this season's first 285 games the two are level. It makes its own picks every night, graded beside BONES and MOUSSA.</p>`,
+        <p>It was built Nov 26 from an outside review (Gemini) of our write-up, and was called MOUSSA V2 until Dec 13; only the name changed, so its record carries over. Last season it picked 68.7% of winners, behind MOUSSA beyond noise; on this season's first 285 games the two are level. It makes its own picks every night, graded beside MOUSSA's.</p>`,
     },
     {
       q: 'How is a single play credited?',
@@ -83,7 +83,7 @@
           <li><b>Predicting games.</b> Every game this season is replayed, predicted only from ratings and minutes as of that morning, and graded. As of Dec 12, 285 games: MOUSSA 67.0% of winners with a log-loss of −0.602, SPENCER 66.3% at −0.602, BONES 65.6% at −0.633, plain point differential 64.0% at −0.633. Last season, 1,151 games: MOUSSA 71.0% at −0.573, SPENCER 68.7% at −0.592, BONES 67.2% at −0.614, point differential −0.604.</li>
           <li><b>Lineups.</b> Across every stretch with the same ten players on the floor, does the five with more rating per 36 outscore the other? A small but real yes.</li>
           <li><b>Consistency.</b> The Bone Zone checks whether a player's odd games look like his even games, and his first half like his second.</li>
-          <li><b>The pick tracker.</b> Each metric locks a pick before tip-off, and the morning recap grades them, including the games where they disagreed.</li>
+          <li><b>The pick tracker.</b> MOUSSA and SPENCER each lock a pick before tip-off, and the morning recap grades them, including the games where they disagreed. BONES is a player rating only: since Dec 23 its picks aren't shown, and with BONES switched on the cards show MOUSSA's.</li>
         </ul>`,
     },
     {

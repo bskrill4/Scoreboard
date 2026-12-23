@@ -227,6 +227,11 @@
   // each record stays with the formula that earned it. SHOWN: the ones on the pages,
   // in order.
   const SHOWN = [1, 4, 3];
+  // Whose NBA picks the pages show and compare: MOUSSA and SPENCER (since Dec 23, the
+  // user's call; BONES is a player rating only). With BONES switched on, picks are MOUSSA's.
+  // BONES still locks its own unseen, like MOUSSA V1.
+  const PICKERS = [4, 3];
+  const pickV = (v = bonesV) => (PICKERS.includes(Number(v)) ? Number(v) : 4);
   const asVersion = (v) => (VERSIONS.includes(Number(v)) ? Number(v) : 1);
   // A setting: whoever had MOUSSA on (2) has the new one.
   const asShown = (v) => (Number(v) === 2 ? 4 : asVersion(v));
@@ -348,7 +353,7 @@
   // window (impactAdjust) when set; null = the league's own.
   const tune = { orebShare: 1, missShare: 1, spikeSec: null, keepFn: null, decidedW: 1, decidedAt: 0.9, defMake: 0, offMake: 1, shooterSkill: null, skillDefense: false, missCost: 1, missRecovery: null };
 
-  SB.impact = { SHOWN, short: (v = bonesV) => SHORT[v] || NAMES[v], tune, V3, M3, weight: impactWeight, weightOf, IMPACT, FLOOR, FLOOR_CAP, applyFloor, setFloor, floorOn: () => floorOn, rowImpact, rowDefense, applyVersion, setVersion, withVersion, version: () => bonesV, name: (v = bonesV) => NAMES[asVersion(v)], NAMES, VERSIONS, scoreOnly };
+  SB.impact = { SHOWN, PICKERS, pickV, short: (v = bonesV) => SHORT[v] || NAMES[v], tune, V3, M3, weight: impactWeight, weightOf, IMPACT, FLOOR, FLOOR_CAP, applyFloor, setFloor, floorOn: () => floorOn, rowImpact, rowDefense, applyVersion, setVersion, withVersion, version: () => bonesV, name: (v = bonesV) => NAMES[asVersion(v)], NAMES, VERSIONS, scoreOnly };
 
   // On-court defense (basketball, beta): on every field-goal attempt, the five
   // defenders on the floor share ON_COURT_D of what the shot was worth against
