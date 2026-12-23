@@ -83,6 +83,8 @@
   // bonus (I09, Dec 7): index points × the crunch value, added outside the matchup,
   // stars and stakes terms, so a finish in doubt can outrank a better matchup's
   // quieter minutes. 15 since Dec 7 (the user's call; 0 turns it off).
+  // Sudden death (hockey's and college football's overtime) gets the bonus too since
+  // Dec 23 (finishOf, I14): without it a tied game lost up to 14 points as overtime began.
   const CRUNCH = { sec: 120, floor: 0.6, top: 0.95, full: 0.1, none: 0.01, fade: 1, bonus: 15 };
   // How much doubt is left: 1 while the trailing side is `full`+ to come back,
   // 0 at `none`. Hockey, one goal down in regulation: what makes the extra-
@@ -179,6 +181,11 @@
       ? (CRUNCH.floor + (CRUNCH.top - CRUNCH.floor) * (1 - left / win)) * doubt * near
       : 0;
   }
+
+  // What the finish bonus is paid on: crunch time, or in sudden death (any play can
+  // end it) crunch time's top value, while the game is in doubt.
+  const inSuddenDeath = (g) => !!SPORT[g.league].suddenDeath && g.state === 'live' && g.period > SPORT[g.league].periods;
+  const finishOf = (g) => (inSuddenDeath(g) ? CRUNCH.top * doubtOf(g) : crunchOf(g));
 
   // Upset alert (ranked leagues): an unranked team within UPSET.margin of a top-
   // UPSET.topRank team in the second half. Adds up to UPSET.bonus to the index —
@@ -487,8 +494,7 @@
     const football = SB.league.football(g.league);
     const perf = football ? performanceNFL(g) : g.league === 'nhl' ? performanceNHL(g) : performanceNBA(g); // NBA rules cover college too
     const swingy = g.state === 'pre' ? 0 : clamp01((g.vol || 0) / 0.45);
-    const suddenDeath = cfg.suddenDeath && g.state === 'live' && g.period > cfg.periods;
-    const vol = suddenDeath ? 1 : swingy;
+    const vol = inSuddenDeath(g) ? 1 : swingy;
     const up = upset(g);
     // NBA, before tip-off: a team on the second night of a back-to-back tends
     // to play flatter. Small deduction per tired team; once the game starts,
@@ -509,7 +515,7 @@
     // live and still in doubt. It fades with the doubt, so a blowout gets none.
     const mine = g.mine?.length && g.state === 'live' ? Math.round(MY_TEAM.bonus * doubtOf(g)) : 0;
     // Finish bonus (I09): the crunch term again, outside the matchup terms.
-    const crunch = crunchOf(g);
+    const crunch = finishOf(g);
     const index = Math.round(
       CRUNCH.bonus * crunch +
       goldBonus +

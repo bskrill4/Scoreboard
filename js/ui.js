@@ -144,11 +144,12 @@
     )}%;background:${g.home.css}"></i></div>`;
   }
 
-  // Pre-game NBA: the BONES pick drawn in the win-probability bar's place
+  // Pre-game NBA: the pick drawn in the win-probability bar's place
   // (hatched, so it never reads as a live win probability).
   const bonesP = (g) => (g.state !== 'pre' ? null : g.pre?.bones ? g.pre.bones.pHome : g.nflPred ? g.nflPred.pHome : null);
-  // Whose pick: BONES or MOUSSA (the NBA), the NFL stat (g.pickBy, js/main.js).
-  const LBL = (g) => g.pickBy || N();
+  // Whose pick: MOUSSA or SPENCER (the NBA), the NFL stat (g.pickBy, js/main.js).
+  const pickN = () => SB.impact.name(SB.impact.pickV());
+  const LBL = (g) => g.pickBy || pickN();
   function bonesBar(g) {
     const a = (1 - bonesP(g)) * 100;
     return `<div class="wpbar bones" title="${LBL(g)} prediction"><i style="width:${a.toFixed(1)}%;background:${g.away.css}"></i><i style="width:${(100 - a).toFixed(
@@ -160,7 +161,7 @@
     return p >= 0.5 ? g.home : g.away;
   };
 
-  // In-game: how the pick BONES locked at tip-off is doing (from the view, so
+  // In-game: how the pick locked at tip-off is doing (from the view, so
   // a stream delay never spoils it). Hidden while the score is hidden.
   function pickStatus(g) {
     const p = g.bonesPick;
@@ -759,7 +760,7 @@
     return `<div class="note" aria-live="polite"><p>${esc(f.text)}</p>${dots}</div>`;
   }
 
-  // Pre-game: BONES's pick, where the win-probability chart goes once the game starts.
+  // Pre-game: the model's pick, where the win-probability chart goes once the game starts.
   function bonesPredHTML(g) {
     const b = g.pre?.bones;
     if (!b) {
@@ -773,9 +774,9 @@
     const side = (t, p) => `<div class="bp-team tlink${t === pick ? ' pick' : ''}"${teamAttrs(g, t)}><img src="${esc(t.logo)}" alt=""><b>${pct(p)}</b><small>${esc(t.abbr)}</small></div>`;
     return `<div class="bones-pred">
       <div class="bp-row">${side(g.away, 1 - b.pHome)}
-        <div class="bp-call"><small>${N()} picks</small><b>${conf < 0.53 ? 'Toss-up' : esc(pick.name)}</b><small>${call === 'Toss-up' ? 'too close to call' : `${call.toLowerCase()} · ${pct(conf)}`}</small></div>
+        <div class="bp-call"><small>${pickN()} picks</small><b>${conf < 0.53 ? 'Toss-up' : esc(pick.name)}</b><small>${call === 'Toss-up' ? 'too close to call' : `${call.toLowerCase()} · ${pct(conf)}`}</small></div>
         ${side(g.home, b.pHome)}</div>
-      <p class="bp-note">${N()} only: each player's ${N()} a minute × his recent minutes${b.injKnown ? ', injured players removed' : ' (injury report still loading)'}. No home court, no records.</p>
+      <p class="bp-note">${pickN()} only: each player's ${pickN()} a minute × his recent minutes${b.injKnown ? ', injured players removed' : ' (injury report still loading)'}. No home court, no records.</p>
     </div>`;
   }
 
@@ -934,7 +935,7 @@
       <div class="g-wp">${bonesP(g) == null ? wpBar(g) : bonesBar(g)}</div>
       <div class="h-body">
         <section class="h-col">
-          <h3 class="wp-h">${preBones ? `${N()} prediction` : preNfl ? 'NFL stat prediction' : 'Win probability'}${chart && g.seriesN?.length && !g._cap ? '<small class="wp-key"><i class="k-espn"></i>ESPN <i class="k-score"></i>Score only</small>' : ''}${chart && g._cap ? g._cap : ''}${heroPickTag(g)}</h3>
+          <h3 class="wp-h">${preBones ? `${pickN()} prediction` : preNfl ? 'NFL stat prediction' : 'Win probability'}${chart && g.seriesN?.length && !g._cap ? '<small class="wp-key"><i class="k-espn"></i>ESPN <i class="k-score"></i>Score only</small>' : ''}${chart && g._cap ? g._cap : ''}${heroPickTag(g)}</h3>
           ${chart}
           ${hide ? '' : swingsHTML(g)}
           ${partsHTML(g)}

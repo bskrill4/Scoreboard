@@ -457,7 +457,7 @@
   }
   // The projection under the switch's metric (null until the schedule and model are in).
   function projected() {
-    const v = SB.impact.version();
+    const v = SB.impact.pickV(); // the picks' model: MOUSSA, or SPENCER when it's on
     const m = state.models?.[v];
     if (!m || !proj.sched || !state.confs || proj.day !== SB.days.today()) return null;
     return (proj.byV[v] ||= simulate(m, v));
@@ -653,7 +653,7 @@
     });
   }
   function bracketHTML() {
-    const m = state.models?.[SB.impact.version()];
+    const m = state.models?.[SB.impact.pickV()];
     if (!state.confs || !m) return `<p class="st-note">The bracket appears once the season's games are read.</p>`;
     const out = allOut();
     const P = projected();
@@ -678,7 +678,7 @@
     const [e, w] = bs[0].conf.short === 'East' ? bs : [bs[1], bs[0]];
     const fin = series(m, e.r3.winner, w.r3.winner, out);
     const finSeeds = new Map([[e.r3.winner.id, e.seedOf.get(e.r3.winner.id)], [w.r3.winner.id, w.seedOf.get(w.r3.winner.id)]]);
-    const N = SB.impact.name();
+    const N = SB.impact.name(SB.impact.pickV());
     const seedsNote =
       mode === 'projected'
         ? `Seeds are by projected record (the Proj column: the rest of the season played out ${RUNS.toLocaleString()} times from this morning's records, players listed Out sitting until their return date), most projected wins first within each conference; records shown are projected.`
@@ -743,7 +743,7 @@
         <div class="seg" role="group" aria-label="Group by">${seg}</div>
       </div>
       ${loading}${SB.gameday && state.confs ? SB.gameday.html('nba') : ''}${body}
-      <p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). <b>${SB.impact.name()}/g</b>: the team's ${SB.impact.name()} a game minus its opponents', the metric's own point differential (switch metrics in settings). <b>xW</b>: the wins each metric says a team earned, from its game-by-game gap with the opponent (BONES without its game floor). <b>xPts</b>: expected points from the shots a team takes, plus free throws made; <b>xPts allowed</b>, the same for its opponents. <b>Proj</b>: the projected record, the rest of the season played out ${RUNS.toLocaleString()} times with ${SB.impact.name()}'s pick model from this morning's records (hover for the range and playoff odds). <b>Shot luck</b>: points a game from making, and opponents missing, more than those shots' expected points (we've found it's mostly luck so far: <a href="#faq">FAQ</a>). The highlighted xW is the metric switched on in settings, which also sets the top injury and the bracket.</p>
+      <p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). <b>${SB.impact.name()}/g</b>: the team's ${SB.impact.name()} a game minus its opponents', the metric's own point differential (switch metrics in settings). <b>xW</b>: the wins each metric says a team earned, from its game-by-game gap with the opponent (BONES without its game floor). <b>xPts</b>: expected points from the shots a team takes, plus free throws made; <b>xPts allowed</b>, the same for its opponents. <b>Proj</b>: the projected record, the rest of the season played out ${RUNS.toLocaleString()} times with ${SB.impact.name(SB.impact.pickV())}'s pick model from this morning's records (hover for the range and playoff odds). <b>Shot luck</b>: points a game from making, and opponents missing, more than those shots' expected points (we've found it's mostly luck so far: <a href="#faq">FAQ</a>). The highlighted xW is the metric switched on in settings, which also sets the top injury. The bracket and Proj use MOUSSA's picks, or SPENCER's when it's on.</p>
       ${bracketHTML()}`;
     if (html !== root._html) {
       root._html = html;

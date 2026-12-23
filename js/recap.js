@@ -1,6 +1,6 @@
 // Morning recap: a card above the Scores board that sums up last night, in
 // three parts:
-//  - Picks: BONES's and MOUSSA's records side by side (each locks its own pick
+//  - Picks: MOUSSA's and SPENCER's records side by side (each locks its own pick
 //    at tip-off), the games where they split and who was right, then at most
 //    four of the toggle's picks, the two best calls and the two worst beats.
 //  - Top players: the top five by sport-adjusted BONES or MOUSSA (whichever was
@@ -21,7 +21,7 @@
   const WINDOW = { from: 6, to: 12 }; // local hours, [from, to)
   const CLOSED_KEY = 'sb.recapClosed'; // the day whose recap was closed
   const CACHE_KEY = 'sb.recap'; // { day, v, players, favs, best, games }
-  const VERSION = 6; // 6: Dec 22's hockey leverage and NFL last kick; 5: players carry the metric they were ranked by (BONES or MOUSSA)
+  const VERSION = 7; // 7: Dec 23's quarterback lines; 6: Dec 22's hockey leverage and NFL last kick; 5: players carry the metric they were ranked by (BONES or MOUSSA)
   const TOP_N = 5;
   const PICKS_EACH = 2; // best calls, and worst beats
   const POOL = 4; // summaries fetched at once
@@ -289,16 +289,17 @@
     // MOUSSA is version 4 since Dec 13; a night before that shows the MOUSSA of the time (2).
     const mv = of(4).size ? 4 : 2;
     const M = SB.impact.name(mv);
-    const [pb, pm] = [of(1), of(mv)];
+    const pickName = SB.impact.name(SB.impact.pickV());
+    const pm = of(mv);
     const rec = (m) => {
       const d = [...m.values()].filter((p) => p.won != null);
       return d.length ? `${d.filter((p) => p.won).length}–${d.filter((p) => !p.won).length}` : '–';
     };
     const pv = of(3); // SPENCER, since Nov 26
-    // The games the three didn't all call the same way (SPENCER counted since Dec 22):
-    // who had the winner, and who had the other side.
-    const calls = (id) => [['BONES', pb], [M, pm], [SB.impact.name(3), pv]].filter(([, m]) => m.has(id)).map(([n, m]) => ({ n, p: m.get(id) }));
-    const splits = [...pb.values()].filter((b) => new Set(calls(b.id).map((c) => c.p.side)).size > 1);
+    // The games the two called differently: who had the winner, and who had the other
+    // side. (BONES's picks left the recap Dec 23.)
+    const calls = (id) => [[M, pm], [SB.impact.name(3), pv]].filter(([, m]) => m.has(id)).map(([n, m]) => ({ n, p: m.get(id) }));
+    const splits = [...pm.values()].filter((b) => new Set(calls(b.id).map((c) => c.p.side)).size > 1);
     const splitRow = (b) => {
       const cs = calls(b.id);
       const done = cs.every((c) => c.p.won != null);
@@ -309,7 +310,7 @@
         : `${names(cs.filter((c) => c.p.won))} ✓ (${names(cs.filter((c) => !c.p.won))} had ${esc(cs.find((c) => !c.p.won).p.side === 'home' ? b.home : b.away)})`;
       return `<li class="${!done ? '' : 'hit'}"><b>${esc(b.away)} @ ${esc(b.home)}</b> <span>${who}</span></li>`;
     };
-    const vs = `<p class="rc-vs"><b>BONES ${rec(pb)}</b> · <b>${M} ${rec(pm)}</b>${pv.size ? ` · <b>${SB.impact.name(3)} ${rec(pv)}</b>` : ''}${splits.length ? `` : ' <small>· same picks all night</small>'}</p>${
+    const vs = `<p class="rc-vs"><b>${M} ${rec(pm)}</b>${pv.size ? ` · <b>${SB.impact.name(3)} ${rec(pv)}</b>` : ''}${splits.length ? `` : ' <small>· same picks all night</small>'}</p>${
       splits.length ? `<h4>Where they split</h4><ul class="rc-picks rc-splits">${splits.map(splitRow).join('')}</ul>` : ''
     }`;
     const done = night.filter((p) => p.won != null);
@@ -317,7 +318,7 @@
     const favs = built?.favs || {};
     const upset = (p) => favs[p.id] && favs[p.id] !== p.side && p.conf >= (SB.boneZone?.UPSET_MIN ?? 0.53);
     const head = done.length
-      ? `<p class="rc-big"><b>${right}–${done.length - right}</b> <small>${SB.impact.name()} picks right${night.length > done.length ? `, ${night.length - done.length} not graded yet` : ''}</small></p>`
+      ? `<p class="rc-big"><b>${right}–${done.length - right}</b> <small>${pickName} picks right${night.length > done.length ? `, ${night.length - done.length} not graded yet` : ''}</small></p>`
       : `<p class="rc-big"><small>${night.length} pick${night.length === 1 ? '' : 's'}, not graded yet</small></p>`;
     // Best calls: upsets that hit first, then the surest picks that came in.
     // Worst beats: the surest picks that missed.
@@ -332,7 +333,7 @@
     const row = (p) =>
       `<li class="${p.won ? 'hit' : 'miss'}"><i aria-hidden="true">${p.won ? '✓' : '✗'}</i><b>${esc(p[p.side])}</b> over ${esc(p[p.side === 'home' ? 'away' : 'home'])}${upset(p) ? '<em>Upset</em>' : ''}<span>${pct(p.conf)}</span></li>`;
     const group = (title, ps) => (ps.length ? `<h4>${title}</h4><ul class="rc-picks">${ps.map(row).join('')}</ul>` : '');
-    return `${vs}${head}${group(`${SB.impact.name()}'s best calls`, best)}${group(`${SB.impact.name()}'s worst beats`, worst)}`;
+    return `${vs}${head}${group(`${pickName}'s best calls`, best)}${group(`${pickName}'s worst beats`, worst)}`;
   }
 
   function playersHTML() {

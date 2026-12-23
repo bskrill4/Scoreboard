@@ -555,8 +555,15 @@
       const tds = p.passTd + p.rushTd + p.recTd;
       const td = tds ? ` · ${tds} TD` : '';
       if (p.att >= 5) {
+        // A passer's plain TD is a touchdown pass; his running (20+ yards or a score)
+        // and catching are labeled apart (since Dec 23: a 4/17 night with 104 yards and a
+        // score on the ground read "4/17 · 89 YDS · 1 TD").
+        const passTd = p.passTd ? ` · ${p.passTd} TD` : '';
         const int = p.int ? ` · ${p.int} INT` : '';
-        return { line: `${p.cmp}/${p.att} · ${p.passYd} YDS${td}${int}`, short: `${p.passYd} YDS` };
+        const rush = p.rushYd >= 20 || p.rushTd ? ` · ${p.rushYd} RUSH YDS` : '';
+        const rushTd = p.rushTd ? ` · ${p.rushTd} RUSH TD` : '';
+        const recTd = p.recTd ? ` · ${p.recTd} REC TD` : '';
+        return { line: `${p.cmp}/${p.att} · ${p.passYd} YDS${passTd}${int}${rush}${rushTd}${recTd}`, short: `${p.passYd} YDS` };
       }
       if (p.car || p.rec) {
         if (p.rushYd >= p.recYd && p.car) return { line: `${p.car} CAR · ${p.rushYd} YDS${td}`, short: `${p.rushYd} YDS` };

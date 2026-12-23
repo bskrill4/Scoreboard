@@ -976,16 +976,16 @@
       return by;
     },
   };
-  // picksOf(v): one metric's store. picks: the toggle's metric for reading;
-  // settling goes to both (a final settles every pick on the game).
+  // picksOf(v): one metric's store. picks: the shown one for reading (SB.impact.pickV:
+  // SPENCER's when it's on, else MOUSSA's); settling goes to all (a final settles every pick on the game).
   const picksOf = (v) => stores[v] || stores[1];
   const pickStore = {
-    get: (id) => picksOf(SB.impact.version()).get(id),
-    lock: (id, p) => picksOf(SB.impact.version()).lock(id, p),
+    get: (id) => picksOf(SB.impact.pickV()).get(id),
+    lock: (id, p) => picksOf(SB.impact.pickV()).lock(id, p),
     settle(id, winner) {
       for (const st of Object.values(stores)) st.settle(id, winner);
     },
-    all: () => picksOf(SB.impact.version()).all(),
+    all: () => picksOf(SB.impact.pickV()).all(),
     settleOld: () => Promise.all(Object.values(stores).map((st) => st.settleOld())),
   };
 
