@@ -76,6 +76,7 @@ record are the same. Tests from T51 on use the new names.
 | T49 | Dec 13 | MOUSSA V3: V2 plus a share of what happens while a player is on the floor, steals worth more, and a start from last season | Last season +0.0190 a game over V2, +0.0338 over MOUSSA (817 winners of 1,151 against 791 / 772), beyond noise. This season level with V2 (−0.0002) and +0.0047 over MOUSSA, within noise (191 of 285 against 189 / 192). Six seasons pooled +0.0145 over V2, beyond noise | **Built** beside the others (version 4); V2 untouched; **Re-run** |
 | T50 | Dec 13 | Can V3 replace MOUSSA, or does MOUSSA still know something V3 doesn't? | Mixing MOUSSA into V3's picks: +0.0006 a game over six seasons, within noise. On 859 games they called differently, V3 right on 522, MOUSSA 337; this season 21 and 22. MOUSSA's ratings repeat a little better | **Done** (the user's call): V3 is MOUSSA; the first one is MOUSSA V1, off the pages, still logging picks |
 | T51 | Dec 23 | Do low-minute players' MOUSSA ratings hold up in the next half? | They fell 2.2 a 36 more than the other top-50 players, [−5.8, +1.4] | Informational; **Re-run** |
+| I15 | Dec 24 | ESPN's win chance in an NBA game's last two minutes, for the index | 227 games: averaging it with ours beats it beyond noise (+0.003 to +0.014); when ESPN gave the trailing side 10–20%, it won 7.6% | **Adopted** (margins of 4+, last five minutes); **Re-run** |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -852,6 +853,25 @@ Feyenoord 0-1 Porto (2') 44, Como 1-0 AEK 43, Real 5-1 PSV (1-1 until 50') 42. S
 last minute (a first draft dropped them: Bodø's winner read as 0-0). Live and pre-match indexes are unchanged.
 **Status.** **Adopted.** Re-check the live soccer index against the others the same way once a few weekends of
 live readings can be compared.
+
+**Dec 24 re-run (live readings).** 86 finished matches (50 Premier League, 36 Champions League; Nov 24 to Dec 23) rebuilt minute
+by minute from their goals and cards, against 69 NHL and 126 NBA games at the same share of the game, stakes off. Median index:
+
+| Share played | Soccer, one goal | Hockey, one goal | Soccer, level | Hockey, tied | Soccer, all | Hockey, all | NBA, all |
+|---|---|---|---|---|---|---|---|
+| 50% | 38 | 27 | 42 | 38 | 38 | 27 | 32 |
+| 65% | 43 | 31 | 49 | 46 | 43 | 26 | 29 |
+| 75% | 49 | 36 | 54 | 50 | 48 | 25 | 25 |
+| 90% | 62 | 34 | 68 | 57 | 59 | 28 | 21 |
+| 98% | 65 | 58 | 75 | 72 | 64 | 50 | 12 |
+
+One-goal matches run 11 to 13 points over hockey's through three quarters, 28 over at the 81st minute. Level matches are 3 to 11
+over. A one-goal weight of 0.5 instead of 0.78 gives about 28/31/36/47/48, on
+hockey's through 75%, over it at 90% and under at 98%. Finals use the same table and are on scale now (24/35/44/57/66/75), so they would keep 0.78.
+**Replay** (13 days, Nov 28 to Dec 23, all sports). The top spot moves off a one-goal match in 173 minutes, 139 of them to a level match.
+With another sport live, soccer held the spot in 506 of 898 minutes, down from 540. Of 21 goals from the 75th minute on that tied a
+match or won it, the match had the top spot just before in the same 7 either way.
+**Status.** **Adopted** (the user's call, Dec 24): `WATCH.liveMargin` in js/soccer.js, one goal 0.5. Finals keep 0.78.
 
 ### I05: Playoff and title stakes in the index (Nov 29)
 **Basis.** Games with a lot riding on them ranked low: Nov 29, Patriots–Chargers (25 points of playoff swing for New
@@ -2344,6 +2364,27 @@ first half split at 24 minutes a game. How far each group fell, 90% bootstrap ra
 [−3.8, +2.6], BONES −2.5 [−5.0, +0.1] (6 players).
 **Status.** Within noise; no change. **Re-run** at the season's end.
 
+### I15: ESPN's win chance at the end of NBA games (Dec 24)
+**Basis.** Dec 23: with the score and clock unchanged (87–82, 1:07 left) ESPN's chance for Boston went 7% → 3% as a foul was
+called, and POR–BOS's index 67 → 39. Brooklyn, down 6 with 34 seconds left, was 11% (ours 1%), and SA–BKN jumped 41 → 70.
+**Procedure.** 227 NBA games, Nov 20 to Dec 23, every play of the last two minutes of the fourth quarter and overtime. ESPN's
+chance, ours (score, clock, possession) and their plain average, graded on who won; 90% ranges resample games. Then the index with
+the average in the last five minutes: every 15 seconds in those games, and the top spot each minute of Dec 14 to 23 (all sports but
+soccer).
+**Result.** Log-loss in the last two minutes: ESPN −0.150, ours −0.140, the average −0.141; the average beats ESPN by
+[+0.003, +0.014], ours alone by [−0.005, +0.023]. ESPN keeps the trailing side too alive: when it said 10–20%
+(average 14.6%), they won 7.6%. Down 4 with 5–36 seconds left: ESPN 6.7%, ours 1.7%, actual 3.1% (42 games).
+The index fell 15+ points and came back within 90 seconds 69 times with ESPN's, 58 with the average. The top spot changes in 20 of
+5,395 minutes, over 10 games; the side ahead won nine (the tenth is POR–BOS, tied with 3 seconds left). Five of the 20 are
+one-possession finishes (DET–BOS 114–116 with 5 seconds left) losing it to a football or hockey game.
+**Variant**, chosen after seeing that: average only when the margin is 4 or more. Dips 54; those five minutes keep the spot,
+15 change. Of 10 times a side came back from 4+ down in the last two minutes, the index differed in two when the deficit
+stood: CHI–SA 51 → 40, POR–BOS 78 → 64.
+**Replay as built** (13 days, Nov 28 to Dec 23, soccer included, 10,032 minutes): the top spot changes in 25 minutes, over 11
+games; the side ahead won 10 (the other is POR–BOS). The new days, Nov 28 to Dec 13, weren't used to choose the variant.
+**Status.** **Adopted** (the variant; the user's call, Dec 24): `STEADY` and `wpOf` in js/watch.js. It touches the index only: the page
+and BONES keep ESPN's chance.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -2353,7 +2394,7 @@ first half split at 24 minutes a game. How far each group fell, 90% bootstrap ra
 | T20 | Season's end | 50% (better on both seasons Dec 13, within noise on this one) still ahead of 70%, or the 70% target falling behind 100% |
 | T16 | When specialists log real minutes with 0–2 spacers | Their offensive-rebound rate drops sharply with fewer spacers |
 | T23 | Mid-season (shooters at 300+ shots) | Removing the non-skill part of shooting stops hurting the backtest |
-| I04 | A few soccer weekends | Live soccer readings run well above the other sports' live readings at equal stakes |
+| I04 | Late January (one goal lowered Dec 24) | Live one-goal soccer still 10+ points off hockey's at the same share of the game |
 | T30 | Season's end (Dec 13: day-to-day 32.3% lost, Out 94.6%) | Day-to-day moving far from 30%, or Out players still playing ~8% of the time: set `OUT_SHARE` from the log. Played-only minutes still ahead of counting zeros |
 | T28 | Mid-January (kept Dec 22) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too |
 | T26 | Season's end, with T24 | The measured recovery rate (uniform or by cell) beats the flat 27% on log-loss beyond noise |
@@ -2393,6 +2434,7 @@ first half split at 24 minutes a game. How far each group fell, 90% bootstrap ra
 | I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
 | I11 | Season's end (kept Dec 22) | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
 | I14 | Mid-January (adopted Dec 23) | A sudden-death game taking the top spot from a late tying goal more often than it catches a winner |
+| I15 | Late January (adopted Dec 24) | The average falling behind ESPN's chance in the last two minutes, or comebacks from 4+ down losing the top spot |
 | T51 | Season's end | Low-minute players' MOUSSA falling more than the others' beyond noise |
 | I12 | Season's end (adopted Dec 22) | Overtime winners taking a third or more of the top-5 spots |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |

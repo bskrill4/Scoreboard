@@ -32,7 +32,10 @@
     tension: 0.6, // weight of "how close is it, how late is it"
     quality: 0.22, // weight of how good the two teams are
     preTension: 0.25, // before kickoff: evenly matched teams
-    margin: { 0: 1, 1: 0.78, 2: 0.3 }, // by goal difference; 3+ is 0.06
+    margin: { 0: 1, 1: 0.78, 2: 0.3 }, // finished matches, by goal difference; 3+ is 0.06
+    // Live, one goal counts for less (since Dec 24, TESTS.md I04): at 0.78 one-goal matches
+    // ran 11 to 28 points over one-goal hockey games at the same share of the game.
+    liveMargin: { 0: 1, 1: 0.5, 2: 0.3 },
     lateExp: 1.5, // late minutes count more
     extraTime: 1.15, // extra time / penalties: past full tension
     redCard: 5, // per red card in a live match (shakes it up)
@@ -259,7 +262,7 @@
       if (g.postponed) reasons.push({ text: 'Postponed', tone: 'cold' });
     } else {
       // A goalless match is level but rarely gripping: it counts for less, more so once it's over.
-      const close = (W.margin[margin] ?? 0.06) * (goals === 0 ? (g.state === 'final' ? W.goalless.final : W.goalless.live) : 1);
+      const close = ((g.state === 'final' ? W.margin : W.liveMargin)[margin] ?? 0.06) * (goals === 0 ? (g.state === 'final' ? W.goalless.final : W.goalless.live) : 1);
       const extra = g.period > 2 || g.minute > 95 && g.period > 2;
       const pens = g.period >= 5 || /PEN|Penalt/i.test(g.statusText) || g.events.some((e) => e.shootout);
       const late = g.state === 'final' ? 1 : extra || pens ? W.extraTime : 0.35 + 0.65 * Math.pow(Math.min(1, g.minute / 90), W.lateExp);
