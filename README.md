@@ -295,7 +295,7 @@ the match summary's commentary; it stays outside the basketball BONES and MOUSSA
 on the top card and Rankings; banners and alerts since Nov 25; both below). Since Nov 23 there's no Soccer tab: its
 matches are on the **Scores board** with every other sport (`SB.soccer.boardModels`, ids prefixed `s`), ranked by
 soccer's own watch index (closeness and the minute, then team quality, bonuses for late drama, comebacks, red cards and
-goal fests; a finished match since Nov 25 by how long it stayed close, late minutes counting more, plus a late
+goal fests; live, a one-goal lead counts half as much as level since Dec 24; a finished match since Nov 25 by how long it stayed close, late minutes counting more, plus a late
 equalizer or winner, scaled to sit with the other sports' finals: TESTS.md I04) and drawn with soccer's card (`boardTileHTML`, `boardHeroHTML`: the top spot opens the goals and red cards).
 **EPL** and **UCL** are sport toggles in settings like the others; the board filter matches team and competition names
 and "soccer"; the Plan counts a match as about 115 minutes. Not in replays (no play-by-play to replay). The Premier
@@ -774,7 +774,9 @@ at 5 → 8, DET–SA still went 77 → 58 → 79 → 57 in a minute on Nov 17). 
 counts the trailing side's chance to tie, about twice its chance to win, since the tying goal is the drama of the
 extra-attacker minutes (`doubtOf`; Nov 17, DAL down one at VGK with 0:39 left was 2.9% to win, faded to 33 and lost the
 top spot to a 10-point NBA game, then tied it at 0:05). In the last 2 minutes a one-goal hockey game doesn't fade at all.
-in the last 10% of regulation a game at 98%+ stops getting credit for a close score (a kneel-down after the pick).
+Late in NBA games (since Dec 24, `STEADY`, TESTS.md I15; last 5 minutes of the fourth or overtime, margin 4+) the index
+reads the average of ESPN's win chance and our score-only one: ESPN's keeps the trailing side too alive and jumps on fouls.
+Also, in the last 10% of regulation a game at 98%+ stops getting credit for a close score (a kneel-down after the pick).
 Hockey big nights (`HAT_TRICK`): hat-trick watch (2 goals) only in the 3rd and small (.25), since two goals are common;
 a finished hat trick .6; a shutout bid only for a goalie whose team leads (at 0-0 the tie already scores).
 **Gold chips** mark milestones and records and jump the index while live (summed, capped at +40;

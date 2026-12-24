@@ -86,6 +86,19 @@
   // Sudden death (hockey's and college football's overtime) gets the bonus too since
   // Dec 23 (finishOf, I14): without it a tied game lost up to 14 points as overtime began.
   const CRUNCH = { sec: 120, floor: 0.6, top: 0.95, full: 0.1, none: 0.01, fade: 1, bonus: 15 };
+  // The win chance the index reads. Late in an NBA game (since Dec 24, I15) that's the
+  // average of ESPN's and our own score-only one, while the margin is `margin`+: ESPN's
+  // keeps the trailing side too alive and jumps on fouls and timeouts with the score and
+  // clock unchanged. Closer games keep ESPN's. Everything shown on the page is still ESPN's.
+  const STEADY = { sec: 300, margin: 4 };
+  function wpOf(g) {
+    const cfg = SPORT[g.league];
+    if (g.league !== 'nba' || g.state !== 'live' || g.wp == null || g.period < cfg.periods) return g.wp;
+    if (Math.abs(g.home.score - g.away.score) < STEADY.margin) return g.wp;
+    const left = g.reg + cfg.otSec * (g.period - cfg.periods) - g.elapsed;
+    const ours = g.seriesN?.length ? g.seriesN[g.seriesN.length - 1][1] : null;
+    return left <= STEADY.sec && ours != null ? (g.wp + ours) / 2 : g.wp;
+  }
   // How much doubt is left: 1 while the trailing side is `full`+ to come back,
   // 0 at `none`. Hockey, one goal down in regulation: what makes the extra-
   // attacker minutes worth watching is the tying goal, and a tie is only a
@@ -97,8 +110,9 @@
   // one-goal game doesn't fade at all: even doubled, the tie chance sank under
   // 2% at 0:12 and the spot went back to the Lakers for the seconds before the goal.
   function doubtOf(g) {
-    if (g.wp == null) return 1;
-    let tail = Math.min(g.wp, 1 - g.wp);
+    const wp = wpOf(g);
+    if (wp == null) return 1;
+    let tail = Math.min(wp, 1 - wp);
     const cfg = SPORT[g.league];
     if (g.league === 'nhl' && g.period <= cfg.periods && Math.abs(g.home.score - g.away.score) === 1) {
       if (g.reg - g.elapsed <= CRUNCH.sec) return 1;
@@ -152,9 +166,10 @@
     const margin = Math.abs(g.home.score - g.away.score);
     const marginScore = Math.exp(-margin / cfg.marginScale);
     if (g.state === 'final') return clamp01(marginScore);
-    const leverage = g.wp == null ? marginScore : 1 - Math.abs(2 * g.wp - 1);
+    const wp = wpOf(g);
+    const leverage = wp == null ? marginScore : 1 - Math.abs(2 * wp - 1);
     // Decided late (a kneel-down after the pick): the score being close no longer counts.
-    const decided = g.wp != null && progressOf(g) >= DECIDED.played && Math.abs(2 * g.wp - 1) >= 1 - 2 * DECIDED.wp;
+    const decided = wp != null && progressOf(g) >= DECIDED.played && Math.abs(2 * wp - 1) >= 1 - 2 * DECIDED.wp;
     const close = decided ? leverage : 0.6 * leverage + 0.4 * marginScore;
     const late = g.period > cfg.periods ? 1.1 : 0.4 + 0.6 * Math.pow(progressOf(g), cfg.lateExp || 1.6);
     // Crunch time (see CRUNCH): a close game late is must-watch even when the
@@ -602,5 +617,5 @@
     };
   }
 
-  SB.watch = { STAKES, PRE_PICK, stakesBonus, FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET, CRUNCH };
+  SB.watch = { STAKES, PRE_PICK, stakesBonus, FIFTY, MY_TEAM, aliveFactor, DEAD, redZoneBump, RED_ZONE, cupBonus, CUP, rankedBonus, RANKED, runBump, RUN_BONUS, RUN_CONTEXT, goldChips, THREES, POINTS, COMBINED, QUAD_NEAR, GOLD_CAP, rate, tripleDoubleWatch, upset, WEIGHTS, SPORT, UPSET, CRUNCH, STEADY };
 })();
