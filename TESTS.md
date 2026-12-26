@@ -77,6 +77,7 @@ record are the same. Tests from T51 on use the new names.
 | T50 | Dec 13 | Can V3 replace MOUSSA, or does MOUSSA still know something V3 doesn't? | Mixing MOUSSA into V3's picks: +0.0006 a game over six seasons, within noise. On 859 games they called differently, V3 right on 522, MOUSSA 337; this season 21 and 22. MOUSSA's ratings repeat a little better | **Done** (the user's call): V3 is MOUSSA; the first one is MOUSSA V1, off the pages, still logging picks |
 | T51 | Dec 23 | Do low-minute players' MOUSSA ratings hold up in the next half? | They fell 2.2 a 36 more than the other top-50 players, [−5.8, +1.4] | Informational; **Re-run** |
 | I15 | Dec 24 | ESPN's win chance in an NBA game's last two minutes, for the index | 227 games: averaging it with ours beats it beyond noise (+0.003 to +0.014); when ESPN gave the trailing side 10–20%, it won 7.6% | **Adopted** (margins of 4+, last five minutes); **Re-run** |
+| T52 | Dec 26 | Do steal-heavy players' MOUSSA ratings hold up in the next half? | They fell 0.4 a 36 more than the other top-50 players, [−3.2, +2.6] | Informational; **Re-run** |
 | N01 | Nov 30 | NFL expected points from ESPN's plays | Fit on 34k snaps; two feed problems fixed (try booked a row late; punts' field position from the home goal line); net EPA tracks margin at r .935 | **Built** |
 | N02 | Nov 30 | NFL team ratings: EPA per play against point margin and the spread | No EPA version beats margin on either season (net EPA −0.006 / −0.011); the closing spread beats both by ~0.03 a game | Rejected (margin stays); **Re-run** |
 | N04 | Nov 30 | NFL quarterback layer: margin moved by today's starter against the team's earlier starters | Helps on both seasons (+0.017 / +0.033 a game, last season beyond noise); level with the closing spread | **Adopted** (the NFL stat's base); **Re-run** |
@@ -884,6 +885,20 @@ no penalty for a game with nothing at stake; the playoff swing in the regular se
 6 → 13, Seahawks–49ers +6, Giants–Colts (live) +6; NBA +0.3 to +2.5. A decided game keeps its bonus.
 **Status.** **Adopted.** **Re-run** on replayed NFL Sundays (the week-start projection works for any past week): how
 often the top spot changes and whether a decided high-stakes game ever holds it over a close one.
+
+**Dec 26 re-run (trigger met).** Christmas night, LAR–SEA carried 25 stakes points (a win took Seattle's playoff chance from 42% to
+92%, the Rams' from 3% to 52%). Down 10 with 1:58 left it rated 42, 25 of it stakes, and held the top spot over DEN–GS 21–26 in the
+first quarter (41). Twelve nights with logged stakes (Dec 6 to 25, 5,247 minutes with two or more games live):
+
+| Version | Top spot changes | What it does |
+|---|---|---|
+| Cap at 15 | 7 minutes | all LAR–SEA: 4 decided, 3 give a tied third quarter's spot to OKC–MIN's finish |
+| Fade with the doubt | 37 | takes NE–KC off the top at 13–20 and 16–20 with 1:42 left; New England won 23–20 |
+| **Fade only under a quarter of full doubt** | **16** | all decided games; the side ahead won every one |
+
+The last was chosen after seeing the second. On eight nights not used to choose it (Dec 5 to 18, 3,194 minutes, 92 of 162 games with
+logged stakes) it changes 6 minutes, all hockey games three goals apart in the third; no comeback lost.
+**Status.** **Adopted** (the last version; the user's call, Dec 26): `STAKES.fadeBelow` in js/watch.js. Soccer keeps the full bonus.
 
 ### I06: Crunch time fades from 10%, not 5% (Dec 1)
 **Basis.** Nov 30, OKC at BKN: down 8 at 2:15 (Brooklyn 2%) the game rated 30; a free throw made it 5 with 53
@@ -2307,6 +2322,11 @@ Over the whole last minute of 2022 and 2023: +0.011 [+0.005, +0.019].
 **Status.** **Adopted** (Dec 22; `lastKick` in js/nflstat.js), regulation only. Still a little generous to the trailing
 team. It doesn't touch a team down 4–8 (the other half of the Dec 21 case): no version of that helped.
 
+**Dec 26, down 4–8 near the goal.** Dec 24, HOU 17–13 PHI: with 16 seconds left at the Houston 20 ours was 49%, ESPN's 26%. Five seasons
+(2022–26), last 2:00, ball inside the 40, no pre-game line: under 20 seconds ours 19.8%, ESPN's 26.5%, won 19.7% (157 snaps, 70 games);
+20–40 seconds 21.2 / 29.2 / 28.0 (236, 109). ESPN's log-loss less ours +0.079 [−0.037, +0.206] and +0.052 [−0.013, +0.126]. Where ours said
+40%+ under 20 seconds, it averaged 59% and 36% won, but that's 18 games. No change; look at that corner again at the season's end.
+
 ### Dec 23 re-runs: T03, I05, I06, I07
 **T03, BONES blended with point differential.** Both slopes and the mix fit on one season, graded on the other (last
 season 1,151 games, this one 359 through Dec 22). Change in log-loss a game against the metric alone, 90% ranges, \* = beyond noise.
@@ -2382,8 +2402,18 @@ one-possession finishes (DET–BOS 114–116 with 5 seconds left) losing it to a
 stood: CHI–SA 51 → 40, POR–BOS 78 → 64.
 **Replay as built** (13 days, Nov 28 to Dec 23, soccer included, 10,032 minutes): the top spot changes in 25 minutes, over 11
 games; the side ahead won 10 (the other is POR–BOS). The new days, Nov 28 to Dec 13, weren't used to choose the variant.
+**First night live (Dec 25).** SA–NY: at 89–84 with 23.6 seconds left it rated 55 (79 on ESPN's) and GB–CHI's third quarter (58) had
+the spot; a steal and a three-shot foul later New York was within 3 and it was back on top. San Antonio won.
 **Status.** **Adopted** (the variant; the user's call, Dec 24): `STEADY` and `wpOf` in js/watch.js. It touches the index only: the page
 and BONES keep ESPN's chance.
+
+### T52: Do steal-heavy MOUSSA ratings hold up? (Dec 26)
+**Basis.** Ball hawks sit high in MOUSSA (Dyson Daniels 6th, Thybulle 10th, Caruso 14th), which pays steals more than SPENCER does.
+**Procedure.** Like T51: ratings per 36 before and after Nov 20, 216 players with 200+ minutes in each half; the first half's top 50 split
+at 1.6 steals a 36. 90% range for the gap in how far each group fell.
+**Result.** MOUSSA: 18 steal-heavy players fell 4.5, the other 32 fell 4.1; gap −0.4 [−3.2, +2.6]. SPENCER −1.9 [−4.1, +0.3]. Across the
+pool, steals and the rating correlate at .31 in MOUSSA, .07 in SPENCER. This tests staying power, not whether a steal is worth that much.
+**Status.** Within noise; no change. **Re-run** at the season's end.
 
 ## Re-run queue
 
@@ -2403,7 +2433,7 @@ and BONES keep ESPN's chance.
 | T24 | Season's end | A miss charge on one side of 1 (heavier ~1.1–1.25, or lighter ~0.7–0.8) beats the full charge on log-loss beyond noise |
 | T35 | Season's end | Zero-sum rebounding (by position) beating V2 without it on both seasons: turn `V3.on.reb` back on |
 | T36 | Season's end | A back-to-back split (travel case, 3 in 4, days of rest) helping out of sample on both seasons |
-| I05 | Season's end (kept Dec 23) | A decided high-stakes game holding the top spot over a close game with less at stake |
+| I05 | Season's end (fade adopted Dec 26) | A decided high-stakes game holding the top spot over a close game with less at stake |
 | I06 | Season's end (kept Dec 23) | A comeback from 5–10% losing the top spot to a duller game while it happened |
 | I07 | Season's end (kept Dec 23) | A game fresh off a big swing losing the top spot to a quiet one too soon |
 | T37 | Season's end | Lead guards' absences costing 3+ points of win chance beyond the model on both seasons |
@@ -2435,6 +2465,7 @@ and BONES keep ESPN's chance.
 | I11 | Season's end (kept Dec 22) | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |
 | I14 | Mid-January (adopted Dec 23) | A sudden-death game taking the top spot from a late tying goal more often than it catches a winner |
 | I15 | Late January (adopted Dec 24) | The average falling behind ESPN's chance in the last two minutes, or comebacks from 4+ down losing the top spot |
+| T52 | Season's end | Steal-heavy players' MOUSSA falling more than the others' beyond noise |
 | T51 | Season's end | Low-minute players' MOUSSA falling more than the others' beyond noise |
 | I12 | Season's end (adopted Dec 22) | Overtime winners taking a third or more of the top-5 spots |
 | C01 | Next December (2027 bracket) | Our field (with C02) missing a team or a bye the committee gives |

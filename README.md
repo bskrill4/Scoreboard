@@ -818,8 +818,9 @@ nobody the home edge (since Dec 11, TESTS.md T47: `predict(..., { neutral })`), 
 out of the home record the edge is fit from.
 **Stakes** (since Nov 29, every sport with a season projection, soccer's own index too; `STAKES` in `js/watch.js`):
 0.25 index points per percentage point of what the result is worth, both teams added: the playoff swing in the regular
-season, the title swing in the playoffs. No cap and no fade: a Super Bowl or a game 7 of the Finals (200 points of title
-swing) gets +50, and the game situation is the rest of the index's job; a game with nothing riding on it loses nothing.
+season, the title swing in the playoffs. No cap: a Super Bowl or a game 7 of the Finals (200 points of title
+swing) gets +50; a game with nothing riding on it loses nothing. Since Dec 26 it fades once a live game is nearly
+decided (`fadeBelow`: under a quarter of full doubt; not soccer; TESTS.md I05).
 The NFL's comes from the projection run from today's records, so Sunday night's stakes know the afternoon's results
 (the Week list on Standings still measures from the week's start). Nov 29: Raiders–Browns, 45 points of swing, +11
 (20 → 31); Patriots–Chargers 27, +7; NBA games in November +0.3 to +2.5. No projection covers the playoffs yet, so
