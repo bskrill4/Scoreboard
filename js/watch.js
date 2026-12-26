@@ -137,15 +137,19 @@
   // worth to the two teams' seasons, both added: the playoff swing in the
   // regular season, the title swing in the playoffs. perPoint index points a
   // percentage point, no cap (a Super Bowl or a game 7, 200 points of title
-  // swing, is worth 50) and no fade (the game situation is the rest of the
-  // index's job); a game with nothing riding on it loses nothing.
+  // swing, is worth 50); a game with nothing riding on it loses nothing.
+  // fadeBelow (Dec 26, I05): once a live game is nearly decided (doubtOf under
+  // this) the bonus fades with what doubt is left, to nothing: LAR-SEA, down 10
+  // with 1:58 left, held the top spot on 25 stakes points. Not soccer (untested).
   // Nov 29: Raiders-Browns, 40 points of playoff swing, +10; Patriots-Chargers 25, +6.
-  const STAKES = { perPoint: 0.25 };
+  const STAKES = { perPoint: 0.25, fadeBelow: 0.25 };
   // The NFL's pre-game closeness from the pick (I08): |pick − 50%| / span.
   const PRE_PICK = { span: 0.4 };
   function stakesBonus(g) {
     const w = SB.stakes?.weight(g);
-    return w ? STAKES.perPoint * 100 * w.value : 0;
+    if (!w) return 0;
+    const fade = g.state === 'live' && !g.soccer ? Math.min(1, doubtOf(g) / STAKES.fadeBelow) : 1;
+    return STAKES.perPoint * 100 * w.value * fade;
   }
   function aliveFactor(g) {
     if (g.state !== 'live' || g.wp == null) return 1;
