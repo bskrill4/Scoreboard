@@ -315,7 +315,7 @@
   "401910191": {"side":"home","conf":0.585,"t":1798329600000,"home":"ORL","away":"TOR","fav":"home","injAt":1798329551611,"won":true},
   "401910192": {"side":"away","conf":0.691,"t":1798333200000,"home":"CHI","away":"DET","fav":"away","injAt":1798333151024,"won":true},
   "401910193": {"side":"home","conf":0.689,"t":1798333200000,"home":"DAL","away":"PHX","fav":"home","injAt":1798333151062,"won":true},
-  "401910194": {"side":"away","conf":0.863,"t":1798342200000,"home":"LAC","away":"MEM","fav":"away","injAt":1798342147131},
+  "401910194": {"side":"away","conf":0.863,"t":1798342200000,"home":"LAC","away":"MEM","fav":"away","injAt":1798342147131,"won":true},
   "401937079": {"side":"home","conf":0.691,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":false},
   "401937080": {"side":"away","conf":0.65,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.774,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
@@ -503,7 +503,7 @@
   "401910191": {"side":"home","conf":0.719,"t":1798329600000,"home":"ORL","away":"TOR","fav":"home","injAt":1798329551611,"won":true},
   "401910192": {"side":"away","conf":0.749,"t":1798333200000,"home":"CHI","away":"DET","fav":"away","injAt":1798333151024,"won":true},
   "401910193": {"side":"home","conf":0.612,"t":1798333200000,"home":"DAL","away":"PHX","fav":"home","injAt":1798333151062,"won":true},
-  "401910194": {"side":"away","conf":0.861,"t":1798342200000,"home":"LAC","away":"MEM","fav":"away","injAt":1798342147131},
+  "401910194": {"side":"away","conf":0.861,"t":1798342200000,"home":"LAC","away":"MEM","fav":"away","injAt":1798342147131,"won":true},
   "401937079": {"side":"away","conf":0.508,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":true},
   "401937080": {"side":"away","conf":0.709,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.689,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
@@ -633,7 +633,7 @@
   "401910191": {"side":"home","conf":0.711,"t":1798329600000,"home":"ORL","away":"TOR","fav":"home","injAt":1798329551611,"won":true},
   "401910192": {"side":"away","conf":0.765,"t":1798333200000,"home":"CHI","away":"DET","fav":"away","injAt":1798333151024,"won":true},
   "401910193": {"side":"home","conf":0.571,"t":1798333200000,"home":"DAL","away":"PHX","fav":"home","injAt":1798333151062,"won":true},
-  "401910194": {"side":"away","conf":0.796,"t":1798342200000,"home":"LAC","away":"MEM","fav":"away","injAt":1798342147131}
+  "401910194": {"side":"away","conf":0.796,"t":1798342200000,"home":"LAC","away":"MEM","fav":"away","injAt":1798342147131,"won":true}
 },
 "sb.bonesPicks": {
   "401909097": {"side":"away","conf":0.582,"t":1798218000000,"home":"NY","away":"SA","fav":"away","injAt":1798217945891,"won":true},
@@ -847,7 +847,7 @@
   "401910191": {"side":"home","conf":0.62,"t":1798329600000,"home":"ORL","away":"TOR","fav":"home","injAt":1798329551611,"won":true},
   "401910192": {"side":"away","conf":0.521,"t":1798333200000,"home":"CHI","away":"DET","fav":"away","injAt":1798333151024,"won":true},
   "401910193": {"side":"home","conf":0.601,"t":1798333200000,"home":"DAL","away":"PHX","fav":"home","injAt":1798333151062,"won":true},
-  "401910194": {"side":"away","conf":0.752,"t":1798342200000,"home":"LAC","away":"MEM","fav":"away","injAt":1798342147131},
+  "401910194": {"side":"away","conf":0.752,"t":1798342200000,"home":"LAC","away":"MEM","fav":"away","injAt":1798342147131,"won":true},
   "401937079": {"side":"home","conf":0.607,"t":1796774400000,"home":"ATL","away":"BOS","fav":"away","injAt":1796775157153,"won":false},
   "401937080": {"side":"away","conf":0.641,"t":1796783400000,"home":"MEM","away":"SA","fav":"away","injAt":1796783960953,"won":true},
   "401937096": {"side":"home","conf":0.668,"t":1796589000000,"home":"HOU","away":"PHX","fav":"home","injAt":1796566871631,"won":true},
