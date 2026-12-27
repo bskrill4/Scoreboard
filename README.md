@@ -529,6 +529,9 @@ night: among the first day with games left to tip, the moneyline side with the h
 the metric's own win chance (chance × profit if it wins − (1 − chance) × 100), against the first sportsbook in the game
 summary's pick center. The card shows the price, the metric's chance and the chance the price implies; a game holding a
 best bet is tagged in the list; the skull reads out the checked metric's. With no positive return anywhere it says so.
+Since Dec 27 each NBA card has an **injury line** per team: the players with 15+ usual minutes (`INJ_MIN`) who are out,
+those who are unsure (day-to-day or questionable), and the bet's win chance if a team's unsure players all sit, marked
+"no edge left" when that's at or under the price's chance. Display only: the bets are chosen as before.
 Since Nov 25 the best bet skips edges over $50 per $100 (`EDGE_CAP`, TESTS.md T27–T28): graded at DraftKings' closing
 price, the biggest edges lost money for both metrics, and the cap did better on nights predicted only from earlier
 ones (within noise). The card names the bigger edge it left out, and (until BONES left the zone on Nov 26) BONES's card noted it hadn't beaten the

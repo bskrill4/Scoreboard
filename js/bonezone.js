@@ -171,6 +171,18 @@
     return out;
   }
 
+  // A team's injury report for the best-bet card (since Dec 27): the rotation players
+  // (INJ_MIN+ usual minutes over the games they played lately) who are out, and the
+  // ones who might not play (day-to-day or questionable, counted at part of their
+  // minutes in the win chance). Longer absences are already in the team's numbers.
+  const INJ_MIN = 15;
+  function hurt(m, c, inj) {
+    const id = String(c.team.id);
+    const usual = new Map((SB.bones.rotation(m, id, new Map()) || []).map((x) => [x.id, x.avg]));
+    const rows = (inj.byTeam[id] || []).filter((x) => (usual.get(x.id) || 0) >= INJ_MIN).sort((a, b) => usual.get(b.id) - usual.get(a.id));
+    return { out: rows.filter((x) => x.out), unsure: rows.filter((x) => !x.out && inj.out.has(x.id)) };
+  }
+
   // Upcoming NBA games, each with BONES's pick and the favorite (from the
   // betting line once it's posted, else ESPN's matchup predictor). The line
   // itself is only used to know who's favored: nothing about it is shown.
@@ -205,8 +217,11 @@
         try {
           sum = await SB.api.summary(e.id, 'nba');
         } catch (err) {}
-        const out = SB.bones.injuries(sum).out;
-        const prs = Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, SB.bones.predict(models[v], String(home.team.id), String(away.team.id), out, { neutral: !!comp.neutralSite })]));
+        const inj = SB.bones.injuries(sum);
+        const out = inj.out;
+        const ctx = { neutral: !!comp.neutralSite };
+        const chance = (v, o) => SB.bones.predict(models[v], String(home.team.id), String(away.team.id), o, ctx);
+        const prs = Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, chance(v, out)]));
         const pr = prs[1] || prs[2] || prs[3];
         if (!pr) return null;
         const call = (x) => (x ? { pick: x.pHome >= 0.5 ? 'home' : 'away', conf: Math.max(x.pHome, 1 - x.pHome) } : null);
@@ -224,6 +239,13 @@
           calls: Object.fromEntries(SB.impact.VERSIONS.map((v) => [v, call(prs[v])])),
           ml: Number.isFinite(ml.home) && Number.isFinite(ml.away) ? ml : null,
           book: pc?.provider?.name || '',
+          inj: sum?.injuries ? { home: hurt(models[4], home, inj), away: hurt(models[4], away, inj) } : null,
+          // The home side's chance if a team's unsure rotation players all sit.
+          ifSit: (v, side) => {
+            const o = new Map(out);
+            for (const x of hurt(models[4], side === 'home' ? home : away, inj).unsure) o.set(x.id, 1);
+            return chance(v, o)?.pHome ?? null;
+          },
           fav: favHome == null ? null : favHome ? 'home' : 'away',
         };
       }
@@ -551,6 +573,27 @@
     const units = done.reduce((s, [, b]) => s + (b.won ? profit(b.ml) : -1), 0);
     return `${w}–${done.length - w}, ${units >= 0 ? '+' : ''}${units.toFixed(1)} units`;
   }
+  // The best bet's injury line: each team's missing and unsure rotation players, and
+  // the bet's chance if a team's unsure ones all sit.
+  function betInjuries(b, v) {
+    const { g } = b;
+    if (!g.inj) return `<span class="bz-bet-inj">Couldn’t read the injury report.</span>`;
+    const opp = b.side === 'home' ? 'away' : 'home';
+    const names = (xs) => xs.map((x) => esc(x.short)).join(', ');
+    const line = (side) => {
+      const { out, unsure } = g.inj[side];
+      const bits = [];
+      if (out.length) bits.push(`out: ${names(out)}`);
+      if (unsure.length) {
+        const ph = g.ifSit(v, side);
+        const p = ph == null ? null : b.side === 'home' ? ph : 1 - ph;
+        const all = unsure.length > 1 ? (unsure.length > 2 ? 'all sit' : 'both sit') : 'they sit';
+        bits.push(`unsure: ${names(unsure)}${p == null ? '' : ` (${esc(g[b.side].abbr)} <b>${pct(p)}</b> if ${all}${p <= b.implied ? ', no edge left' : ''})`}`);
+      }
+      return `<span><b>${esc(g[side].abbr)}</b> ${bits.join(' · ') || 'no rotation players listed'}</span>`;
+    };
+    return `<span class="bz-bet-inj" title="Players who usually play ${INJ_MIN}+ minutes. The win chance above already leaves out the ones ruled out and counts unsure ones at part of their minutes.">${line(b.side)}${line(opp)}</span>`;
+  }
   function betsHTML(games) {
     const card = (v, tok) => {
       const b = bestBet(games, v);
@@ -570,7 +613,7 @@
       return `<div class="bz-bet${b.ev > 0 ? '' : ' none'}"><em>${tok}</em>
           <span class="bz-bet-pick"><img src="${esc(t.logo || '')}" alt="">${esc(t.abbr)} <b>${fmtML(b.ml)}</b> <small>${b.side === 'home' ? 'vs' : 'at'} ${esc(opp.abbr)}</small></span>
           <span class="bz-bet-why">${pct(b.p)} to win, the price says ${pct(b.implied)} · ${b.ev > 0 ? `<b>+$${b.ev.toFixed(0)}</b> expected per $100` : `no edge (${b.ev.toFixed(0)} per $100)`}</span>
-          ${leftNote}${note}${recNote}
+          ${betInjuries(b, v)}${leftNote}${note}${recNote}
         </div>`;
     };
     const book = games.find((g) => g.book)?.book;

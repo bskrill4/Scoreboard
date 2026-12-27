@@ -1034,5 +1034,5 @@
     return p;
   }
 
-  SB.bones = { reset, HOME_LOGIT, homeEdge, projectMinutes, seasonGames, pastSeason, model, models, modelsNow: () => modelsNow, perMinuteRanks, PER_MIN_POOL, picksOf, buildModel, backtest, carryTable, stints, teamShots, teamStrength, predict, topPer36, injuries, injuryLog, lineupEdge, picks: pickStore, RECENT };
+  SB.bones = { reset, HOME_LOGIT, homeEdge, projectMinutes, seasonGames, pastSeason, model, models, modelsNow: () => modelsNow, perMinuteRanks, PER_MIN_POOL, picksOf, buildModel, backtest, carryTable, stints, teamShots, teamStrength, rotation, predict, topPer36, injuries, injuryLog, lineupEdge, picks: pickStore, RECENT };
 })();

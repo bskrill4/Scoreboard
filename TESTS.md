@@ -306,6 +306,20 @@ better than MOUSSA on both seasons (3+ out: −0.553 vs −0.574 last season, �
 opposite of the Jazz–Warriors split; one game. The backtest knows who played; live picks only know the injury
 report (T30's log will tell how often that differs). **Re-run** at the season's end.
 
+**Re-run (Dec 27).** Prompted by TOR–ORL (Dec 26; the user's bet): nine players listed Out, four of them rotation players. This season to
+date, 387 graded games, by the most rotation players out on one team (confidence / share right / log-loss):
+
+| | 0–1 out (245) | 2 out (112) | 3+ out (30) | 2+ out on both teams (22) |
+|---|---|---|---|---|
+| MOUSSA | 67% / 68% / −0.596 | 66% / 61% / −0.663 | 72% / **80%** / −0.506 | 68% / 64% / −0.587 |
+| SPENCER | 66% / 67% / −0.605 | 66% / 60% / −0.649 | 72% / 77% / −0.551 | 69% / 64% / −0.572 |
+
+Every gap between confidence and share right is within noise (MOUSSA at 2 out: [−13, +3] points). MOUSSA's locked picks agree: 11 games
+with 3+ out, 74% confident, 10 right. Knowing each player's real minutes doesn't help: MOUSSA's log-loss is −0.600 / −0.684 / −0.512
+with them, against −0.596 / −0.663 / −0.506 with projected ones. In TOR–ORL MOUSSA locked Orlando at 71%; the players' real minutes
+gave 67% (Porter 5 minutes for a projected 25, Quickley 35 for 23, Walter 37 for 22).
+**Status (Dec 27).** No change; still due at the season's end.
+
 ### T22: Shooting luck kept by shooters (Nov 22)
 **Basis.** MOUSSA's bracket had Memphis beating San Antonio about 70% in a series. Memphis is the league's luckiest
 shooting team (+6.4 points a game above its shots' expected points, #1), San Antonio among the unluckiest (−3.2, #26).
@@ -2215,6 +2229,21 @@ None of this was a target.
 **Status.** **Built as version 4**, MOUSSA V3 (`SB.impact.M3`, rows [11] [12], `js/moussa3-prior.js`), beside the others.
 BONES, MOUSSA and V2 are unchanged to the last digit (34,734 player rows compared). CACHE_VERSION 38 re-reads this
 season. The Bone Zone and best bets still compare MOUSSA and V2 only. **Re-run** in mid-January and at the season's end.
+
+**Early check on the floor share (Dec 27).** In MOUSSA 11 of the top 50 play for teams with a losing point differential, against 153 of
+the 318 players ranked (SPENCER 21, BONES 20); without the floor share it would be 18. Rebuilt this season's 465 games with the
+share at other sizes (at 20% the rebuild matches every saved row); MOUSSA's log-loss a game less each version's (above 0: 20% is better):
+
+| Share | All 387 graded | The first 285 | Since Dec 13 (102, unseen) |
+|---|---|---|---|
+| None | −0.0017 [−0.0110, +0.0079] | −0.0043 | +0.0055 [−0.0138, +0.0249] |
+| 10% | −0.0023 [−0.0058, +0.0014] | −0.0033 | +0.0006 |
+| 30% | +0.0026 [+0.0002, +0.0050] | +0.0032 | +0.0008 |
+| SPENCER | +0.0052 [−0.0097, +0.0198] | +0.0012 | +0.0161 [−0.0163, +0.0478] |
+
+The share's cost is within noise now, and since Dec 13 it leans the other way. (On the first 285 this rebuild finds −0.0043, not the
+−0.0135 recorded on Dec 13; not traced.) Players on winning teams rank higher because of it: that's what the share does.
+**Status (Dec 27).** Kept at 20%. The mid-January re-run stands.
 
 ### T50: V3 takes the MOUSSA name (Dec 13)
 **Basis.** The user: is there anything in MOUSSA that V3 hasn't improved on? If not, V3 becomes MOUSSA.
