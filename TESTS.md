@@ -2296,6 +2296,36 @@ The two rules differ on one spot, Dec 21's: the old one puts NE's kicker (Borreg
 16th. One non-regular made a top 5: Adam Fantilli, two goals and the overtime winner, third on Dec 21. Sport shares are
 within noise of games' share under both. **Keep.** Re-run at the season's end.
 
+### Best-bet cap and NFL picks, re-run (Dec 28)
+**T28, the cap.** Asked by the user: MOUSSA's uncapped bets passed its capped ones (8–6, +11.5 units against 7–7, +1.5, since Dec 13).
+**Live.** The two differ on four nights: DAL +250 and POR +358 lost, LAL +217 and OKC +840 (Dec 27) won, for +8.57 units against −1.51
+capped. Without OKC: +0.17 against −0.51. NFL, four slates that differ: uncapped 0–4, capped +1.51.
+**Backtest.** Every graded game with a DraftKings closing line, last season (973 games, 130 nights) and this one (399, 54), each season
+with the slope and rest term fit on the other; each night's biggest edge, one unit.
+
+| | MOUSSA last / this | SPENCER last / this |
+|---|---|---|
+| Capped at $50 | +16.6 / +11.9 | +8.1 / +10.1 |
+| Uncapped | +7.2 / +0.3 | −13.1 / +7.5 |
+| Odds under +300, no cap | +27.2 / +15.8 | +11.3 / +26.2 |
+
+- Uncapped less capped, per night, both seasons: MOUSSA −0.114 [−0.231, +0.007], SPENCER −0.130 [−0.375, +0.119].
+- MOUSSA's edges over $50: 52 bets, 9 won, −23% a bet. Under $50: 997, −0.6%. So most of its edges are no better than the price.
+- **OKC flatters the capped side here:** this slope makes OKC a $42 edge, under the cap; live it was $76. Counted as live, MOUSSA's
+  capped total this season is +2.5, the two-season gap about −0.06 a night, and the edges over $50 are 10 of 53, −7%.
+- **Odds instead of edge:** under +300 leads the cap in all four columns, but by +0.079 [−0.100, +0.244] a night for MOUSSA and +0.105
+  [−0.096, +0.298] for SPENCER, within noise. +300 is the best or near it of six cutoffs tried on these same games (+150 to +400; SPENCER's
+  gain is gone by +400), so it needs new nights.
+- Log-loss a game, model / market: MOUSSA −0.5759 / −0.5710 last season, −0.6087 / −0.6174 this one.
+**Status.** **Cap kept.** Under +300 is a candidate, not adopted: tracked from Dec 28 for MOUSSA and SPENCER (`sb.bestBets`, tag `o`,
+`ODDS_CAP`), for the record only. Compare the three on the same nights, from Dec 28, in units and closing line value.
+
+**N05, the live NFL picks.** Week 16 without Monday's NYG–DET: 11–4, the market's favorite 13–2; log-loss a game against the market
+−0.047 [−0.109, +0.011]. Sunday alone 6–3 against 8–1. LAC–MIA is most of it: 57% Miami against the market's 34–35% (margin alone 50%, the QB
+layer +2.3 points), Miami lost 22–20. Weeks 13–16, 59 games: −0.030 [−0.072, +0.009]; since week 14 +0.006 [−0.035, +0.046]. Margin alone:
+−0.008 over the 59. On the 12 games since week 14 with a QB move of 3+ points, ours is +0.047 on the market and margin alone −0.053: the QB
+layer is helping where it moves most. **Keep.**
+
 ### N20: Our live NFL win chance in the last seconds (Dec 22)
 **Basis.** Dec 21, NE 23–20 KC. Down 4 with 1st and goal at the 9 and 13 seconds left, NE was .67 on our number (N09) and
 .36 on ESPN's, so the winning touchdown earned less than half what it would have. Then KC, down 3 with 5 seconds left and
@@ -2455,7 +2485,7 @@ pool, steals and the rating correlate at .31 in MOUSSA, .07 in SPENCER. This tes
 | T23 | Mid-season (shooters at 300+ shots) | Removing the non-skill part of shooting stops hurting the backtest |
 | I04 | Late January (one goal lowered Dec 24) | Live one-goal soccer still 10+ points off hockey's at the same share of the game |
 | T30 | Season's end (Dec 13: day-to-day 32.3% lost, Out 94.6%) | Day-to-day moving far from 30%, or Out players still playing ~8% of the time: set `OUT_SHARE` from the log. Played-only minutes still ahead of counting zeros |
-| T28 | Mid-January (kept Dec 22) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too |
+| T28 | Mid-January (kept Dec 28) | The 50% cap keeps beating the uncapped best bet on new nights only. Since Nov 28 bets lock at the night's first tip and carry closing line value: judge the cap on CLV too. Under +300 (tracked since Dec 28) beating the capped bet on the same nights would replace it |
 | T26 | Season's end, with T24 | The measured recovery rate (uniform or by cell) beats the flat 27% on log-loss beyond noise |
 | S04 | Mid-season (15+ matches a club) | Players' xBONES (or BONES) per 90 predicting their teams' next results beyond the odds; keeper net drifting from zero |
 | S02 | A full season of soccer (or 1,500+ matches) | xG so far (late in matches only) improving the win chances beyond noise |
@@ -2475,7 +2505,7 @@ pool, steals and the rating correlate at .31 in MOUSSA, .07 in SPENCER. This tes
 | T49 | Mid-January, and the season's end | The new MOUSSA (V3) falling behind V2 or MOUSSA V1 beyond noise this season; or the floor share (−0.0135 so far this season, + in the five before) still costing it by then: lower `M3.floor` or drop it |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
-| N05 | Weekly (graded through week 15, Dec 22) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |
+| N05 | Weekly (graded through week 16 but NYG–DET, Dec 28) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |
 | N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
 | N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |
 | N08 | Season's end, or a third season | A rest term (bye, long rest) helping on the season it wasn't fit on, with the same sign on both |

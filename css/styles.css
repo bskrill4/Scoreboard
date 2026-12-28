@@ -2716,6 +2716,7 @@ html.a11y-contrast .ptable td { border-top-color: var(--line); }
 .md-plt tbody th img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; background: var(--panel-2); flex: none; }
 .md-plt tbody th small { color: var(--dim); font-weight: 700; font-size: 10px; }
 .md-ledger td, .md-ledger th { text-align: center; }
+.md-ledger td:nth-child(3) { white-space: normal; }
 .md-tl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .md-tl li { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: start; font-size: 12px; }
 .md-tl li.key { background: color-mix(in srgb, var(--yellow) 8%, transparent); border-radius: 8px; padding: 6px; margin: 0 -6px; }

@@ -363,7 +363,12 @@
   // The uncapped pick is still worked out, shown when it differs, and both are
   // tracked from Nov 25 so the cap is judged on new nights only.
   const EDGE_CAP = 50;
-  function bestBet(games, v, cap = EDGE_CAP) {
+  // Since Dec 28 a third NBA bet is tracked beside them: the biggest edge at odds under
+  // +ODDS_CAP, whatever its size (TESTS.md T28: ahead of the cap on both seasons for
+  // MOUSSA and SPENCER, within noise). For the record only; the capped bet stays the bet.
+  const ODDS_CAP = 300;
+  const NBA_SLOTS = [['c', EDGE_CAP, Infinity], ['u', Infinity, Infinity], ['o', Infinity, ODDS_CAP]]; // [tag, edge cap, odds cap]
+  function bestBet(games, v, cap = EDGE_CAP, maxOdds = Infinity) {
     const priced = games.filter((g) => g.ml && g.calls[v]);
     if (!priced.length) return null;
     const night = priced.map((g) => SB.days.dayOf(g.t)).sort()[0];
@@ -373,7 +378,7 @@
         const c = g.calls[v];
         const p = side === c.pick ? c.conf : 1 - c.conf;
         const ev = (p * profit(g.ml[side]) - (1 - p)) * 100;
-        if (ev > cap) continue;
+        if (ev > cap || g.ml[side] >= maxOdds) continue;
         if (!best || ev > best.ev) best = { g, side, p, ev, ml: g.ml[side], implied: implied(g.ml[side]), night };
       }
     return best;
@@ -381,7 +386,8 @@
 
   // ---------- best-bet tracker (since Nov 25) ----------
   // Each night's best bet per metric, capped and uncapped, kept in this browser
-  // ('sb.bestBets'), settled at the final. Key: night|metric|c (capped) or u.
+  // ('sb.bestBets'), settled at the final. Key: night|metric|c (capped), u (uncapped)
+  // or o (odds under +ODDS_CAP, since Dec 28).
   // { id, side, ml, p, ev, t, abbr, lock, at, close?, won?, push?, none? } (push: a tie;
   // none: the edge was gone before the lock, so there's no bet)
   // Since Nov 28 a night's bets lock together at its FIRST tip (lock), not each at
@@ -418,8 +424,8 @@
     const tonight = priced.filter((g) => SB.days.dayOf(g.t) === night);
     const nightLock = games.firstTip?.[night] ?? Math.min(...tonight.map((g) => g.t));
     for (const v of ZONE)
-      for (const [tag, cap] of [['c', EDGE_CAP], ['u', Infinity]]) {
-        const b = bestBet(games, v, cap);
+      for (const [tag, cap, odds] of NBA_SLOTS) {
+        const b = bestBet(games, v, cap, odds);
         if (!b || !(b.ev > 0)) {
           dropBet(`${night}|${v}|${tag}`, nightLock, now, new Set(tonight.filter((g) => g.calls[v]).map((g) => String(g.id))));
           continue;
@@ -604,8 +610,13 @@
       const leftNote = left
         ? `<span class="bz-bet-left">Uncapped: ${esc(left.g[left.side].abbr)} ${fmtML(left.ml)}, +$${left.ev.toFixed(0)}.</span>`
         : '';
-      const note = '';
-      const rec = [['c', 'capped'], ['u', 'uncapped']].map(([tag, w]) => (betRecord(v, tag) ? `${w} ${betRecord(v, tag)}` : '')).filter(Boolean).join(' · ');
+      // The bet at odds under +ODDS_CAP, when it's neither of those.
+      const short = bestBet(games, v, Infinity, ODDS_CAP);
+      const same = (x) => !!x && x.g.id === short.g.id && x.side === short.side;
+      const note = short && short.ev > 0 && !same(b) && !same(left)
+        ? `<span class="bz-bet-left">Under +${ODDS_CAP}: ${esc(short.g[short.side].abbr)} ${fmtML(short.ml)}, +$${short.ev.toFixed(0)}.</span>`
+        : '';
+      const rec = [['c', 'capped'], ['u', 'uncapped'], ['o', `under +${ODDS_CAP} (since Dec 28)`]].map(([tag, w]) => (betRecord(v, tag) ? `${w} ${betRecord(v, tag)}` : '')).filter(Boolean).join(' · ');
       const recNote = rec ? `<span class="bz-bet-rec">${rec}</span>` : '';
       if (!b) return `<div class="bz-bet none"><em>${tok}</em><span>No bet at or under a $${EDGE_CAP} edge tonight.</span>${leftNote}${note}${recNote}</div>`;
       const t = b.g[b.side];
@@ -1027,7 +1038,7 @@
   }
 
   // The best-bet tracker, read by the Models page (js/models.js): every tracked
-  // bet by its key (night|metric|c or u), and settling the ones whose games are over.
-  const bets = { all: () => ({ ...tracked }), settle: settleBets, refresh: refreshBets, status: () => ({ at: betsAt, busy: betsBusy }), trackNfl, profit, implied, EDGE_CAP };
+  // bet by its key (night|metric|c, u or o), and settling the ones whose games are over.
+  const bets = { all: () => ({ ...tracked }), settle: settleBets, refresh: refreshBets, status: () => ({ at: betsAt, busy: betsBusy }), trackNfl, profit, implied, EDGE_CAP, ODDS_CAP };
   SB.boneZone = { render, refresh, favoredHome, UPSET_MIN, bets };
 })();

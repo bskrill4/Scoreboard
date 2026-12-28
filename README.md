@@ -532,6 +532,9 @@ best bet is tagged in the list; the skull reads out the checked metric's. With n
 Since Dec 27 each NBA card has an **injury line** per team: the players with 15+ usual minutes (`INJ_MIN`) who are out,
 those who are unsure (day-to-day or questionable), and the bet's win chance if a team's unsure players all sit, marked
 "no edge left" when that's at or under the price's chance. Display only: the bets are chosen as before.
+Since Dec 28 a third NBA bet is tracked beside the capped and uncapped ones: the biggest edge at odds **under +300**
+(`ODDS_CAP`, TESTS.md T28), key `night|metric|o`. The card names it when it differs, with its own record from Dec 28, and
+the Models ledger has a column for it. The capped bet is still the best bet.
 Since Nov 25 the best bet skips edges over $50 per $100 (`EDGE_CAP`, TESTS.md T27–T28): graded at DraftKings' closing
 price, the biggest edges lost money for both metrics, and the cap did better on nights predicted only from earlier
 ones (within noise). The card names the bigger edge it left out, and (until BONES left the zone on Nov 26) BONES's card noted it hadn't beaten the
