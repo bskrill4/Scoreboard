@@ -109,7 +109,8 @@ that sleeps stops the watch: on Dec 8 this PC slept from 5:39 PM to 6 AM, 21 min
 
 Both skip the top game and games whose score is hidden, stay quiet on first load and on a day change, follow the stream delay, and become browser notifications while the board is in the background with Top game alerts on.
 
-**Last night (morning recap).** A card above the Scores board that sums up last night in three columns:
+**Last night (morning recap).** A card above the Scores board that sums up last night in three columns, under a line for the games with a lot riding on them:
+- **Big stakes** (since Dec 29): last night's and today's games worth 25+ points of playoff odds between the two teams, or 10+ of title odds in the postseason (`BIG` in `js/stakes.js`), up to three each. A finished game says where it left the team with the most on it, and where the other result would have. Half the days have none, and then the line isn't there. The odds are from the stakes log, as last priced before the game ended.
 - **Picks:** MOUSSA's and SPENCER's records (BONES's left Dec 23) and the games they split, then at most four picks. The two best calls are upsets that hit first, then the surest picks that came in. The two worst beats are the surest picks that missed.
 - **Top players:** the night's top five by sport-adjusted BONES, the same ranking as Rankings › Players for that day.
 - **Best game:** the game with the highest watch index at its final, the number its card shows at the end of the night (same star list as the board), with its win probability chart.
@@ -1024,8 +1025,9 @@ starts from expected points:
 ## Not built yet
 
 - Career milestones, debuts and returns from injury in the index (needs a player-history source).
-- A full single-game page.
 - MLB.
+
+Feature ideas and what was decided about each are in [IDEAS.md](IDEAS.md).
 
 ## Hockey notes
 

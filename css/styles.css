@@ -1826,6 +1826,13 @@ body.view-players .banners { display: none; }
 .rc-best .chart { height: 140px; }
 .rc-peak { margin: 6px 0 0; font-size: 12px; color: var(--dim); }
 .rc-peak b { color: var(--yellow); }
+.rc-stakes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 40px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.rc-stakes h3 { margin: 6px 0 6px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.rc-stakes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.rc-stakes li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.rc-stakes li b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.rc-stakes li small { font-weight: 600; color: var(--dim); }
+.rc-stakes li span { color: var(--dim); }
 @container page (max-width: 1020px) {
   .rc-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rc-best { grid-column: 1 / -1; }

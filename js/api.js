@@ -350,6 +350,10 @@
     },
 
     // Every game in one month ('YYYYMM'), for building a season.
+    // A soccer day (js/recap.js; the board's own soccer loads in js/soccer.js).
+    soccerDay(date, path) {
+      return getJSON(`https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${date}`);
+    },
     scoreboardMonth(month, league = 'nba') {
       return getJSON(`${LEAGUES[league].site}/scoreboard?dates=${month}&limit=500`);
     },
