@@ -21,7 +21,7 @@
   const WINDOW = { from: 6, to: 12 }; // local hours, [from, to)
   const CLOSED_KEY = 'sb.recapClosed'; // the day whose recap was closed
   const CACHE_KEY = 'sb.recap'; // { day, v, players, favs, best, games }
-  const VERSION = 7; // 7: Dec 23's quarterback lines; 6: Dec 22's hockey leverage and NFL last kick; 5: players carry the metric they were ranked by (BONES or MOUSSA)
+  const VERSION = 8; // 8: Dec 29's final scores for the big-stakes games; 7: Dec 23's quarterback lines; 6: Dec 22's hockey leverage and NFL last kick; 5: players carry the metric they were ranked by (BONES or MOUSSA)
   const TOP_N = 5;
   const PICKS_EACH = 2; // best calls, and worst beats
   const POOL = 4; // summaries fetched at once
@@ -167,6 +167,17 @@
         evs.push({ ev, league });
       }
     });
+    // Every final's score, soccer's too, for the games with a lot on them (stakesHTML).
+    const soccer = await Promise.all((SB.soccer?.LEAGUES || []).filter((l) => SB.stakes?.LEAGUES[l.id]).map((l) => SB.api.soccerDay(day, l.path).catch(() => (missed++, null))));
+    const finals = {};
+    for (const b of [...boards, ...soccer])
+      for (const ev of b?.events || []) {
+        if (!ev.status?.type?.completed) continue;
+        const [h, a] = ['home', 'away'].map((s) => ev.competitions[0].competitors.find((c) => c.homeAway === s));
+        if (!h || !a) continue;
+        const [hs, as] = [Number(h.score) || 0, Number(a.score) || 0];
+        finals[ev.id] = { h: h.team.abbreviation, a: a.team.abbreviation, hs, as, won: h.winner || hs > as ? 'home' : a.winner || as > hs ? 'away' : null };
+      }
     // The board's star list (season-long, per league), so the index matches its cards.
     const stars = new Map();
     for (const m of await Promise.all(SB.api.leagues.map((l) => SB.api.stars(l).catch(() => null)))) m?.forEach((v, k) => stars.set(k, v));
@@ -218,7 +229,7 @@
       ? { id: bestG.id, league: bestG.league, status: bestG.statusText, away: side(bestG.away), home: side(bestG.home), index: bestG.index }
       : null;
 
-    return { players, metric: SB.impact.name(), favs: Object.fromEntries(favs), best, games: played.length, missed };
+    return { players, metric: SB.impact.name(), favs: Object.fromEntries(favs), best, finals, games: played.length, missed };
   }
 
   function ensureBuilt(day) {
@@ -361,6 +372,47 @@
       <p class="rc-peak">${esc(SB.league.name(b.league))} · watch index <b>${b.index}</b> at the final</p>`;
   }
 
+  // The games with a lot riding on them (js/stakes.js bigOn): last night's, with what
+  // the result did to the team it mattered most to, and today's. Most days have none,
+  // and then the row isn't there.
+  const STAKES_N = 3;
+  function stakesHTML(day) {
+    if (!SB.stakes?.bigOn) return '';
+    const name = (e) => ({ Playoffs: 'the playoffs', Playoff: 'the Playoff', Title: 'the title', 'Super Bowl': 'the Super Bowl', Cup: 'the Cup', 'Top 4': 'the top 4', 'Top 24': 'the top 24', Trophy: 'the trophy' })[e.L[e.level]] || e.L[e.level];
+    const pc = SB.stakes.pc;
+    const total = (e) => `${Math.round(e.value * 100)} points of ${e.level === 'ti' ? 'title' : e.L.po === 'Playoffs' || e.L.po === 'Playoff' ? 'playoff' : e.L.po.toLowerCase()} odds at stake`;
+    // The side with more on it.
+    const lead = (e) => (e.w ? (Math.abs(e.w.home[1] - e.w.home[2]) >= Math.abs(e.w.away[1] - e.w.away[2]) ? 'home' : 'away') : null);
+    const li = (e, game, text) => `<li title="${esc(`${total(e)}, both teams added: ${e.L[e.level === 'ti' ? 'tiLong' : 'poLong']}`)}"><b>${game}</b><span>${text}</span></li>`;
+    const past = SB.stakes
+      .bigOn(day)
+      .filter((e) => built?.finals?.[e.id])
+      .slice(0, STAKES_N)
+      .map((e) => {
+        const f = built.finals[e.id];
+        const s = lead(e);
+        let text = total(e);
+        if (s) {
+          const [abbr, win, lose, draw] = e.w[s];
+          const now = f.won === s ? win : f.won ? lose : draw;
+          if (now != null) text = `${esc(abbr)} ${pc(now)} for ${name(e)}, ${f.won === s ? `${pc(lose)} with a loss` : `${pc(win)} with a win`}`;
+        }
+        return li(e, `${esc(f.a)} ${f.as}–${f.hs} ${esc(f.h)}`, text);
+      });
+    const today = SB.stakes
+      .bigOn(SB.days.today())
+      .filter((e) => e.w)
+      .slice(0, STAKES_N)
+      .map((e) => {
+        const [abbr, win, lose] = e.w[lead(e)];
+        const at = new Date(e.t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+        return li(e, `${esc(e.w.away[0])} @ ${esc(e.w.home[0])} <small>${at}</small>`, `${esc(abbr)} ${pc(win)} for ${name(e)} with a win, ${pc(lose)} with a loss`);
+      });
+    const group = (title, rows) => (rows.length ? `<div><h3>${title}</h3><ul>${rows.join('')}</ul></div>` : '');
+    const html = group('Big stakes last night', past) + group('Big stakes today', today);
+    return html && `<section class="rc-stakes" aria-label="Games with a lot riding on them">${html}</section>`;
+  }
+
   function draw() {
     if (!el || el.hidden) return;
     const day = yesterday();
@@ -371,6 +423,7 @@
         <button type="button" class="rc-close" aria-label="Close last night's recap" title="Close until tomorrow's recap">×</button>
       </div>
       <div class="rc-cols">
+        ${stakesHTML(day)}
         <section class="rc-col"><h3>Picks <small>each model's record</small></h3>${picksHTML(day)}</section>
         <section class="rc-col"><h3>Top players <small>${built?.metric || SB.impact.name()}, sport-adjusted</small></h3>${playersHTML()}</section>
         <section class="rc-col rc-best"><h3>Best game</h3>${bestHTML()}</section>

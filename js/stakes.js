@@ -67,14 +67,16 @@
     const W = swing(s.S);
     const value = Math.abs(W.home[level]) + Math.abs(W.away[level]);
     if (!Number.isFinite(value)) return logged(g);
-    log(g, level, value);
+    log(g, level, value, s.S);
     return { level, value, L: s.L };
   }
 
   // The stakes log (since Dec 5, 'sb.stakesLog', backed up by js/ledger.js): each
   // game's stakes as last priced before it ended, so a replay (whose projection
   // only prices today's unplayed games) and the morning review see a title game
-  // at its real weight. { id: { t, lg, level, value } }; kept 60 days.
+  // at its real weight. { id: { t, lg, level, value, w } }; kept 60 days. w (since
+  // Dec 29, for the morning recap): each side's [abbr, its chance of the level if it
+  // wins, if it loses, and if they draw where they can].
   const LOG_KEY = 'sb.stakesLog';
   const KEEP_DAYS = 60;
   // Read on first use, not at load: js/ledger.js (loaded after this file) merges the
@@ -91,13 +93,16 @@
   };
   (SB.ledgerHooks = SB.ledgerHooks || {})[LOG_KEY] = { get: book, set: (v) => (stakesLog = v) };
   let logTimer = null;
-  function log(g, level, value) {
+  function log(g, level, value, S) {
     if (g.state === 'final' || /[?&]replay/.test(location.search)) return;
     const id = espnId(g);
     const v = +value.toFixed(4);
     const cur = book()[id];
-    if (cur && cur.value === v && cur.level === level) return;
-    stakesLog[id] = { t: g.start || Date.now(), lg: keyOf(g), level, value: v, at: Date.now() };
+    if (cur && cur.w && cur.value === v && cur.level === level) return;
+    const c = (o, k) => +S.cond[o][level][k].toFixed(3);
+    const side = (t, k, win, lose) => [t.abbr, c(win, k), c(lose, k), ...(S.cond.d ? [c('d', k)] : [])];
+    const w = { home: side(g.home, 0, 'h', 'a'), away: side(g.away, 1, 'a', 'h') };
+    stakesLog[id] = { t: g.start || Date.now(), lg: keyOf(g), level, value: v, w, at: Date.now() };
     clearTimeout(logTimer);
     logTimer = setTimeout(() => {
       const cutoff = Date.now() - KEEP_DAYS * 864e5;
@@ -148,6 +153,16 @@
     const r = a < 1 ? Math.round(v * 100) / 100 : a < 10 ? Math.round(v * 10) / 10 : Math.round(v);
     return `${r > 0 ? '+' : r < 0 ? '−' : '±'}${Math.abs(r)}%`;
   };
+
+  // The day's games with a lot on them (the morning recap, js/recap.js), biggest
+  // first: 25+ points of playoff odds between the two teams (about one a day, none on
+  // half the days, Dec 6-28), or 10+ of title odds in the postseason.
+  const BIG = { po: 0.25, ti: 0.1 };
+  const bigOn = (day) =>
+    Object.entries(book())
+      .filter(([, e]) => LEAGUES[e.lg] && e.value >= BIG[e.level] && SB.days.dayOf(e.t) === day)
+      .map(([id, e]) => ({ id, ...e, L: LEAGUES[e.lg] }))
+      .sort((a, b) => b.value / BIG[b.level] - a.value / BIG[a.level]);
 
   // ---------- the card chip ----------
   // Today's games where a result moves a team's title odds 3+ points, or its
@@ -228,5 +243,5 @@
     return `<div class="sk-soccer"><em>At stake</em>${team('home', 0)}${team('away', 1)}</div>`;
   }
 
-  SB.stakes = { of, at, swing, weight, chip, panel, soccerLine, LEAGUES, log: book };
+  SB.stakes = { of, at, swing, weight, chip, panel, soccerLine, LEAGUES, log: book, bigOn, pc };
 })();
