@@ -659,6 +659,42 @@ body.bones-v2 .wp-key i.k-score { border-top-color: #7fd4ff; opacity: 1; }
 /* every tile is the same size, whatever its sport or state */
 .game:not(.is-hero) { min-height: 224px; }
 
+/* Phones (js/ui.js slimHTML): games past the first few are short rows; a tap opens one. */
+.sl-bar { display: flex; gap: 8px; }
+.sl-bar button { flex: 1; min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+@media (max-width: 680px) {
+  html:not(.duo) .board { gap: 10px; }
+  html:not(.duo) .game:not(.is-hero) { min-height: 0; }
+  html:not(.duo) .game.slim:not(.is-hero) { min-height: 56px; }
+  .game.slim { flex-direction: row; align-items: center; gap: 10px; padding: 7px 12px; }
+  .game.slim.is-live { border-color: color-mix(in srgb, var(--red) 45%, var(--line)); }
+  .sl-when { display: flex; flex-direction: column; gap: 3px; flex: 0 0 74px; min-width: 0; }
+  .sl-when .lg { padding: 0; border: 0; }
+  .sl-when .status { display: block; font-size: 11px; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+  .sl-when .status .dot { display: inline-block; width: 6px; height: 6px; margin-right: 4px; vertical-align: 1px; }
+  .sl-teams { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+  .slim .team { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .slim .team .logo { width: 20px; height: 20px; flex: none; }
+  .slim .team .abbr { font-size: 14px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slim .team .rk { margin-right: 2px; }
+  .slim .team .score { margin-left: auto; font-size: 17px; min-height: 0; line-height: 1.2; }
+  .slim .widx { flex: none; }
+  #filter::placeholder { font-size: 13px; }
+  #filter { text-overflow: ellipsis; }
+  /* The started top game: the first column (football: the last play too) until More is tapped. */
+  body:not(.focus-mode) .is-hero.folded .h-col:not(:first-child):not(:has(> .lastplay-text)),
+  body:not(.focus-mode) .is-hero.folded .h-col:has(> .lastplay-text) > :not(h3):not(.lastplay-text),
+  .is-hero.folded .h-col > h3:has(+ .lastplay-text) small,
+  .is-hero .h-mid small.lastplay:empty,
+  body.focus-mode .more-btn { display: none; }
+  .is-hero.folded .lastplay-text { margin: 0; }
+  .more-btn { min-height: 44px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+  /* Before the start the top game has no chart and no drive: skip the empty boxes. */
+  html:not(.duo) .is-hero.is-pre .h-col > .chart.empty,
+  html:not(.duo) .is-hero.is-pre .h-col:has(> .chart.empty) > .wp-h,
+  html:not(.duo) .is-hero.is-pre .h-col:has(.f-empty) { display: none; }
+}
+
 @container page (max-width: 680px) {
   .replay { flex-wrap: wrap; margin-left: 0; }
 }
