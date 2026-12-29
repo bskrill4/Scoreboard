@@ -27,7 +27,7 @@
   // Keys: sb.final.v<N>.<league>.<event>.
   // A sport whose own math changed gets a revision, so the others' games aren't
   // downloaded again: sb.final.v<N>.<league>.r<rev>.<event>.
-  const LEAGUE_REV = { nfl: 2, nhl: 2 }; // 2: Dec 22, the last kick (N20) and hockey's leverage (I12)
+  const LEAGUE_REV = { nfl: 2, nhl: 2, ncaaf: 2 }; // 2: Dec 22, the last kick (N20) and hockey's leverage (I12); college football Dec 29, misplaced timeouts
   const leaguePrefix = (league) => `${CACHE_PREFIX}${league}.${LEAGUE_REV[league] ? `r${LEAGUE_REV[league]}.` : ''}`;
   const cacheKey = (eventId, league) => `${leaguePrefix(league)}${eventId}`;
   function cacheGet(eventId, league) {

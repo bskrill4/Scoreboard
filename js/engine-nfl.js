@@ -238,6 +238,26 @@
       return out;
     }
 
+    // College feeds can list a timeout minutes ahead of its place (DUKE-ARIZ, Dec 28:
+    // one from 1:55 left sat before the plays from 9:03 on), which hid those plays'
+    // score and froze the replay. In regulation, a timeout more than 30 seconds past
+    // the next play's clock goes after the last play before it.
+    function placeTimeouts(rows) {
+      const at = (r) => elapsedAt(r.p.period?.number || 1, parseClock(r.p.clock?.displayValue));
+      const isAdmin = (r) => ADMIN.test(r.p.type?.text || '');
+      const early = rows.filter((r) => /timeout/i.test(r.p.type?.text || '') && isAdmin(r) && (r.p.period?.number || 1) <= 4);
+      for (const r of early) {
+        const i = rows.indexOf(r);
+        const later = rows.slice(i + 1).filter((x) => (x.p.period?.number || 1) === (r.p.period?.number || 1) && !isAdmin(x));
+        if (!later.length || at(r) - at(later[0]) <= 30) continue;
+        const n = later.findIndex((x) => at(x) >= at(r));
+        const last = later[n < 0 ? later.length - 1 : n - 1];
+        rows.splice(i, 1);
+        r.driveIdx = last.driveIdx;
+        rows.splice(rows.indexOf(last) + 1, 0, r);
+      }
+    }
+
     function buildTape(summary) {
       const comp = summary?.header?.competitions?.[0];
       if (!comp) return null;
@@ -291,6 +311,7 @@
       if (college) {
         const isEnd = (p) => (/^End (Period|of)/i.test(p.type?.text || '') ? 1 : 0);
         rows.sort((a, b) => (a.p.period?.number || 1) - (b.p.period?.number || 1) || isEnd(a.p) - isEnd(b.p));
+        placeTimeouts(rows);
       }
       const times = wallTimes(
         rows.map((r) => wallOf(r.p)),

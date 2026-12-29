@@ -2326,6 +2326,23 @@ layer +2.3 points), Miami lost 22–20. Weeks 13–16, 59 games: −0.030 [−0.
 −0.008 over the 59. On the 12 games since week 14 with a QB move of 3+ points, ours is +0.047 on the market and margin alone −0.053: the QB
 layer is helping where it moves most. **Keep.**
 
+### Early finals and week 16 (Dec 29)
+**I09, a finish in doubt under a game just starting.** Dec 28: MIN–DEN's first quarter (45–47) took the top spot from NYG–DET, 10–14
+with 6 minutes left (44, New York at 6%), for 2 minutes, and again after 10–17. Replayed Dec 20–23 and 25–28 every 2 minutes, 4,180 minutes
+with two or more games live: a top game in its first third over a one-score game (5 points in basketball, a goal in hockey) in its last
+sixth with the trailing side at 4%+. Found at 9 of about 2,090 readings, 0.4%; in 7 the trailing side was at 4–8%, the other 2 were DEN–LV
+24–30 (14–15%), 2 points short. **No change.**
+
+**N05, week 16 complete.** NYG 10–17 DET, ours 69% on Detroit against the market's 73%. The week: 12–4, the market's favorite 14–2,
+−0.048 a game against the market. Weeks 13–16, 60 games: −0.030.
+
+**College football rows out of order (a bug, not a test).** DUKE–ARIZ, the Holiday Bowl: ESPN files a timeout from 1:55 left before the
+plays from 9:03 on, and stamps a blocked field goal with the score from Duke's touchdown two plays later. `buildTape` then reads 14–17 on the
+kick and 14–24 for the plays from 9:03 to 1:55, and the replay stands still at 9:17 from 7:01 to 7:21 PM. Arizona's kicker is charged −37.3 for
+Duke's touchdown; with the timeout moved to its place he's at +0.8 and Duke's Sheppard goes from +5.7 to +29.7. Of 181 games from Nov 26
+to Dec 28, 4 of 105 college ones have a timeout out of place (2 change players' credit much: this one and UVA–NU) and none of 76 NFL ones. **Fixed** (Dec 29,
+`placeTimeouts` in js/engine-nfl.js, college only).
+
 ### N20: Our live NFL win chance in the last seconds (Dec 22)
 **Basis.** Dec 21, NE 23–20 KC. Down 4 with 1st and goal at the 9 and 13 seconds left, NE was .67 on our number (N09) and
 .36 on ESPN's, so the winning touchdown earned less than half what it would have. Then KC, down 3 with 5 seconds left and
@@ -2505,7 +2522,7 @@ pool, steals and the rating correlate at .31 in MOUSSA, .07 in SPENCER. This tes
 | T49 | Mid-January, and the season's end | The new MOUSSA (V3) falling behind V2 or MOUSSA V1 beyond noise this season; or the floor share (−0.0135 so far this season, + in the five before) still costing it by then: lower `M3.floor` or drop it |
 | N02 | With N03/N04, and the season's end | An EPA rating (or margin + EPA) beating point margin out of sample on both seasons |
 | N04 | Season's end (and a third season for the backup level) | The QB layer falling behind margin alone on either season, or a measured backup level far from −0.2 |
-| N05 | Weekly (graded through week 16 but NYG–DET, Dec 28) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |
+| N05 | Weekly (graded through week 16, Dec 29) | The locked picks' log-loss falling well behind the market's on the same games as weeks add up (week 13: −0.144, beyond noise; the QB-moved games the worst) |
 | N06 | Season's end | Next + usual falling behind margin on either season, or a starter rule (injury length, benchings) closing on the oracle |
 | N07 | Season's end | A planned-starter prior (or garbage-time weight) helping beyond noise on both seasons, or the planned new starters' measured level moving off −0.1 |
 | N08 | Season's end, or a third season | A rest term (bye, long rest) helping on the season it wasn't fit on, with the same sign on both |
