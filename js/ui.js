@@ -240,6 +240,67 @@
       ${tileFoot(g)}`;
   }
 
+  // ---------- phones: short rows (since Dec 29) ----------
+  // On a narrow window the top game, the next FULL games and starred teams' games are
+  // cards; every other game is a short row (teams, score, time, watch index). A tap opens a
+  // row into its card, with buttons to put it on top or close it again. With 39 games
+  // the page was 14 phone screens long. Not on the iPhone Duo's folded layout (js/duo.js).
+  const FULL = 2;
+  const phoneQ = window.matchMedia('(max-width: 680px)');
+  const isPhone = () => phoneQ.matches && !document.documentElement.classList.contains('duo');
+  const opened = new Set(); // game ids opened from a row
+  const isSlim = (g, i) => isPhone() && i > FULL && !g.mine?.length && !opened.has(g.id);
+  phoneQ.addEventListener('change', () => {
+    if (lastPaint) paint(lastPaint[0], lastPaint[1], false);
+  });
+  // A tap on a row opens it (true); a tap on an opened card closes it. Any other
+  // card: false, and the tap pins it (js/main.js).
+  function toggleRow(id) {
+    if (!isPhone() || !lastPaint) return false;
+    const i = lastPaint[0].findIndex((g) => g.id === id);
+    if (i <= FULL || lastPaint[0][i].mine?.length) return false;
+    if (opened.has(id)) opened.delete(id);
+    else opened.add(id);
+    paint(lastPaint[0], lastPaint[1], false);
+    return true;
+  }
+
+  function slimHTML(g) {
+    const played = g.state === 'live' || g.state === 'final';
+    // Soccer lists the home side first, as its card does.
+    const sides = g.soccer ? ['home', 'away'] : ['away', 'home'];
+    const team = (side) => {
+      const t = g[side];
+      const lost = g.state === 'final' && t.score < g[side === 'home' ? 'away' : 'home'].score;
+      return `<span class="team${lost ? ' lost' : ''}"><img class="logo" src="${esc(t.logo)}" alt=""><span class="abbr">${t.rank ? `<small class="rk">${t.rank}</small>` : ''}${esc(t.short || t.name || t.abbr)}</span><span class="score" data-side="${side}">${played ? t.score : ''}</span></span>`;
+    };
+    const lg = g.soccer ? SB.soccer.LEAGUES.find((l) => l.id === g.comp)?.short || 'Soccer' : SB.league.name(g.league);
+    const when = g.soccer && g.state === 'pre' ? new Date(g.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : g.statusText;
+    return `<span class="sl-when"><span class="lg">${esc(lg)}</span><span class="status ${g.state}">${g.state === 'live' ? '<i class="dot"></i>' : ''}${esc(when)}</span></span>
+      <span class="sl-teams"${g.soccer ? ' data-home-first' : ''}>${sides.map(team).join('')}</span>
+      <span class="widx" title="Watchability index">${g.index}</span>`;
+  }
+  const openedBar = `<div class="sl-bar"><button type="button" data-action="pin">Put on top</button><button type="button" data-action="fold">Close</button></div>`;
+
+  // The top game on a phone, once it's started: the score, chart and biggest plays
+  // (football: the last play too); the rest is behind a button. It ran to nearly two
+  // screens. Stays as it was left until the page reloads. Focus mode shows everything.
+  let moreOpen = false;
+  const canFold = (g) => isPhone() && g.state !== 'pre';
+  function moreBtn(g) {
+    if (!canFold(g)) return '';
+    const what = g.soccer ? 'pitch, players and subs' : SB.league.football(g.league) ? 'field and leaders' : g.league === 'nhl' ? 'leaders and on ice' : g.state === 'final' ? 'leaders and lineups' : 'leaders and on court';
+    return `<button type="button" class="more-btn" data-action="more" aria-expanded="${moreOpen}">${moreOpen ? 'Show less' : `More: ${what}`}</button>`;
+  }
+  function toggleMore() {
+    moreOpen = !moreOpen;
+    if (lastPaint) paint(lastPaint[0], lastPaint[1], false);
+    // Folding from the bottom of a long card: go back to its top.
+    const hero = board?.querySelector('.is-hero');
+    const under = document.querySelector('header.bar')?.getBoundingClientRect().bottom || 0;
+    if (!moreOpen && hero && hero.getBoundingClientRect().top < under) window.scrollBy(0, hero.getBoundingClientRect().top - under - 10);
+  }
+
   // ---------- hero ----------
   const WP_PAD = 6; // chart units (of 180)
   const wpTop = (wp) => (((WP_PAD + wp * (180 - 2 * WP_PAD)) / 180) * 100).toFixed(2);
@@ -941,7 +1002,8 @@
           ${partsHTML(g)}
         </section>
         ${middle}
-      </div>`;
+      </div>
+      ${moreBtn(g)}`;
   }
 
   // Soccer's top card (since Nov 24): the same frame as every other sport's (the
@@ -980,7 +1042,8 @@
         <section class="h-col ms-evcol"><h3 class="wp-h">Win probability <small class="wp-key">home · draw · away</small></h3>${S.wpChartHTML(g)}${S.eventsHTML(g)}</section>
         <section class="h-col ms-pitchcol">${S.pitchColHTML(g)}</section>
         <section class="h-col">${S.leadersHeadHTML()}<div class="leaders">${S.leadersHTML(g)}</div>${S.subsHTML(g)}</section>
-      </div>`;
+      </div>
+      ${moreBtn(g)}`;
   }
 
   // ---------- in-place DOM patching ----------
@@ -1253,11 +1316,17 @@
       }
       el.classList.toggle('is-hero', isHero);
       el.classList.toggle('is-live', g.state === 'live');
+      el.classList.toggle('is-pre', g.state === 'pre');
+      el.classList.toggle('folded', isHero && canFold(g) && !moreOpen);
+      const slim = !isHero && isSlim(g, i);
+      const wasSlim = el.classList.contains('slim');
+      el.classList.toggle('slim', slim);
+      const bar = !isHero && isPhone() && i > FULL && opened.has(g.id) && !g.mine?.length ? openedBar : '';
       el.style.setProperty('--away', g.away.css);
       el.style.setProperty('--home', g.home.css);
       if (board.children[i] !== el) board.insertBefore(el, board.children[i] || null);
-      const changed = patch(el, isHero ? heroHTML(g, { pinned: opts.pinnedId === g.id }) : tileHTML(g));
-      if (changed || el._fitHero !== isHero) fitChips(el);
+      const changed = patch(el, isHero ? heroHTML(g, { pinned: opts.pinnedId === g.id }) : slim ? slimHTML(g) : tileHTML(g) + bar);
+      if (changed || el._fitHero !== isHero || wasSlim !== slim) fitChips(el);
       el._fitHero = isHero;
       popScores(el, g);
     });
@@ -1597,5 +1666,5 @@
     for (const id of lineupMemo.keys()) if (!keep.has(id)) lineupMemo.delete(id);
   }
 
-  SB.ui = { reflow, forget, isBlurred: (id) => blurred.has(id), statLine, headshot, fmtWPA, sportAdjusted, chartHTML, setPlayersFilter, render, renderPlayers, rankTabs, teamColors, esc, toggleBlur, setMetric, getMetric: () => metric, setPlaysWhen };
+  SB.ui = { reflow, forget, isBlurred: (id) => blurred.has(id), statLine, headshot, fmtWPA, sportAdjusted, chartHTML, setPlayersFilter, render, renderPlayers, rankTabs, toggleRow, toggleMore, teamColors, esc, toggleBlur, setMetric, getMetric: () => metric, setPlaysWhen };
 })();

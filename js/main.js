@@ -1526,6 +1526,7 @@
         SB.focus.toggle(e.target.closest('.game').dataset.id);
         return;
       }
+      if (e.target.closest('[data-action="more"]')) return SB.ui.toggleMore();
       if (e.target.closest('[data-action="blur"]')) {
         SB.ui.toggleBlur(e.target.closest('.game').dataset.id);
       } else if (e.target.closest('[data-action="unpin"]')) {
@@ -1534,6 +1535,8 @@
       } else {
         const card = e.target.closest('.game');
         if (!card || card.classList.contains('is-hero')) return;
+        // Phones: a tap opens a short row, or closes an opened one; "Put on top" pins.
+        if (!e.target.closest('[data-action="pin"]') && SB.ui.toggleRow(card.dataset.id)) return;
         pinnedId = card.dataset.id;
         toTop = true;
       }
