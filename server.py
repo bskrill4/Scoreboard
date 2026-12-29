@@ -76,8 +76,16 @@ port = int(sys.argv[1]) if len(sys.argv) > 1 else 5173
 HOSTS = {f'{h}:{port}' for h in ('localhost', '127.0.0.1')} | ({'localhost', '127.0.0.1'} if port == 80 else set())
 ORIGINS = {f'http://{h}' for h in HOSTS}
 handler = functools.partial(NoCacheHandler, directory=os.path.dirname(os.path.abspath(__file__)))
+
+
+class Server(http.server.ThreadingHTTPServer):
+    # Connections allowed to wait. The page asks for about 50 files at once, and at
+    # Python's default of 5 Windows refused some: a missing script left the page blank.
+    request_queue_size = 128
+
+
 # Localhost only: binding every interface would serve this folder (and .git) to the whole network.
-with http.server.ThreadingHTTPServer(('127.0.0.1', port), handler) as server:
+with Server(('127.0.0.1', port), handler) as server:
     print(f'Scoreboard on http://localhost:{port}', flush=True)
     try:
         server.serve_forever()
