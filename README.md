@@ -427,6 +427,10 @@ football | Premier League | Champions League** (NFL and Champions League since N
   **pWPA for the week**: a team at 60% that would be at 70% with a win shows +10% after winning), during it the live
   chance mixing the two. Hover for the before and after and the Super Bowl chance. Each card ends with the NFL
   stat's pick: before kickoff its chance now, after it the pick locked at kickoff with ✓ or ✗.
+  **In the playoffs** (since Jan 2, `simulatePost`): the field is ESPN's seeds, finished games show their scores in the
+  bracket, and every way the rest can go is worked out exactly (no simulated seasons). The week cards become the round's,
+  with each team's chance of winning the Super Bowl in place of its playoff chance, which also gives the stakes on the
+  cards, in Focus mode and in the recap their title numbers; **If QB sits** shows the change in Super Bowl chance.
   **If QB sits** (since Nov 30): each team's season run again with a backup-level passer (no history: the league
   − 0.2 a dropback, the QB layer's backup) for its usual starter in every game left and the playoffs, the same
   random numbers, as the change in its playoff chance (hover for both, and the Super Bowl). One team at a time while
@@ -987,7 +991,7 @@ starts from expected points:
   game summaries) as compact snaps: offense, down, distance, yards to the end zone (read from the play's "SEA 49":
   ESPN's `yardsToEndzone` counts from the home goal line on punts and field goals), seconds left in the half,
   scores after the play, ESPN's win chance, pass or run, turnover; plus the last listed spread and moneylines.
-  Memory only.
+  Memory only. `loadPost(year)` is the same for the playoffs, kept apart so the rankings and backtests stay the regular season's.
 - **Expected points** (`fitEP`): per down, piecewise linear in yards to the end zone, plus the distance to gain,
   fit on the next score in the half. **EPA** (`epaOf`): the points after a run or pass (its own score, or the next
   snap's EP, the sign flipped on a change of possession) minus before.
@@ -1021,6 +1025,10 @@ starts from expected points:
   the file, so the page reads only this season (about 180 game summaries, in memory). The app refreshes them on NFL
   game days (every 3 hours, 30 minutes in the 6 before a kickoff, 10 in the last hour); each pick locks at its
   kickoff in localStorage `sb.nflPicks` and is settled at the final.
+- **The playoffs** (N21, since Jan 2): the picks, the live win chance and the NFL best bet go on through the Super Bowl as
+  weeks 19–22 (`ROUNDS`: wild card, divisional, conference championships, Super Bowl), each round predicted from every game
+  before it. ESPN files them as season type 3, weeks 1, 2, 3 and 5; the Pro Bowl (4) and games whose teams aren't set yet
+  are skipped. A playoff overtime is 15 minutes, not 10 (`otFor` in js/engine-nfl.js).
 
 ## Not built yet
 

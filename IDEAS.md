@@ -37,3 +37,4 @@ Five big features, proposed Dec 22, 2026. The owner is still weighing them.
 | --- | --- | --- |
 | Shorter Scores page on phones | Dec 29, 2026 | Built Dec 29. "This is not an easy app to use on the phone": phone fixes are welcome |
 | Big stakes in the morning recap | Dec 29, 2026 | The owner's idea, out of the rooting guide: make the stakes more visible. Built Dec 29 |
+| NFL picks through the playoffs | Jan 2, 2027 | "We can build it." Built Jan 2: picks, live win chance, real bracket and title stakes through the Super Bowl, tested on five postseasons (TESTS.md N21) |

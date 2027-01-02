@@ -91,11 +91,13 @@
   // keeps the trailing side too alive and jumps on fouls and timeouts with the score and
   // clock unchanged. Closer games keep ESPN's. Everything shown on the page is still ESPN's.
   const STEADY = { sec: 300, margin: 4 };
+  // An overtime's length: the sport's, or the game's own (an NFL playoff game's is 15 minutes).
+  const otSecOf = (g) => (g.league === 'nfl' && g.ot) || SPORT[g.league].otSec;
   function wpOf(g) {
     const cfg = SPORT[g.league];
     if (g.league !== 'nba' || g.state !== 'live' || g.wp == null || g.period < cfg.periods) return g.wp;
     if (Math.abs(g.home.score - g.away.score) < STEADY.margin) return g.wp;
-    const left = g.reg + cfg.otSec * (g.period - cfg.periods) - g.elapsed;
+    const left = g.reg + otSecOf(g) * (g.period - cfg.periods) - g.elapsed;
     const ours = g.seriesN?.length ? g.seriesN[g.seriesN.length - 1][1] : null;
     return left <= STEADY.sec && ours != null ? (g.wp + ours) / 2 : g.wp;
   }
@@ -193,7 +195,7 @@
     // to a 4-point NFL game with 10 minutes left. Sudden-death overtimes (hockey,
     // college football) are scored apart (suddenDeath) and have no otSec.
     const inOT = g.period > cfg.periods && cfg.otSec;
-    const left = inOT ? cfg.otSec - ((g.elapsed - g.reg) % cfg.otSec) : g.reg - g.elapsed;
+    const left = inOT ? otSecOf(g) - ((g.elapsed - g.reg) % otSecOf(g)) : g.reg - g.elapsed;
     const cm = cfg.crunchMargin ?? cfg.oneScore;
     const near = margin <= cm ? 1 : clamp01(1 - (margin - cm) / (cm * CRUNCH.fade));
     return (g.period <= cfg.periods || inOT) && left <= win && near > 0

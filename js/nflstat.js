@@ -29,6 +29,20 @@
   const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
   const getJSON = (url) => SB.api.getJSON(url); // gives up after 15 seconds
   const WEEKS = 18;
+  // The playoffs (since Jan 2, N21) go on as weeks 19-22: wild card, divisional,
+  // conference championships, Super Bowl. ESPN counts them in season type 3 as weeks
+  // 1, 2, 3 and 5 (4 is the Pro Bowl).
+  const ROUNDS = { 19: 'Wild card', 20: 'Divisional round', 21: 'Conference championships', 22: 'Super Bowl' };
+  const POST_WEEK = { 19: 1, 20: 2, 21: 3, 22: 5 };
+  const LAST = 22;
+  const weekURL = (year, W) => `${SITE}/scoreboard?dates=${year}&seasontype=${W > WEEKS ? 3 : 2}&week=${W > WEEKS ? POST_WEEK[W] : W}&limit=100`;
+  // The week on ESPN's scoreboard, ours (19-22 in the playoffs), or null in the off-season.
+  const weekOf = (j) => {
+    const w = j?.week?.number;
+    return j?.season?.type === 2 ? w || null : j?.season?.type === 3 ? ({ 1: 19, 2: 20, 3: 21, 4: 22, 5: 22 })[w] || null : null;
+  };
+  // ESPN lists a playoff game before its teams are known (TBD, a negative id).
+  const known = (e) => (e.competitions?.[0]?.competitors || []).filter((c) => Number(c.team?.id) > 0 && c.team?.abbreviation !== 'TBD').length === 2;
   const POOL = 6; // summaries fetched at once
 
   // ---------- plays ----------
@@ -110,17 +124,21 @@
 
   // ---------- a season ----------
   const seasons = new Map();
-  function loadSeason(year, onProgress) {
-    if (seasons.has(year)) return seasons.get(year);
+  // The regular season; loadPost: the playoffs, kept apart so the season's rankings
+  // and backtests stay the regular season's.
+  const loadSeason = (year, onProgress) => loadWeeks(year, 1, WEEKS, year, onProgress);
+  const loadPost = (year, onProgress) => loadWeeks(year, WEEKS + 1, LAST, `${year} playoffs`, onProgress);
+  function loadWeeks(year, from, to, key, onProgress) {
+    if (seasons.has(key)) return seasons.get(key);
     const p = (async () => {
-      const weeks = await Promise.all(Array.from({ length: WEEKS }, (_, i) => getJSON(`${SITE}/scoreboard?dates=${year}&seasontype=2&week=${i + 1}&limit=100`).catch(() => null)));
+      const weeks = await Promise.all(Array.from({ length: to - from + 1 }, (_, i) => getJSON(weekURL(year, from + i)).catch(() => null)));
       const games = [];
       weeks.forEach((j, i) => {
         for (const e of j?.events || []) {
-          if (e.status?.type?.state !== 'post') continue;
+          if (e.status?.type?.state !== 'post' || !known(e)) continue;
           const c = e.competitions?.[0] || {};
           const side = (h) => c.competitors?.find((x) => x.homeAway === h) || {};
-          games.push({ id: e.id, week: i + 1, t: Date.parse(e.date), home: String(side('home').team?.id), away: String(side('away').team?.id), abbrH: side('home').team?.abbreviation, abbrA: side('away').team?.abbreviation, hs: Number(side('home').score) || 0, as: Number(side('away').score) || 0, neutral: !!c.neutralSite });
+          games.push({ id: e.id, week: from + i, t: Date.parse(e.date), home: String(side('home').team?.id), away: String(side('away').team?.id), abbrH: side('home').team?.abbreviation, abbrA: side('away').team?.abbreviation, hs: Number(side('home').score) || 0, as: Number(side('away').score) || 0, neutral: !!c.neutralSite });
         }
       });
       let done = 0;
@@ -145,7 +163,7 @@
       await Promise.all(Array.from({ length: POOL }, worker));
       return games.filter((g) => g.plays?.length);
     })();
-    seasons.set(year, p);
+    seasons.set(key, p);
     return p;
   }
 
@@ -811,9 +829,11 @@
   async function predictWeek(year, W) {
     if (Date.now() - live.seasonAt > 6 * 36e5) {
       seasons.delete(year); // finals since the last read
+      seasons.delete(`${year} playoffs`);
       live.seasonAt = Date.now();
     }
-    const games = await loadSeason(year);
+    // In the playoffs the earlier rounds count too, like any other week (N21).
+    const games = W > WEEKS ? [...(await loadSeason(year)), ...(await loadPost(year))] : await loadSeason(year);
     live.games = games;
     const past = games.filter((g) => g.week < W);
     const ids = [...new Set(games.flatMap((g) => [g.home, g.away]))];
@@ -825,9 +845,10 @@
       const q = qbOf(g, epLive);
       for (const [t, n] of [[g.home, q.home], [g.away, q.away]]) if (n) (starters.get(t) || starters.set(t, []).get(t)).push(n);
     }
-    const j = await getJSON(`${SITE}/scoreboard?dates=${year}&seasontype=2&week=${W}&limit=100`);
+    const j = await getJSON(weekURL(year, W));
     const out = [];
     for (const e of j.events || []) {
+      if (!known(e)) continue;
       const c = e.competitions?.[0] || {};
       const side = (h) => c.competitors?.find((x) => x.homeAway === h) || {};
       const H = side('home');
@@ -1445,9 +1466,9 @@
       try {
         const year = SB.api.currentSeason('nfl');
         const now = await getJSON(`${SITE}/scoreboard`);
-        const cw = now.season?.type === 2 ? now.week?.number : null;
+        const cw = weekOf(now);
         if (!cw) {
-          // The playoffs or the off-season: there's nothing to pick, and that counts
+          // The off-season: there's nothing to pick, and that counts
           // as read (at 0 means "not read yet" to tick() and the logger).
           live.at = Date.now();
           live.error = null;
@@ -1456,7 +1477,7 @@
         // Last week (to settle its last picks), this week and the next.
         const wks = [cw];
         if (cw > 1) wks.unshift(cw - 1);
-        if (cw < WEEKS) wks.push(cw + 1);
+        if (cw < LAST) wks.push(cw + 1);
         for (const W of wks) {
           const wk = await predictWeek(year, W);
           live.weeks.set(W, wk);
@@ -1497,7 +1518,7 @@
     const winner = (p) => (p.won ? p.side : p.side === 'home' ? 'away' : 'home');
     const favRight = graded.filter((p) => p.market != null && (p.market >= 0.5 ? 'home' : 'away') === winner(p)).length;
     if (!weeks.length)
-      return `<h3 class="ptable-sub st-sub">Picks <small>the NFL stat: margin + quarterback</small></h3><p class="st-note">${live.error ? esc(live.error) : 'Reading the season, depth charts and injury reports…'}</p>`;
+      return `<h3 class="ptable-sub st-sub">Picks <small>the NFL stat: margin + quarterback</small></h3><p class="st-note">${live.error ? esc(live.error) : live.at ? `No games to pick right now.${graded.length ? ` Record so far: ${right}–${graded.length - right}, the market's favorite ${favRight} of those ${graded.length}.` : ''}` : 'Reading the season, depth charts and injury reports…'}</p>`;
     const row = (g) => {
       const p = picks[g.id];
       const locked = p && Date.now() >= g.t;
@@ -1517,7 +1538,7 @@
     };
     return weeks
       .map(
-        (w) => `<h3 class="ptable-sub st-sub">Week ${w.week} picks <small>the NFL stat: margin + quarterback (TESTS.md N04)</small></h3>
+        (w) => `<h3 class="ptable-sub st-sub">${ROUNDS[w.week] || `Week ${w.week}`} picks <small>the NFL stat: margin + quarterback (TESTS.md N04)</small></h3>
       <div class="ptable-wrap"><table class="ptable st-table nfl-picks"><thead><tr><th>Game</th><th>When</th><th>Away QB</th><th>Home QB</th><th>Pick</th><th title="The moneylines' chance for the same side, the bookmaker's margin taken out">Market</th><th>Spread</th></tr></thead>
       <tbody>${w.games.slice().sort((a, b) => a.t - b.t).map(row).join('')}</tbody></table></div>`
       )
@@ -1716,5 +1737,5 @@
     return { rows, games: games.length, perGame, lastWeek, at: Date.now() };
   }
 
-  SB.nflStat = { tune, loadSeason, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, runWP, fitWP, wpRows, wpOf, lastKick, fit4th, fourth, runPre, qbSeason, receiverSeason, wrValue, live: { refresh, tick, ensure, teamQB, liveEPA, liveFourth, qbNow, wpFn, fourth, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
+  SB.nflStat = { tune, ROUNDS, weekURL, weekOf, known, loadSeason, loadPost, compact, nextScores, fitEP, epaOf, netEPA, sideEPA, solve, solveOD, gaps, score, fitScale, paired, run, ahead, runAhead, runWP, fitWP, wpRows, wpOf, lastKick, fit4th, fourth, runPre, qbSeason, receiverSeason, wrValue, live: { refresh, tick, ensure, teamQB, liveEPA, liveFourth, qbNow, wpFn, fourth, ep: epLive, SCALE, at: () => live.at, html: picksHTML, picks: () => store.get(), weeks: live.weeks, predictWeek } };
 })();

@@ -271,7 +271,7 @@
   function scoreboardFallback(g, ev, ac, hc, sport) {
     const period = ev.status.period || 0;
     const clock = Number(ev.status.clock) || 0; // seconds left in the period
-    const elapsed = elapsedAt(sport, period, clock);
+    const elapsed = elapsedAt({ ...sport, ot: g.ot }, period, clock);
     const away = Number(ac.score) || 0;
     const home = Number(hc.score) || 0;
     const ahead = elapsed - g.elapsed > LAG_SEC || away + home > g.away.score + g.home.score;
@@ -338,7 +338,7 @@
       postseason: ev.season?.type === 3 || /post-?season|playoff/i.test(ev.season?.slug || ''), // the stakes go by the title, not the playoffs (js/watch.js)
       reg: sport.reg,
       quarter: sport.quarter,
-      ot: sport.ot,
+      ot: sport.engine.otFor?.(ev.season?.type === 3) ?? sport.ot, // an NFL playoff overtime is 15 minutes
       drive: null,
       downText: '',
       poss: null,
@@ -451,7 +451,7 @@
         g.state = s.state === 'in' ? 'live' : 'final';
         g.statusText = s.detail;
         g.period = s.period;
-        g.elapsed = elapsedAt(sport, s.period, s.clock);
+        g.elapsed = elapsedAt({ ...sport, ot: g.ot }, s.period, s.clock);
         g.away.score = s.away;
         g.home.score = s.home;
         if (g.noPbp) g.lastPlay = 'No play-by-play from ESPN for this game';
