@@ -206,9 +206,11 @@
       const moved = now[side][l] - pre[side][l];
       return `<td><b>${pc(now[side][l])}</b>${started ? `<small class="${moved > 0.0005 ? 'pos' : moved < -0.0005 ? 'neg' : ''}" title="Since the start of the game">${pts(moved)}</small>` : ''}<i title="If ${esc(t.short || t.abbr)} wins, and if it loses">W ${pc(win)} · L ${pc(lose)}</i></td>`;
     };
-    const row = (side) => `<tr style="--tc:${g[side].css}"><th scope="row">${esc(g[side].abbr)}</th>${cell(side, 'po')}${cell(side, 'ti')}</tr>`;
+    // Once both teams are in the playoffs, only the title is at stake.
+    const inIt = S.outs.every((o) => S.cond[o].po.every((x) => x === 1));
+    const row = (side) => `<tr style="--tc:${g[side].css}"><th scope="row">${esc(g[side].abbr)}</th>${inIt ? '' : cell(side, 'po')}${cell(side, 'ti')}</tr>`;
     const note = `Now, from the game's win probability (the change since the start beside it); W and L: if the team wins or loses (the season played out ${SB.proj.RUNS.toLocaleString()} times each way). A play's pWPA and cWPA are its WPA times what a win is worth.`;
-    const table = `<table class="sk-table" title="${esc(note)}"><thead><tr><th></th><th title="${esc(L.poLong)}">${esc(L.po)}</th><th title="${esc(L.tiLong)}">${esc(L.ti)}</th></tr></thead><tbody>${row('away')}${row('home')}</tbody></table>`;
+    const table = `<table class="sk-table" title="${esc(note)}"><thead><tr><th></th>${inIt ? '' : `<th title="${esc(L.poLong)}">${esc(L.po)}</th>`}<th title="${esc(L.tiLong)}">${esc(L.ti)}</th></tr></thead><tbody>${row('away')}${row('home')}</tbody></table>`;
     // The two plays that moved the most, at all three levels, for the team they helped.
     const big = plays
       .filter((p) => Number.isFinite(p.delta) && Math.abs(p.delta) >= 0.02)
@@ -221,7 +223,7 @@
       const when = `${SB.league.engine(g.league).periodLabel(p.period)} ${p.clock || ''}`.trim();
       const text = String(p.text || '');
       return `<li style="--tc:${t.css}"><span class="sk-play" title="${esc(text)}"><span class="pb-when">${esc(when)}</span> <b>${esc(t.abbr)}</b> ${esc(text)}</span>
-        <span class="sk-three"><i title="WPA: the change in ${esc(t.abbr)}'s chance of winning the game">WPA ${pts(d)}</i><i title="pWPA: the change in its chance of ${esc(L.poLong)}">pWPA ${pts(d * W[side].po)}</i><i title="cWPA: the change in its chance of ${esc(L.tiLong)}">cWPA ${pts(d * W[side].ti)}</i></span></li>`;
+        <span class="sk-three"><i title="WPA: the change in ${esc(t.abbr)}'s chance of winning the game">WPA ${pts(d)}</i>${inIt ? '' : `<i title="pWPA: the change in its chance of ${esc(L.poLong)}">pWPA ${pts(d * W[side].po)}</i>`}<i title="cWPA: the change in its chance of ${esc(L.tiLong)}">cWPA ${pts(d * W[side].ti)}</i></span></li>`;
     };
     return `${table}${big.length ? `<ol class="sk-plays">${big.map(playLine).join('')}</ol>` : ''}`;
   }

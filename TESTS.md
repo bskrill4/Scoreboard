@@ -96,6 +96,7 @@ record are the same. Tests from T51 on use the new names.
 | N18 | Dec 8 | NFL recency: recent games weigh more in the team margin and in each QB's dropbacks (half-lives 4–12 weeks) | Team margin: −0.016 to −0.005 on 2026 (beyond noise at every half-life), +0.002 on 2025; QB dropbacks: +0.0005 / +0.0005 at 6–8 weeks, nothing | Rejected; `half`, `qbHalf` switches; **Re-run** |
 | N19 | Dec 8 | NFL QB layer: passers rated net of the defenses they faced, and a cap on a team's QB move | Defense-net: −0.0005 / −0.0008 (shrink 300); cap 4 / 6 / 8 points: +0.004 / +0.003 / +0.002 on 2026, −0.016 / −0.008 / −0.003 on 2025 (beyond noise) | Rejected; `qbDef`, `qbCap` switches; **Re-run** |
 | N20 | Dec 22 | Our live NFL win chance in the last seconds | Eleven general fixes lost out of sample; pricing the last field goal for a team down 1–3 inside 20 seconds: +0.162 a snap on 2022–23, unseen [+0.076, +0.257], ahead in all five seasons | **Adopted** (after a 4% floor added on 2024) |
+| N21 | Jan 2 | The NFL stat in the playoffs: picks and live win chance on five postseasons (65 games), nothing refit | 45 of 65, +0.019 a game over margin alone and level with the spread; live chance +0.020 a snap over ESPN's | **Adopted**; **Re-run** after the Super Bowl |
 | S01 | Nov 25 | Soccer expected goals from the commentary's shot spots | Log-loss −0.281 out of sample vs −0.329 flat; sums to the real goal total | **Adopted** (shown) |
 | S02 | Nov 25 | Soccer live win chances: what moves the scoring rates | Red cards and trailing-side push help on both halves; xG so far hurts in all 24 versions | **Adopted** (reds, trailing push); xG rejected; **Re-run** |
 | S03 | Nov 25 | Soccer win chances: calibration and gain over score + clock | Within ~2 points in every band; better in 92% of resamples, within noise | **Adopted** |
@@ -2491,6 +2492,57 @@ at 1.6 steals a 36. 90% range for the gap in how far each group fell.
 pool, steals and the rating correlate at .31 in MOUSSA, .07 in SPENCER. This tests staying power, not whether a steal is worth that much.
 **Status.** Within noise; no change. **Re-run** at the season's end.
 
+### Hockey shooters and the bets' lock (Jan 2)
+**Basis.** Jan 1: the bottom of hockey's BONES was scoreless shooters (Marchand 5 shots, B. Tkachuk 6, Pastrnak 7). Is shooting
+still punished? And MOUSSA's uncapped bet (DAL +510, won) had 34% when the bets locked at the first tip, but the pick had 22.5% at DAL's own.
+**Procedure.** Every NHL game Dec 12 to Jan 1 (141): skaters' BONES by shots on goal. Every settled NBA best bet with a stored
+lock (73, both models, all three rules): the chance at the lock against the same model's pick at that game's tip.
+**Result.** All skaters average near zero whatever the shots: −0.3, −0.2, −0.1, +0.4, +0.2, 0.0, −0.3, +0.6 for 0 to 7+ shots
+(1,326 to 37 games each). Scoreless nights do fall with shots (−0.6 to −9.1), but picking scoreless nights picks the misses; the goals
+balance them. Bets: 7 of 73 moved 5+ points by their own tip, and 2 lost their edge (DAL for both models).
+An early look at the two models since Dec 13: 148 games, MOUSSA 103–45 (−0.598), SPENCER 98–50 (−0.625); MOUSSA ahead by 0.027
+a game [−0.002, +0.055], 15–10 where they split.
+**Status.** **No change**: no shot bias, and the lock is fine. T49 stays due mid-January; T28's cap too (MOUSSA capped 8–11, −1.44 units;
+uncapped 10–9, +14.74, 5.1 of it DAL).
+
+### N21: The NFL stat in the playoffs (Jan 2)
+**Basis.** The picks, our live win chance and the stakes stopped after week 18. Is the regular season's model good enough to carry on?
+**Procedure.** Five postseasons (2021 to 2025 seasons, 65 games), each game predicted from every game before it, as weeks 19-22, with
+nothing refit: margin + quarterback (scale 7.75) against margin alone (8) and, on the 39 games ESPN still has a line for, the spread.
+Live: `WP_LIVE` against ESPN's chance on 9,453 snaps. Ranges are 90%, by game. Starters are the ones who played, as in N04.
+**Result.**
+
+| | Right | Log-loss |
+| --- | --- | --- |
+| Margin + quarterback | 45 of 65 | −0.590 |
+| Margin alone | 46 of 65 | −0.609 |
+| Margin + quarterback, games with a spread | 28 of 39 | −0.560 |
+| The spread, same games | 27 of 39 | −0.583 |
+
+The quarterback layer beats margin alone by 0.019 a game [+0.006, +0.034], and is level with the spread (+0.023 [−0.025, +0.075]).
+Leaving week 18 out (resting starters) is worse, by 0.009 [−0.017, −0.001]. Our live chance beats ESPN's by 0.020 a snap
+[+0.001, +0.040], ahead in four of the five years, most of it last season. A scale of 5 (more confident) fits these 65 games a little
+better (−0.575): looked at after the fact, so not used.
+**Replayed.** Last season's playoffs at eight moments, from the Monday after week 18 to after the Super Bowl: bracket, title odds
+(adding to 100%), stakes, picks made and settled. This week's odds, stakes and picks match the old code's exactly.
+**Found on the way.** NFL playoff overtimes are 15 minutes; the engine assumed 10, which put the start of one 5 minutes before the end of regulation.
+**Status.** **Adopted.** **Re-run** after the Super Bowl.
+
+### The cap, night by night (Jan 2)
+**Basis.** The owner: uncapped is ahead on units and wins, probably by catching upsets. An early look at T28 and N16.
+**Result.** Settled bets, split by whether the two rules picked the same side.
+
+| | Same bet | Capped, where they differ | Uncapped, where they differ |
+| --- | --- | --- | --- |
+| MOUSSA | 7–5, +3.07 | 1–6, −4.51 | 3–4, +11.67 |
+| SPENCER | 4–11, −6.22 | 7–8, +3.78 | 5–10, +10.80 |
+| NFL stat | 5–7, −3.59 | 2–2, +1.51 | 0–4, −4.00 |
+
+Uncapped minus capped a differing night: MOUSSA +2.31 units [+0.10, +4.88] over 7 nights, SPENCER +0.47 [−1.07, +2.11] over 15, the
+NFL −1.38 over 4. Two wins, OKC +840 (Dec 27) and DAL +510 (Jan 1), are 13.5 units for each model. Without them MOUSSA's uncapped
+bets are 8–9, +1.24, and SPENCER's 7–21, −8.92.
+**Status.** Promising for MOUSSA, resting on two games. The cap stays until T28's mid-January look.
+
 ## Re-run queue
 
 | # | Re-run when | What would change our mind |
@@ -2536,6 +2588,7 @@ pool, steals and the rating correlate at .31 in MOUSSA, .07 in SPENCER. This tes
 | N18 | Season's end, or a third season | Recency (team or QB) helping on the season it wasn't fit on, both seasons |
 | N19 | Season's end, with N05 | A cap or defense-net QB rating helping on both seasons, or N05's QB-moved games staying well behind the market |
 | N20 | Season's end | The last-kick rule behind the old number on 2026's full season |
+| N21 | After the Super Bowl | The picks falling behind margin alone, or our live chance behind ESPN's, on this season's 13 playoff games added to the 65 |
 | I08 | Season's end | Records catching the pick on time in doubt |
 | I09 | Season's end (three nights held, Dec 7–9) | A finish in doubt losing the top spot to a mid-game matchup, or a near-decided finish (doubt under ~0.3) taking it from a close game |
 | I11 | Season's end (kept Dec 22) | A non-regular's one big play ranking over a many-game sport's best night again; or the top 5's sport shares moving away from games' share |

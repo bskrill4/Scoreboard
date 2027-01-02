@@ -34,6 +34,10 @@
 //    team's pWPA for the week is its chance after its result minus its chance
 //    going in (in progress: the game's live chance mixes the two). The stakes
 //    on the cards and in Focus mode (js/stakes.js) come from this one too.
+// The playoffs (since Jan 2, TESTS.md N21) are weeks 19-22 (js/nflstat.js ROUNDS).
+// The field is then ESPN's seeds, every finished playoff game counts as played, and
+// the rest of the bracket is worked out exactly (simulatePost), so the chances, the
+// "If QB sits" column and the stakes are the Super Bowl's.
 // Sources: ESPN's standings (records, seeds with the real tiebreakers) and
 // weekly scoreboards. Kept in memory only.
 (function () {
@@ -42,6 +46,9 @@
   const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
   const STANDINGS_URL = 'https://site.web.api.espn.com/apis/v2/sports/football/nfl/standings?level=3';
   const WEEKS = 18;
+  const LAST = 22; // the Super Bowl
+  const isPost = () => games.week > WEEKS;
+  const weekName = (w) => SB.nflStat.ROUNDS[w] || `Week ${w}`;
   const FRESH_MS = 10 * 60e3;
   const LIVE_MS = 2 * 60e3;
   const CAP = 24;
@@ -109,7 +116,7 @@
     SB.standings?.redraw?.();
   }
   function parseWeek(j, week) {
-    return (j.events || []).map((e) => {
+    return (j.events || []).filter((e) => week <= WEEKS || SB.nflStat.known(e)).map((e) => {
       const c = e.competitions?.[0] || {};
       const side = (h) => c.competitors?.find((x) => x.homeAway === h) || {};
       const H = side('home');
@@ -142,22 +149,22 @@
   // next week: its games, the playoff chances going into it, their W/L swings.
   function turnOver(week) {
     const list = games.weeks.get(week) || [];
-    if (week >= WEEKS || !list.length || !list.every((g) => g.state === 'post')) return week;
+    if (week >= LAST || !list.length || !list.every((g) => g.state === 'post')) return week;
     const lastDay = list.map((g) => g.day).sort().pop();
     return SB.days.today() > lastDay && (games.weeks.get(week + 1) || []).length ? week + 1 : week;
   }
   async function loadGames() {
     if (games.loading) return;
-    const first = !games.weeks.size;
-    if (!first && Date.now() - games.at < LIVE_MS) return;
+    if (games.weeks.size && Date.now() - games.at < LIVE_MS) return;
     games.loading = true;
     try {
       const year = SB.api.currentSeason('nfl');
       // This week: the scoreboard's own (or past the last week, the last).
       const now = await getJSON(`${SITE}/scoreboard`);
-      let week = now.season?.type === 2 ? now.week?.number : now.season?.type > 2 ? WEEKS : 1;
-      const todo = first ? Array.from({ length: WEEKS }, (_, i) => i + 1) : [...games.weeks].filter(([w, list]) => w === week || w === week + 1 || list.some((g) => g.state !== 'post')).map(([w]) => w);
-      const got = await Promise.all(todo.map((w) => getJSON(`${SITE}/scoreboard?dates=${year}&seasontype=2&week=${w}&limit=100`).then((j) => parseWeek(j, w))));
+      let week = SB.nflStat.weekOf(now) ?? (now.season?.type > 2 ? LAST : 1);
+      // Every week the first time; then this one, the next and any with games left. The playoffs' rounds from week 18 on.
+      const todo = Array.from({ length: week >= WEEKS ? LAST : WEEKS }, (_, i) => i + 1).filter((w) => !games.weeks.has(w) || w === week || w === week + 1 || games.weeks.get(w).some((g) => g.state !== 'post'));
+      const got = await Promise.all(todo.map((w) => getJSON(SB.nflStat.weekURL(year, w)).then((j) => parseWeek(j, w))));
       todo.forEach((w, i) => games.weeks.set(w, got[i]));
       week = turnOver(week);
       Object.assign(games, { week, at: Date.now(), error: null });
@@ -167,6 +174,111 @@
     }
     games.loading = false;
     SB.standings?.redraw?.();
+  }
+
+  // ---------- the playoff bracket ----------
+  // A conference's playoffs, exactly: Map(team -> chance of winning it). seeds: 7
+  // teams, 1 first; pGame(home, away): the home side's chance.
+  function confChamp(seeds, pGame) {
+    const out = new Map();
+    const add = (i, p) => out.set(i, (out.get(i) || 0) + p);
+    const wc = [[1, 6], [2, 5], [3, 4]];
+    for (let mask = 0; mask < 8; mask++) {
+      let p = 1;
+      const alive = [0];
+      wc.forEach(([hi, lo], k) => {
+        const q = pGame(seeds[hi], seeds[lo]);
+        if (mask & (1 << k)) (p *= q), alive.push(hi);
+        else (p *= 1 - q), alive.push(lo);
+      });
+      if (!p) continue;
+      alive.sort((x, y) => x - y);
+      // Divisional: 1 hosts the lowest seed left; the other two, the better hosts.
+      const d1 = [alive[0], alive[3]];
+      const d2 = [alive[1], alive[2]];
+      const q1 = pGame(seeds[d1[0]], seeds[d1[1]]);
+      const q2 = pGame(seeds[d2[0]], seeds[d2[1]]);
+      for (const [x, px] of [[d1[0], q1], [d1[1], 1 - q1]])
+        for (const [y, py] of [[d2[0], q2], [d2[1], 1 - q2]]) {
+          const [hi, lo] = x < y ? [x, y] : [y, x];
+          const q = pGame(seeds[hi], seeds[lo]);
+          add(seeds[hi], p * px * py * q);
+          add(seeds[lo], p * px * py * (1 - q));
+        }
+    }
+    return out;
+  }
+  // The playoffs under way: the same shape simulate() returns, worked out exactly.
+  // weekStart: going into this round. Null if ESPN's seeds aren't all there.
+  function simulatePost(weekStart, opts = {}) {
+    const P = SB.proj;
+    const teams = state.confs.flatMap((c) => c.teams);
+    const ids = teams.map((t) => t.id);
+    const has = new Set(ids);
+    const W = games.week;
+    const all = [...games.weeks.values()].flat().filter((g) => has.has(g.home) && has.has(g.away));
+    const counted = (g) => g.state === 'post' && (!weekStart || g.week < W);
+    const fields = ['AFC', 'NFC'].map((c) => teams.filter((t) => t.conf === c && t.seed <= 7).sort((a, b) => a.seed - b.seed).map((t) => t.id));
+    if (fields.some((f) => f.length !== 7)) return null;
+    const M = P.marginRatings(all.filter(counted), ids, { cap: CAP, ridge: RIDGE });
+    const QB = SB.nflStat?.live?.teamQB?.(weekStart ? W : null) || null;
+    const sat = (id) => opts.sits != null && id === opts.sits;
+    const rt = (id) => (M.r.get(id) ?? 0) + (sat(id) ? QB?.get(id)?.ptsBackup || 0 : QB?.get(id)?.ptsUsual || 0);
+    const rtNext = (id) => (M.r.get(id) ?? 0) + (sat(id) ? QB?.get(id)?.ptsBackup || 0 : QB?.get(id)?.pts || 0);
+    const scale = QB ? SB.nflStat.live.SCALE : M.scale;
+    const sigma = (scale * Math.PI) / Math.sqrt(3);
+    // Two teams meet at most once in the playoffs, so a pair names its game.
+    const pair = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+    const post = new Map(all.filter((g) => g.week > WEEKS).map((g) => [pair(g.home, g.away), g]));
+    const forced = new Map(); // pair -> the winner (the stakes play each game both ways)
+    function winP(h, a, neutral) {
+      const k = pair(h, a);
+      if (forced.has(k)) return forced.get(k) === h ? 1 : 0;
+      const g = post.get(k);
+      if (g && counted(g) && g.hs !== g.as) return (g.hs > g.as ? g.home : g.away) === h ? 1 : 0;
+      const r = g ? rtNext : rt; // the starter the depth chart names, for a game that's set
+      const gap = r(h) - r(a) + (neutral ? 0 : M.hfa);
+      if (g && g.state === 'in' && !weekStart) {
+        const m = (g.home === h ? 1 : -1) * (g.hs - g.as) + gap * g.left;
+        return g.left > 0 ? P.normCdf(m / (sigma * Math.sqrt(g.left))) : m > 0 ? 1 : m < 0 ? 0 : 0.5;
+      }
+      return 1 / (1 + Math.exp(-gap / scale));
+    }
+    const title = () => {
+      const [A, N] = fields.map((f) => confChamp(f, (h, a) => winP(h, a, false)));
+      const ti = new Map();
+      for (const [a, pa] of A)
+        for (const [b, pb] of N) {
+          const q = winP(a, b, true);
+          ti.set(a, (ti.get(a) || 0) + pa * pb * q);
+          ti.set(b, (ti.get(b) || 0) + pa * pb * (1 - q));
+        }
+      return ti;
+    };
+    const ti = title();
+    const stakes = {};
+    if (!opts.noStakes)
+      for (const g of post.values()) {
+        if (g.week !== W || counted(g)) continue;
+        const k = pair(g.home, g.away);
+        const h = winP(g.home, g.away, g.neutral);
+        const cond = {};
+        for (const [o, w] of [['h', g.home], ['a', g.away]]) {
+          forced.set(k, w);
+          const t = title();
+          cond[o] = { po: [1, 1], ti: [t.get(g.home) || 0, t.get(g.away) || 0] };
+        }
+        forced.delete(k);
+        stakes[g.id] = { id: g.id, outs: ['h', 'a'], levels: ['po', 'ti'], cond, prior: { h, a: 1 - h } };
+      }
+    const field = new Set(fields.flat());
+    const out = { M, QB, rt, rtNext, winP, scale, week: W, post, games: 13 - [...post.values()].filter(counted).length, teams: {}, stakes };
+    for (const t of teams) {
+      const w = t.w + t.t / 2;
+      const inIt = field.has(t.id);
+      out.teams[t.id] = { w, lo: w, hi: w, playoffs: inIt ? 1 : 0, div: inIt && t.seed <= 4 ? 1 : 0, bye: t.seed === 1 ? 1 : 0, sb: ti.get(t.id) || 0 };
+    }
+    return out;
   }
 
   // ---------- the simulation ----------
@@ -180,7 +292,7 @@
     const n = teams.length;
     const ids = teams.map((t) => t.id);
     const ix = new Map(ids.map((id, i) => [id, i]));
-    const all = [...games.weeks.values()].flat().filter((g) => ix.has(g.home) && ix.has(g.away));
+    const all = [...games.weeks.values()].flat().filter((g) => g.week <= WEEKS && ix.has(g.home) && ix.has(g.away));
     const W = games.week;
     const counted = (g) => g.state === 'post' && (!weekStart || g.week < W);
     // The ratings as of then too: going into the week, only the weeks before it.
@@ -243,35 +355,6 @@
       return [...winners, ...rest];
     };
     const pGame = (home, away) => winP(ids[home], ids[away], false);
-    // A conference's playoffs, exactly: Map(team -> chance of winning it). seeds: 7 teams, 1 first.
-    function confChamp(seeds) {
-      const out = new Map();
-      const add = (i, p) => out.set(i, (out.get(i) || 0) + p);
-      const wc = [[1, 6], [2, 5], [3, 4]];
-      for (let mask = 0; mask < 8; mask++) {
-        let p = 1;
-        const alive = [0];
-        wc.forEach(([hi, lo], k) => {
-          const q = pGame(seeds[hi], seeds[lo]);
-          if (mask & (1 << k)) (p *= q), alive.push(hi);
-          else (p *= 1 - q), alive.push(lo);
-        });
-        alive.sort((x, y) => x - y);
-        // Divisional: 1 hosts the lowest seed left; the other two, the better hosts.
-        const d1 = [alive[0], alive[3]];
-        const d2 = [alive[1], alive[2]];
-        const q1 = pGame(seeds[d1[0]], seeds[d1[1]]);
-        const q2 = pGame(seeds[d2[0]], seeds[d2[1]]);
-        for (const [x, px] of [[d1[0], q1], [d1[1], 1 - q1]])
-          for (const [y, py] of [[d2[0], q2], [d2[1], 1 - q2]]) {
-            const [hi, lo] = x < y ? [x, y] : [y, x];
-            const q = pGame(seeds[hi], seeds[lo]);
-            add(seeds[hi], p * px * py * q);
-            add(seeds[lo], p * px * py * (1 - q));
-          }
-      }
-      return out;
-    }
     const res = { po: new Float64Array(n), ti: new Float64Array(n), div: new Float64Array(n), bye: new Float64Array(n) };
     function finish() {
       for (const k in res) res[k].fill(0);
@@ -282,7 +365,7 @@
           if (k < 4) res.div[i] = 1;
           if (k === 0) res.bye[i] = 1;
         });
-        return confChamp(s);
+        return confChamp(s, pGame);
       });
       for (const [a, pa] of champs[0])
         for (const [b, pb] of champs[1]) {
@@ -333,7 +416,8 @@
     if (!state.confs || !games.weeks.size || !games.week) return null;
     const key = `${state.at}|${games.at}|${SB.nflStat?.live?.at?.() || 0}`;
     if (memo.key !== key) {
-      memo = { key, now: simulate(false), week: simulate(true), sits: new Map() };
+      const sim = (weekStart) => (isPost() && simulatePost(weekStart)) || simulate(weekStart);
+      memo = { key, now: sim(false), week: sim(true), sits: new Map() };
       queueSits(memo);
     }
     return memo;
@@ -344,6 +428,7 @@
   function queueSits(m) {
     if (!m.now?.QB) return;
     const order = Object.entries(m.now.teams)
+      .filter(([, x]) => !m.now.post || x.sb > 0) // in the playoffs, the teams still in
       .sort((a, b) => Math.abs(a[1].playoffs - 0.5) - Math.abs(b[1].playoffs - 0.5)) // the races first
       .map(([id]) => id);
     // (A timeout too: a hidden tab may never go idle.)
@@ -353,7 +438,7 @@
       if (memo !== m || k >= order.length) return;
       const id = order[k++];
       try {
-        const X = simulate(false, { sits: id, noStakes: true });
+        const X = (m.now.post ? simulatePost : simulate)(false, { sits: id, noStakes: true });
         m.sits.set(id, { playoffs: X.teams[id].playoffs, sb: X.teams[id].sb });
       } catch (e) {}
       if (k % 4 === 0 || k === order.length) SB.standings?.redraw?.();
@@ -387,7 +472,8 @@
     sb: [(t) => projected()?.teams[t.id]?.sb],
     sits: [(t) => {
       const S = run()?.sits?.get(t.id);
-      return S ? S.playoffs - projected().teams[t.id].playoffs : undefined;
+      const k = projected().post ? 'sb' : 'playoffs'; // in the playoffs, the Super Bowl
+      return S ? S[k] - projected().teams[t.id][k] : undefined;
     }],
   };
   const COLS = [
@@ -454,9 +540,10 @@
   function sitsCell(t, X, qb) {
     const S = run()?.sits?.get(t.id);
     if (!X || !qb) return `<td class="num st-sits">${X ? '–' : '…'}</td>`;
-    if (!S) return '<td class="num st-sits dim">…</td>';
-    const d = Math.round((S.playoffs - X.playoffs) * 100);
-    const tip = `${qb.usual || 'The usual starter'} out for the season: playoffs ${P().pct(X.playoffs)} → ${P().pct(S.playoffs)}, Super Bowl ${P().pct(X.sb)} → ${P().pct(S.sb)}. A backup-level passer is worth ${sign(qb.ptsBackup - qb.ptsUsual, 1)} points a game against him.`;
+    const post = !!projected()?.post;
+    if (!S) return `<td class="num st-sits dim">${post && !X.sb ? '–' : '…'}</td>`;
+    const d = Math.round((post ? S.sb - X.sb : S.playoffs - X.playoffs) * 100);
+    const tip = `${qb.usual || 'The usual starter'} out ${post ? 'from here on:' : `for the season: playoffs ${P().pct(X.playoffs)} → ${P().pct(S.playoffs)},`} Super Bowl ${P().pct(X.sb)} → ${P().pct(S.sb)}. A backup-level passer is worth ${sign(qb.ptsBackup - qb.ptsUsual, 1)} points a game against him.`;
     return `<td class="num st-sits ${d < 0 ? 'neg' : d > 0 ? 'pos' : ''}" title="${esc(tip)}">${d === 0 ? '±0' : sign(d)}</td>`;
   }
   function tableHTML(title, list, cut = null) {
@@ -480,7 +567,7 @@
   // projected: each division's most likely winner, then the three likeliest
   // playoff teams left, seeded by projected wins.
   function seedsFor(conf, X) {
-    if (bracketMode !== 'projected' || !X) return conf.teams.filter((t) => t.seed <= 7).sort((a, b) => a.seed - b.seed);
+    if (bracketMode !== 'projected' || !X || X.post) return conf.teams.filter((t) => t.seed <= 7).sort((a, b) => a.seed - b.seed);
     const T = X.teams;
     const winners = conf.divisions.map((d) => d.teams.slice().sort((a, b) => T[b.id].div - T[a.id].div)[0]).sort((a, b) => T[b.id].w - T[a.id].w);
     const rest = conf.teams
@@ -496,12 +583,19 @@
     const pct0 = (x) => `${Math.round(x * 100)}%`;
     const confs = state.confs.map((c) => ({ c, seeds: seedsFor(c, X) }));
     if (confs.some((x) => x.seeds.length < 7)) return '';
-    const rec = (t) => (bracketMode === 'projected' ? `${Math.round(X.teams[t.id].w)}-${Math.round(17 - X.teams[t.id].w)}` : `${t.w}-${t.l}${t.t ? `-${t.t}` : ''}`);
-    const line = (t, seed, p, won) => `<div class="br-team${won ? ' won' : ''}"${SB.drawers ? SB.drawers.team('nfl', t) : ''}><i>${seed}</i>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<b>${esc(t.abbr)}</b><span>${rec(t)}</span><em>${pct0(p)}</em></div>`;
+    const post = !!X.post; // the playoffs are on: real results, no projected seeds
+    const projSeeds = bracketMode === 'projected' && !post;
+    // A finished playoff game between two teams, else null.
+    const played = (a, b) => [...(X.post?.values() || [])].find((g) => g.state === 'post' && [g.home, g.away].includes(a) && [g.home, g.away].includes(b)) || null;
+    const ptsOf = (g, id) => (g.home === id ? g.hs : g.as);
+    const rec = (t) => (projSeeds ? `${Math.round(X.teams[t.id].w)}-${Math.round(17 - X.teams[t.id].w)}` : `${t.w}-${t.l}${t.t ? `-${t.t}` : ''}`);
+    const line = (t, seed, p, won, pts = null) => `<div class="br-team${won ? ' won' : ''}"${SB.drawers ? SB.drawers.team('nfl', t) : ''}><i>${seed}</i>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<b>${esc(t.abbr)}</b><span>${rec(t)}</span><em>${pts ?? pct0(p)}</em></div>`;
     // A game: { html, winner (seed index) }; hi hosts unless neutral.
     const game = (S, hi, lo, neutral = false, note = '') => {
       const p = X.winP(S[hi].id, S[lo].id, neutral);
-      return { html: `<div class="br-match">${line(S[hi], hi + 1, p, p >= 0.5)}${line(S[lo], lo + 1, 1 - p, p < 0.5)}${note ? `<small>${esc(note)}</small>` : ''}</div>`, winner: p >= 0.5 ? hi : lo };
+      const g = played(S[hi].id, S[lo].id);
+      if (g) note = 'Final';
+      return { html: `<div class="br-match">${line(S[hi], hi + 1, p, p >= 0.5, g && ptsOf(g, S[hi].id))}${line(S[lo], lo + 1, 1 - p, p < 0.5, g && ptsOf(g, S[lo].id))}${note ? `<small>${esc(note)}</small>` : ''}</div>`, winner: p >= 0.5 ? hi : lo };
     };
     const col = (title, items) => `<div class="br-col"><h4>${title}</h4><div class="br-list">${items.map((x) => x.html).join('')}</div></div>`;
     const sides = confs.map(({ c, seeds: S }) => {
@@ -515,19 +609,22 @@
     });
     const [A, N] = [sides[0].champ, sides[1].champ];
     const p = X.winP(A.id, N.id, true);
-    const sbLine = (t, q, won) => `<div class="br-team${won ? ' won' : ''}"><i></i>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<b>${esc(t.abbr)}</b><span>${rec(t)}</span><em>${pct0(q)}</em></div>`;
+    const sbG = played(A.id, N.id);
+    const sbLine = (t, q, won) => `<div class="br-team${won ? ' won' : ''}"><i></i>${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<b>${esc(t.abbr)}</b><span>${rec(t)}</span><em>${sbG ? ptsOf(sbG, t.id) : pct0(q)}</em></div>`;
     const seg = `<div class="seg st-brmode" role="group" aria-label="Seeds">${[
       ['current', 'Today’s seeds'],
       ['projected', 'Projected seeds'],
     ]
       .map(([k, label]) => `<button type="button" data-nflbr="${k}" class="${bracketMode === k ? 'on' : ''}" aria-pressed="${bracketMode === k}">${label}</button>`)
       .join('')}</div>`;
-    return `<div class="st-brhead"><h3 class="ptable-sub st-sub">${bracketMode === 'projected' ? 'If the season ends as projected' : 'If the playoffs started today'}</h3>${seg}</div>
+    return `<div class="st-brhead"><h3 class="ptable-sub st-sub">${post ? 'The playoffs' : projSeeds ? 'If the season ends as projected' : 'If the playoffs started today'}</h3>${post ? '' : seg}</div>
       <div class="bracket nfl-bracket">${sides.map((s) => s.html).join('')}
-        <section class="br-finals"><h3>Super Bowl</h3><div class="br-match">${sbLine(A, p, p >= 0.5)}${sbLine(N, 1 - p, p < 0.5)}<small>Neutral site</small></div><p class="br-champ">${esc((p >= 0.5 ? A : N).name)} <small>${pct0(Math.max(p, 1 - p))} in the Super Bowl</small></p></section>
+        <section class="br-finals"><h3>Super Bowl</h3><div class="br-match">${sbLine(A, p, p >= 0.5)}${sbLine(N, 1 - p, p < 0.5)}<small>${sbG ? 'Final' : 'Neutral site'}</small></div><p class="br-champ">${esc((p >= 0.5 ? A : N).name)} <small>${sbG ? 'Super Bowl champions' : `${pct0(Math.max(p, 1 - p))} in the Super Bowl`}</small></p></section>
       </div>
       <p class="st-note">${
-        bracketMode === 'projected'
+        post
+          ? 'Finished games show the score.'
+          : projSeeds
           ? 'Seeds: each division’s most likely winner (the Div column), seeded by projected wins, then the three likeliest playoff teams left; records shown are projected.'
           : 'Seeds are ESPN’s, with the NFL’s real tiebreakers.'
       } Each game's chance is from the ratings, the better seed at home (the Super Bowl neutral), and the favorite moves on; after the wild-card round the 1 seed plays the lowest seed left. The SB column plays every path, so it won't match one bracket.</p>`;
@@ -562,6 +659,9 @@
   function weekHTML() {
     const Wk = weekly();
     if (!Wk) return '';
+    // In the playoffs the chance at stake is the Super Bowl's.
+    const post = !!Wk.post;
+    const [LV, KEY, LV_NAME] = post ? ['ti', 'sb', 'winning the Super Bowl'] : ['po', 'playoffs', 'making the playoffs'];
     const T = teamById();
     const list = (games.weeks.get(Wk.week) || []).filter((g) => T.has(g.home) && T.has(g.away)).sort((a, b) => a.start - b.start || a.id - b.id);
     if (!list.length) return '';
@@ -585,28 +685,32 @@
       const wHome = done ? (g.hs > g.as ? 1 : g.hs < g.as ? 0 : 0.5) : live ? liveP(g) : null;
       const side = (id, k) => {
         const t = T.get(id);
-        const pre = Wk.teams[id].playoffs;
+        const pre = Wk.teams[id][KEY];
         const preSb = Wk.teams[id].sb;
         const [win, lose] = k === 0 ? [S.cond.h, S.cond.a] : [S.cond.a, S.cond.h];
         const pW = wHome == null ? null : k === 0 ? wHome : 1 - wHome;
-        const now = pW == null ? null : pW * win.po[k] + (1 - pW) * lose.po[k];
+        const now = pW == null ? null : pW * win[LV][k] + (1 - pW) * lose[LV][k];
         const nowSb = pW == null ? null : pW * win.ti[k] + (1 - pW) * lose.ti[k];
         const d = now == null ? null : now - pre;
         const score = done || live ? `<em class="nw-score">${k === 0 ? g.hs : g.as}</em>` : '';
         const result =
           d == null
-            ? `<span class="nw-d" title="Playoff chance if ${esc(t.short)} wins, and if it loses">W ${pts(win.po[k] - pre)} · L ${pts(lose.po[k] - pre)}</span>`
-            : `<span class="nw-d ${d > 0.005 ? 'pos' : d < -0.005 ? 'neg' : ''}" title="${esc(`${t.short}: ${P0.pct(pre)} going into the week, ${P0.pct(now)} ${done ? 'after this game' : 'now'} (win ${P0.pct(win.po[k])}, lose ${P0.pct(lose.po[k])}). Super Bowl: ${P0.pct(preSb)} to ${P0.pct(nowSb)}.`)}"><b>${pts(d)}</b>${live ? ' <small>so far</small>' : ''}</span>`;
+            ? `<span class="nw-d" title="The change in its chance of ${LV_NAME} if ${esc(t.short)} wins, and if it loses">W ${pts(win[LV][k] - pre)} · L ${pts(lose[LV][k] - pre)}</span>`
+            : `<span class="nw-d ${d > 0.005 ? 'pos' : d < -0.005 ? 'neg' : ''}" title="${esc(`${t.short}: ${P0.pct(pre)} going into the week, ${P0.pct(now)} ${done ? 'after this game' : 'now'} (win ${P0.pct(win[LV][k])}, lose ${P0.pct(lose[LV][k])}).${post ? '' : ` Super Bowl: ${P0.pct(preSb)} to ${P0.pct(nowSb)}.`}`)}"><b>${pts(d)}</b>${live ? ' <small>so far</small>' : ''}</span>`;
         return `<div class="nw-team${done && pW === 1 ? ' won' : ''}${done && pW === 0 ? ' lost' : ''}"${SB.drawers ? SB.drawers.team('nfl', t) : ''}>
           ${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : ''}<b>${esc(t.abbr)}</b>${score}
-          <span class="nw-pre" title="Chance of making the playoffs going into the week">${P0.pct(pre)}</span>${result}
+          <span class="nw-pre" title="Chance of ${LV_NAME} going into the ${post ? 'round' : 'week'}">${P0.pct(pre)}</span>${result}
         </div>`;
       };
       const when = done ? esc(g.detail || 'Final') : live ? `<span class="nw-live">${esc(g.detail)}</span>` : esc(new Date(g.start).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }));
       const W2 = SB.stakes ? SB.stakes.swing(S) : null;
-      const big = W2 ? Math.max(Math.abs(W2.home.po), Math.abs(W2.away.po)) : 0;
-      return `<section class="nw-game" style="--p:${Math.min(1, big * 2).toFixed(3)}"><h4>${when}<small title="The most either team's playoff chance swings on this game">swing ${Math.round(big * 100)}</small></h4>${side(g.away, 1)}${side(g.home, 0)}${pickLine(g, T)}</section>`;
+      const big = W2 ? Math.max(Math.abs(W2.home[LV]), Math.abs(W2.away[LV])) : 0;
+      return `<section class="nw-game" style="--p:${Math.min(1, big * 2).toFixed(3)}"><h4>${when}<small title="The most either team's chance of ${LV_NAME} swings on this game">swing ${Math.round(big * 100)}</small></h4>${side(g.away, 1)}${side(g.home, 0)}${pickLine(g, T)}</section>`;
     };
+    if (post)
+      return `<h3 class="ptable-sub st-sub">${weekName(Wk.week)} <small>each team's chance of winning the Super Bowl going in, and what the game does to it (cWPA)</small></h3>
+      <div class="nfl-week">${list.map(card).join('')}</div>
+      <p class="st-note">The percentage is the team's chance of winning the Super Bowl going into the round. Before kickoff: what a win or a loss would change it by. After: the change it got. Swing: the most either team's chance turns on the game.</p>`;
     return `<h3 class="ptable-sub st-sub">Week ${Wk.week} <small>each team's playoff chance going in, and what the game did to it (pWPA)</small></h3>
       <div class="nfl-week">${list.map(card).join('')}</div>
       <p class="st-note">The percentage is the team's chance of making the playoffs going into the week (the season from the records before this week, ${P0.RUNS.toLocaleString()} times). Before kickoff: what a win or a loss would change it by. After: the change it got, its pWPA for the week (hover for the before and after, and the Super Bowl). During a game, the live chance of winning (from the ratings, the score and the time left) mixes the two. Every other game this week stays uncertain, so a team's number moves only with its own game. Swing: the most either team's chance turns on the game.</p>`;
@@ -627,7 +731,7 @@
       </div>
       ${!X && state.confs ? `<p class="st-note">${games.error ? esc(games.error) : 'Reading the season…'}</p>` : ''}
       ${body}
-      ${X ? `<p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). <b>Rating</b>: points better than an average team on a neutral field, from every margin this season (capped at ${CAP}), with the home edge fit alongside (${X.M.hfa.toFixed(1)} points). A game's chance comes from the rating gap, its spread fit out of sample (from week 4 on, each week predicted from the weeks before: ${X.M.right} of ${X.M.n} winners, ${Math.round((100 * X.M.right) / Math.max(1, X.M.n))}%). <b>Proj</b>, <b>Playoffs</b>, <b>Div</b>, <b>Bye</b> and <b>SB</b>: the ${X.games} games left played out ${SB.proj.RUNS.toLocaleString()} times (a game being played keeps its score), then the playoffs from each run's seeds. Ties in the standings go to record, head-to-head, division record (within a division), conference record, then a coin flip; the NFL's real tiebreakers go further (strength of victory, common games…), so a close race can come out differently. It knows nothing about injuries or quarterbacks.</p>` : ''}`;
+      ${X ? `<p class="players-note st-note">Click any column to sort (again to flip; # returns to the table's order). <b>Rating</b>: points better than an average team on a neutral field, from every margin this season (capped at ${CAP}), with the home edge fit alongside (${X.M.hfa.toFixed(1)} points). A game's chance comes from the rating gap, its spread fit out of sample (from week 4 on, each week predicted from the weeks before: ${X.M.right} of ${X.M.n} winners, ${Math.round((100 * X.M.right) / Math.max(1, X.M.n))}%). <b>Proj</b>, <b>Playoffs</b>, <b>Div</b>, <b>Bye</b> and <b>SB</b>: ${X.post ? `the real seeds and results, and every way the ${X.games} playoff games left can go (a game being played keeps its score).` : `the ${X.games} games left played out ${SB.proj.RUNS.toLocaleString()} times (a game being played keeps its score), then the playoffs from each run's seeds. Ties in the standings go to record, head-to-head, division record (within a division), conference record, then a coin flip; the NFL's real tiebreakers go further (strength of victory, common games…), so a close race can come out differently.`}</p>` : ''}`;
   }
   function click(e) {
     const v = e.target.closest('[data-nflview]');

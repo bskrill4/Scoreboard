@@ -42,7 +42,11 @@
     const ADMIN = /^(official timeout|timeout|end period|end of half|end of game|end of regulation|two-minute warning|coin toss)/i;
     const NAME = String.raw`[A-Z][A-Za-z'’]*\.(?:St\. |Van |De |Du |Le )?[A-Z][A-Za-z'’-]*(?: (?:Jr|Sr|II|III|IV)\b\.?)?`;
 
-    const periodLen = (p) => (p <= 4 ? QUARTER : OT);
+    // The NFL's playoff overtimes are 15 minutes, as many as it takes (since Jan 2).
+    // otLen is the game's being built (buildTape sets it).
+    const otFor = (postseason) => (postseason && !college ? 900 : OT);
+    let otLen = OT;
+    const periodLen = (p) => (p <= 4 ? QUARTER : otLen);
     const OT_STEP = 20; // college OT has no clock: each OT play advances this many seconds
 
     function elapsedAt(period, clockSec) {
@@ -261,6 +265,7 @@
     function buildTape(summary) {
       const comp = summary?.header?.competitions?.[0];
       if (!comp) return null;
+      otLen = otFor(summary.header.season?.type === 3);
       const homeC = comp.competitors.find((c) => c.homeAway === 'home');
       const awayC = comp.competitors.find((c) => c.homeAway === 'away');
       const homeId = String(homeC.team?.id ?? homeC.id);
@@ -370,7 +375,7 @@
         }
         const t = times[i];
 
-        let wp = hasFeedWP ? wpMap.get(pid) : modelWP(home - away, elapsed, REG_GAME, OT); // football's 10-minute OT, not the NBA's 5
+        let wp = hasFeedWP ? wpMap.get(pid) : modelWP(home - away, elapsed, REG_GAME, otLen); // football's 10-minute OT, not the NBA's 5
         if (ours && !phantom[i] && ADMIN.test(p.type?.text || '') && prevWP != null) wp = prevWP; // a timeout or quarter's end moves nothing
         else if (ours && !phantom[i]) {
           // After the play: the next real row's ball and clock (past timeouts and
@@ -383,8 +388,8 @@
           else {
             const nEl = nx ? elapsedAt(nx.period?.number || period, parseClock(nx.clock?.displayValue)) : elapsed;
             // Regulation's end (or an overtime period's) with someone ahead: nothing left.
-            const into = (nEl - REG_GAME) % OT;
-            const left = nEl < REG_GAME ? REG_GAME - nEl : into === 0 && home !== away ? 0 : OT - into;
+            const into = (nEl - REG_GAME) % otLen;
+            const left = nEl < REG_GAME ? REG_GAME - nEl : into === 0 && home !== away ? 0 : otLen - into;
             const st = (nx ? nx.start : p.end) || {};
             // A regulation snap still to come: the feed stamps a last-second kick 0:00.
             const snap = (nx?.period?.number || period) <= 4 && (nx ? !/^end/i.test(nx.type?.text || '') : left > 0);
@@ -393,7 +398,7 @@
         }
         if (wp == null || phantom[i]) wp = prevWP == null ? 0.5 : prevWP;
         const delta = prevWP == null ? 0 : wp - prevWP;
-        const weight = SB.impact.weight(prevWP, elapsed, REG_GAME, OT);
+        const weight = SB.impact.weight(prevWP, elapsed, REG_GAME, otLen);
         prevWP = wp;
 
         const type = p.type?.text || '';
@@ -721,7 +726,7 @@
       return view;
     }
 
-    return { buildTape, viewAt, periodLabel, REG_GAME, QUARTER, OT, college };
+    return { buildTape, viewAt, periodLabel, REG_GAME, QUARTER, OT, otFor, college };
   }
 
   SB.nfl = create();

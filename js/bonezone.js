@@ -520,7 +520,7 @@
   function nflBetsHTML() {
     if (!SB.nflStat?.live) return '';
     if (!nflGames().length) {
-      if (SB.nflStat.live.at()) return `<div class="bz-bets"><h3>NFL best bet</h3><div class="bz-bet none"><em>NFL</em><span>No regular-season games this week.</span></div></div>`;
+      if (SB.nflStat.live.at()) return `<div class="bz-bets"><h3>NFL best bet</h3><div class="bz-bet none"><em>NFL</em><span>No NFL games to pick this week.</span></div></div>`;
       SB.nflStat.live.ensure();
       return `<div class="bz-bets"><h3>NFL best bet</h3><div class="bz-bet none"><em>NFL</em><span>Reading the NFL lines, depth charts and injury reports…</span></div></div>`;
     }
